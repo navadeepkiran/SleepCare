@@ -1,0 +1,34 @@
+.dashboard {
+  flex: 1;
+  background: #f8fafc;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-content {
+  padding: 20px 30px;
+  /* Relaxed vertical padding */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.stats-row {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+/* Ensure charts fit in the remaining space */
+.dashboard-content>.chart-container {
+  flex: 1;
+  min-height: 0;
+  /* Allows shrinking */
+  margin-bottom: 15px;
+}
+
+.dashboard-content>.chart-container:last-child {
+  margin-bottom: 0;
+}
