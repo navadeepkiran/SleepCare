@@ -30,13 +30,13 @@ const ResponseListPage = ({ onClose }) => {
 
       <div className="response-list">
         {responses.map((r, idx) => (
-          <div key={r.id || `${r.name}-${r.date}`} className="response-row">
+          <div key={r.id || `${r.patientName}-${r.date}`} className="response-row">
             <div
               className="response-left"
               style={{ background: `linear-gradient(180deg, hsl(${(idx * 47) % 360} 85% 55%), hsl(${(idx * 47 + 60) % 360} 70% 45%))` }}
             />
             <div className="response-body">
-              <div className="response-name">{r.name}</div>
+              <div className="response-name">{r.patientName}</div>
               <div className="response-submitted">submitted the form at <span className="response-date">{r.date ? new Date(r.date).toLocaleString() : ''}</span></div>
             </div>
           </div>

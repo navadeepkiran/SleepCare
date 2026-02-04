@@ -35,7 +35,7 @@ const ResponseFeed = ({ visible, onClose }) => {
           {responses.length === 0 && !loading && <div style={{ padding: 16 }}>No responses found.</div>}
           {responses.map((r, idx) => (
             <div key={idx} style={dashboardItemStyle}>
-              <div style={{ fontSize: 20, fontWeight: 700 }}>{r.name}</div>
+              <div style={{ fontSize: 20, fontWeight: 700 }}>{r.patientName}</div>
               <div style={{ fontSize: 13, color: '#666' }}>{new Date(r.date).toLocaleString()}</div>
             </div>
           ))}

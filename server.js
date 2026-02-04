@@ -6,6 +6,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
 import dotenv from 'dotenv';
 import authRoutes from './routes/auth.js';
+import responsesRoutes from './routes/responses.js';
 
 dotenv.config();
 
@@ -30,6 +31,7 @@ app.use(bodyParser.json());
 
 // Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/responses', responsesRoutes);
 
 // Patient Registration
 app.post('/api/patients/register', async (req, res) => {
