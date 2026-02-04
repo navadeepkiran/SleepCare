@@ -4,6 +4,7 @@ import Sidebar from './components/Sidebar'
 import Dashboard from './components/Dashboard'
 import Login from './pages/Login'
 import ProtectedRoute from './components/ProtectedRoute'
+import SleepForm from './components/SleepForm'
 import './App.css'
 
 function DashboardLayout() {
@@ -33,6 +34,7 @@ function App() {
     <Router>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/form" element={<SleepForm />} />
         <Route
           path="/dashboard"
           element={

@@ -9,6 +9,11 @@ const ALLOWED_DOCTORS = [
     { username: "doctor1", password: "doctor1pass" }
 ];
 
+// Handle preflight requests
+router.options('/login', (req, res) => {
+    res.sendStatus(200);
+});
+
 router.post('/login', (req, res) => {
     const { username, password } = req.body;
 

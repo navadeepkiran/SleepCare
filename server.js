@@ -1,21 +1,315 @@
 import express from 'express';
 import cors from 'cors';
 import bodyParser from 'body-parser';
+import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import pg from 'pg';
+import dotenv from 'dotenv';
 import authRoutes from './routes/auth.js';
 
-const app = express();
-const PORT = 5000;
+dotenv.config();
 
-app.use(cors());
+const app = express();
+const PORT = 3001;
+
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter });
+
+// Configure CORS to handle preflight requests - allow all localhost origins for development
+app.use(cors({
+    origin: true, // Allow all origins in development
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    preflightContinue: false,
+    optionsSuccessStatus: 204
+}));
+
 app.use(bodyParser.json());
 
 // Routes
 app.use('/api/auth', authRoutes);
 
+// Patient Registration
+app.post('/api/patients/register', async (req, res) => {
+    try {
+        const { firstName, middleName, lastName, phoneNumber, email, age, gender, username, password } = req.body;
+        
+        // Check if patient already exists
+        const existingPatient = await prisma.patient.findFirst({
+            where: {
+                OR: [
+                    { email },
+                    { username },
+                    { phoneNumber }
+                ]
+            }
+        });
+
+        if (existingPatient) {
+            return res.status(400).json({ error: 'Patient with this email, username, or phone number already exists' });
+        }
+
+        const patient = await prisma.patient.create({
+            data: {
+                firstName,
+                middleName: middleName || '',
+                lastName,
+                phoneNumber,
+                email,
+                age: parseInt(age),
+                gender,
+                username,
+                password, // Store raw password (as requested - not secure for production)
+            }
+        });
+
+        res.status(201).json({ 
+            message: 'Patient registered successfully',
+            patient: {
+                id: patient.id,
+                username: patient.username,
+                email: patient.email,
+            }
+        });
+    } catch (error) {
+        console.error('Patient registration error:', error);
+        res.status(500).json({ error: 'Failed to register patient' });
+    }
+});
+
+// Doctor Registration
+app.post('/api/doctors/register', async (req, res) => {
+    try {
+        const { firstName, middleName, lastName, phoneNumber, email, age, gender, hospitalLocation, username, password } = req.body;
+        
+        // Check if doctor already exists
+        const existingDoctor = await prisma.doctor.findFirst({
+            where: {
+                OR: [
+                    { email },
+                    { username },
+                    { phoneNumber }
+                ]
+            }
+        });
+
+        if (existingDoctor) {
+            return res.status(400).json({ error: 'Doctor with this email, username, or phone number already exists' });
+        }
+
+        const doctor = await prisma.doctor.create({
+            data: {
+                firstName,
+                middleName: middleName || '',
+                lastName,
+                phoneNumber,
+                email,
+                age: parseInt(age),
+                gender,
+                hospitalLocation,
+                username,
+                password, // Store raw password (as requested - not secure for production)
+            }
+        });
+
+        res.status(201).json({ 
+            message: 'Doctor registered successfully',
+            doctor: {
+                id: doctor.id,
+                username: doctor.username,
+                email: doctor.email,
+            }
+        });
+    } catch (error) {
+        console.error('Doctor registration error:', error);
+        res.status(500).json({ error: 'Failed to register doctor' });
+    }
+});
+
+// Get Doctor Info (for QR verification)
+app.get('/api/doctors/:doctorId', async (req, res) => {
+    try {
+        const { doctorId } = req.params;
+        
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId },
+            select: {
+                id: true,
+                firstName: true,
+                middleName: true,
+                lastName: true,
+                hospitalLocation: true,
+            }
+        });
+
+        if (!doctor) {
+            return res.status(404).json({ error: 'Doctor not found' });
+        }
+
+        res.json(doctor);
+    } catch (error) {
+        console.error('Error fetching doctor:', error);
+        res.status(500).json({ error: 'Failed to fetch doctor information' });
+    }
+});
+
+// Submit Form Response
+app.post('/api/form-response', async (req, res) => {
+    try {
+        console.log('Received form data:', JSON.stringify(req.body, null, 2));
+        const { doctorId, phoneNumber, email, ...formData } = req.body;
+        console.log('Extracted - doctorId:', doctorId, 'phoneNumber:', phoneNumber, 'email:', email);
+        console.log('Remaining formData:', JSON.stringify(formData, null, 2));
+
+        // Verify doctor exists
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId }
+        });
+
+        if (!doctor) {
+            return res.status(404).json({ error: 'Invalid doctor ID' });
+        }
+
+        // Check if patient exists by phone or email
+        let patient = await prisma.patient.findFirst({
+            where: {
+                OR: [
+                    { phoneNumber },
+                    { email }
+                ]
+            }
+        });
+
+        // If patient doesn't exist, create a new one with minimal info
+        if (!patient) {
+            patient = await prisma.patient.create({
+                data: {
+                    firstName: 'Anonymous',
+                    middleName: '',
+                    lastName: 'User',
+                    phoneNumber,
+                    email,
+                    age: 0, // Age not collected in form
+                    gender: 'Not specified',
+                    username: phoneNumber, // Use phone as username for form submissions
+                    password: 'temp123', // Temporary password
+                }
+            });
+        }
+
+        // Create form response
+        const formResponse = await prisma.formResponse.create({
+            data: {
+                patientId: patient.id,
+                doctorId,
+                formData: formData, // Store all form fields as JSON
+            }
+        });
+
+        res.status(201).json({ 
+            message: 'Form submitted successfully',
+            responseId: formResponse.id 
+        });
+    } catch (error) {
+        console.error('Form submission error:', error);
+        res.status(500).json({ error: 'Failed to submit form' });
+    }
+});
+
+// Get Form Responses by Doctor
+app.get('/api/doctors/:doctorId/responses', async (req, res) => {
+    try {
+        const { doctorId } = req.params;
+
+        const responses = await prisma.formResponse.findMany({
+            where: { doctorId },
+            include: {
+                patient: {
+                    select: {
+                        firstName: true,
+                        middleName: true,
+                        lastName: true,
+                        email: true,
+                        phoneNumber: true,
+                        age: true,
+                        gender: true,
+                    }
+                }
+            },
+            orderBy: {
+                submittedAt: 'desc'
+            }
+        });
+
+        res.json(responses);
+    } catch (error) {
+        console.error('Error fetching responses:', error);
+        res.status(500).json({ error: 'Failed to fetch responses' });
+    }
+});
+
+// Get all patients (for admin)
+app.get('/api/patients', async (req, res) => {
+    try {
+        const patients = await prisma.patient.findMany({
+            select: {
+                id: true,
+                firstName: true,
+                middleName: true,
+                lastName: true,
+                email: true,
+                phoneNumber: true,
+                age: true,
+                gender: true,
+                username: true,
+                createdAt: true,
+            }
+        });
+        res.json(patients);
+    } catch (error) {
+        console.error('Error fetching patients:', error);
+        res.status(500).json({ error: 'Failed to fetch patients' });
+    }
+});
+
+// Get all doctors (for admin)
+app.get('/api/doctors', async (req, res) => {
+    try {
+        const doctors = await prisma.doctor.findMany({
+            select: {
+                id: true,
+                firstName: true,
+                middleName: true,
+                lastName: true,
+                email: true,
+                phoneNumber: true,
+                age: true,
+                gender: true,
+                hospitalLocation: true,
+                username: true,
+                createdAt: true,
+            }
+        });
+        res.json(doctors);
+    } catch (error) {
+        console.error('Error fetching doctors:', error);
+        res.status(500).json({ error: 'Failed to fetch doctors' });
+    }
+});
+
 app.get('/', (req, res) => {
     res.send('Doctor Portal API is running');
+});
+
+// Graceful shutdown
+process.on('SIGINT', async () => {
+    await prisma.$disconnect();
+    process.exit(0);
 });
 
 app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`);
 });
+

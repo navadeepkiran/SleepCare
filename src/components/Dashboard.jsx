@@ -1,10 +1,60 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Header from './Header';
 import StatsCard from './StatsCard';
 import ChartComponent from './Chart';
 import './Dashboard.css';
 
 const Dashboard = () => {
+  const [formStats, setFormStats] = useState({
+    todayCount: 0,
+    totalCount: 0,
+    loading: true
+  });
+
+  // Get doctor ID from localStorage (you'll need to set this during login)
+  const doctorId = localStorage.getItem('doctorId');
+
+  // Fetch form responses
+  const fetchFormResponses = async () => {
+    if (!doctorId) return;
+
+    try {
+      const response = await fetch(`http://localhost:3001/api/doctors/${doctorId}/responses`);
+      if (response.ok) {
+        const data = await response.json();
+        
+        // Count today's forms
+        const today = new Date().toDateString();
+        const todayForms = data.filter(form => 
+          new Date(form.submittedAt).toDateString() === today
+        ).length;
+
+        setFormStats({
+          todayCount: todayForms,
+          totalCount: data.length,
+          loading: false
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching form responses:', error);
+      setFormStats(prev => ({ ...prev, loading: false }));
+    }
+  };
+
+  // Initial fetch
+  useEffect(() => {
+    fetchFormResponses();
+  }, [doctorId]);
+
+  // Polling - fetch every 10 seconds for live updates
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchFormResponses();
+    }, 10000); // 10 seconds
+
+    return () => clearInterval(interval);
+  }, [doctorId]);
+
   /* 
     Data: 1 point per month, but April has weekly points.
     Labels: Jan, Feb, Mar, Apr W1, Apr W2, Apr W3, Apr W4, May, Jun
@@ -25,21 +75,21 @@ const Dashboard = () => {
       <div className="dashboard-content">
         <div className="stats-row">
           <StatsCard
-            title="Today's QR Scans"
-            value="68"
-            subtitle="+7 Today"
+            title="Today's Form Submissions"
+            value={formStats.loading ? '...' : formStats.todayCount.toString()}
+            subtitle="+New Today"
             icon="qr-today"
           />
           <StatsCard
-            title="Total QR Scans"
-            value="2,524"
+            title="Total Form Submissions"
+            value={formStats.loading ? '...' : formStats.totalCount.toString()}
             subtitle="Till Today"
             icon="qr-total"
           />
           <StatsCard
             title="Total Rewards"
-            value="730"
-            subtitle="Till Today"
+            value={formStats.loading ? '...' : (formStats.totalCount * 10).toString()}
+            subtitle="10 points per form"
             icon="rewards"
           />
         </div>
