@@ -7,8 +7,14 @@ const ResponseListPage = ({ onClose }) => {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    const doctorId = localStorage.getItem('userId');
+    if (!doctorId) {
+      setError('Please log in to view responses');
+      return;
+    }
+
     setLoading(true);
-    fetch('/api/responses')
+    fetch(`/api/doctors/${doctorId}/responses`)
       .then((r) => r.json())
       .then((data) => {
         if (data && data.responses) setResponses(data.responses);
@@ -22,7 +28,6 @@ const ResponseListPage = ({ onClose }) => {
     <div className="response-page">
       <header className="response-page-header">
         <h1>Response Feed</h1>
-        <button className="close-btn" onClick={onClose}>Back</button>
       </header>
 
       {loading && <div className="response-loading">Loading…</div>}
@@ -36,7 +41,7 @@ const ResponseListPage = ({ onClose }) => {
               style={{ background: `linear-gradient(180deg, hsl(${(idx * 47) % 360} 85% 55%), hsl(${(idx * 47 + 60) % 360} 70% 45%))` }}
             />
             <div className="response-body">
-              <div className="response-name">{r.patientName}</div>
+              <div className="response-name">{r.patientName === 'Anonymous User' && r.email ? r.email : r.patientName}</div>
               <div className="response-submitted">submitted the form at <span className="response-date">{r.date ? new Date(r.date).toLocaleString() : ''}</span></div>
             </div>
           </div>
