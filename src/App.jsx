@@ -3,7 +3,9 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Sidebar from './components/Sidebar'
 import Dashboard from './components/Dashboard'
 import DrRewards from './pages/DrRewards'
+import QRCodePage from './pages/QRCodePage'
 import Login from './pages/Login'
+import AdminDashboard from './pages/AdminDashboard'
 import ProtectedRoute from './components/ProtectedRoute'
 import './App.css'
 
@@ -16,6 +18,8 @@ function DashboardLayout() {
     switch (activeItem) {
       case 'rewards':
         return <DrRewards />
+      case 'qrcode':
+        return <QRCodePage />
       case 'dashboard':
       default:
         return <Dashboard />
@@ -45,12 +49,20 @@ function App() {
         <Route
           path="/dashboard"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={['doctor']}>
               <DashboardLayout />
             </ProtectedRoute>
           }
         />
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route
+          path="/admin-dashboard"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/" element={<Navigate to="/login" replace />} />
       </Routes>
     </Router>
   )

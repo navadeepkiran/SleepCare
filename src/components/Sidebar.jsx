@@ -10,11 +10,13 @@ import {
   MdLightMode,
   MdDarkMode
 } from 'react-icons/md';
-import { logout } from '../utils/auth';
+import { logout, getUser } from '../utils/roleAuth';
 import './Sidebar.css';
 
 const Sidebar = ({ activeItem, setActiveItem, darkMode, setDarkMode }) => {
   const navigate = useNavigate();
+  const user = getUser();
+  
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: MdDashboard },
     { id: 'qrcode', label: 'QR Code', icon: MdQrCode2 },
@@ -33,10 +35,15 @@ const Sidebar = ({ activeItem, setActiveItem, darkMode, setDarkMode }) => {
         <div className="avatar">
           <img
             src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=150&h=150&fit=crop&crop=face"
-            alt="Dr. Martin Deo"
+            alt={`Dr. ${user?.firstName || 'Martin'} ${user?.lastName || 'Deo'}`}
           />
         </div>
-        <h3 className="doctor-name">Dr. Martin Deo</h3>
+        <h3 className="doctor-name">
+          Dr. {user?.firstName || 'Martin'} {user?.lastName || 'Deo'}
+        </h3>
+        {user?.specialty && (
+          <p className="doctor-specialty">{user.specialty}</p>
+        )}
       </div>
 
       <nav className="nav-menu">
