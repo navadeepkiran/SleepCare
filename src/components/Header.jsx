@@ -62,9 +62,6 @@ const Header = () => {
     <header className="header">
       <h1 className="header-title">Hey, {displayName}</h1>
       <div className="header-actions">
-        <div className="avatar">
-          {getInitial()}
-        </div>
         <button className="icon-btn" onClick={handleMailClick}>
           <MdMail />
         </button>

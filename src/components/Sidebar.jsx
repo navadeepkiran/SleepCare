@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   MdDashboard,
@@ -15,6 +15,41 @@ import './Sidebar.css';
 
 const Sidebar = ({ activeItem, setActiveItem, darkMode, setDarkMode }) => {
   const navigate = useNavigate();
+  const [doctorInfo, setDoctorInfo] = useState({
+    firstName: '',
+    lastName: '',
+    loading: true
+  });
+
+  const doctorId = localStorage.getItem('doctorId');
+
+  useEffect(() => {
+    const fetchDoctorInfo = async () => {
+      if (!doctorId) return;
+
+      try {
+        const response = await fetch(`http://localhost:3001/api/doctors/${doctorId}`);
+        if (response.ok) {
+          const data = await response.json();
+          setDoctorInfo({
+            firstName: data.firstName,
+            lastName: data.lastName,
+            loading: false
+          });
+        }
+      } catch (error) {
+        console.error('Error fetching doctor info:', error);
+        setDoctorInfo(prev => ({ ...prev, loading: false }));
+      }
+    };
+
+    fetchDoctorInfo();
+  }, [doctorId]);
+
+  const getInitial = () => {
+    return doctorInfo.firstName ? doctorInfo.firstName.charAt(0).toUpperCase() : 'D';
+  };
+
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: MdDashboard },
     { id: 'qrcode', label: 'QR Code', icon: MdQrCode2 },
@@ -30,13 +65,9 @@ const Sidebar = ({ activeItem, setActiveItem, darkMode, setDarkMode }) => {
   return (
     <div className="sidebar">
       <div className="profile-section">
-        <div className="avatar">
-          <img
-            src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=150&h=150&fit=crop&crop=face"
-            alt="Dr. Martin Deo"
-          />
+        <div className="avatar-sidebar">
+          {getInitial()}
         </div>
-        <h3 className="doctor-name">Dr. Martin Deo</h3>
       </div>
 
       <nav className="nav-menu">

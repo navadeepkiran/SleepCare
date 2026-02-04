@@ -55,6 +55,7 @@ const Dashboard = () => {
       const response = await fetch(`http://localhost:3001/api/doctors/${doctorId}/chart-data`);
       if (response.ok) {
         const data = await response.json();
+        console.log('Chart data received:', data);
         setChartData({
           rewardsData: data.rewardsData,
           scansData: data.scansData,
