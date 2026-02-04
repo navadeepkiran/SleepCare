@@ -28,66 +28,71 @@ router.options('/login', (req, res) => {
 
 router.post('/login', async (req, res) => {
     try {
-        const { username, password } = req.body;
+        const { username, password, role } = req.body;
 
-        // Check if user is a doctor
-        const doctor = await prisma.doctor.findUnique({
-            where: { username }
-        });
-
-        if (doctor && doctor.password === password) {
-            const token = jwt.sign(
-                { 
-                    id: doctor.id,
-                    username: doctor.username,
-                    userType: 'doctor'
-                }, 
-                SECRET_KEY, 
-                { expiresIn: '1h' }
-            );
-            return res.json({ 
-                success: true, 
-                token,
-                userType: 'doctor',
-                userId: doctor.id,
-                user: {
-                    id: doctor.id,
-                    firstName: doctor.firstName,
-                    lastName: doctor.lastName,
-                    hospitalLocation: doctor.hospitalLocation
-                }
+        // If role is specified, only check that specific role
+        if (role === 'doctor') {
+            const doctor = await prisma.doctor.findUnique({
+                where: { username }
             });
+
+            if (doctor && doctor.password === password) {
+                const token = jwt.sign(
+                    { 
+                        id: doctor.id,
+                        username: doctor.username,
+                        userType: 'doctor'
+                    }, 
+                    SECRET_KEY, 
+                    { expiresIn: '1h' }
+                );
+                return res.json({ 
+                    success: true, 
+                    token,
+                    userType: 'doctor',
+                    userId: doctor.id,
+                    user: {
+                        id: doctor.id,
+                        firstName: doctor.firstName,
+                        lastName: doctor.lastName,
+                        hospitalLocation: doctor.hospitalLocation
+                    }
+                });
+            }
+            return res.status(401).json({ success: false, message: "Invalid doctor credentials" });
         }
 
-        // Check if user is an admin
-        const admin = await prisma.admin.findUnique({
-            where: { username }
-        });
-
-        if (admin && admin.password === password) {
-            const token = jwt.sign(
-                { 
-                    id: admin.id,
-                    username: admin.username,
-                    userType: 'admin'
-                }, 
-                SECRET_KEY, 
-                { expiresIn: '1h' }
-            );
-            return res.json({ 
-                success: true, 
-                token,
-                userType: 'admin',
-                userId: admin.id,
-                user: {
-                    id: admin.id,
-                    username: admin.username
-                }
+        if (role === 'admin') {
+            const admin = await prisma.admin.findUnique({
+                where: { username }
             });
+
+            if (admin && admin.password === password) {
+                const token = jwt.sign(
+                    { 
+                        id: admin.id,
+                        username: admin.username,
+                        userType: 'admin'
+                    }, 
+                    SECRET_KEY, 
+                    { expiresIn: '1h' }
+                );
+                return res.json({ 
+                    success: true, 
+                    token,
+                    userType: 'admin',
+                    userId: admin.id,
+                    user: {
+                        id: admin.id,
+                        username: admin.username
+                    }
+                });
+            }
+            return res.status(401).json({ success: false, message: "Invalid admin credentials" });
         }
 
-        // Invalid credentials
-        return res.status(401).json({ success: false, message: "Invalid credentials" });
+        // No valid role specified
+        return res.status(400).json({ success: false, message: "Please select a role (doctor or admin)" });
     } catch (error) {
         console.error('Login error:', error);
         return res.status(500).json({ success: false, message: "Login failed" });
