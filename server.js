@@ -250,6 +250,58 @@ app.get('/api/doctors/:doctorId/responses', async (req, res) => {
     }
 });
 
+// Get Chart Data for Doctor Dashboard
+app.get('/api/doctors/:doctorId/chart-data', async (req, res) => {
+    try {
+        const { doctorId } = req.params;
+
+        // Get all form responses for this doctor
+        const responses = await prisma.formResponse.findMany({
+            where: { doctorId },
+            select: {
+                submittedAt: true
+            },
+            orderBy: {
+                submittedAt: 'asc'
+            }
+        });
+
+        // Group by date and count
+        const dateGroups = {};
+        responses.forEach(response => {
+            const date = new Date(response.submittedAt);
+            const dateKey = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            dateGroups[dateKey] = (dateGroups[dateKey] || 0) + 1;
+        });
+
+        // Convert to arrays for chart
+        const labels = Object.keys(dateGroups);
+        const scanValues = Object.values(dateGroups);
+        
+        // Calculate cumulative rewards (10 points per scan)
+        const rewardValues = [];
+        let cumulativeRewards = 0;
+        scanValues.forEach(scans => {
+            cumulativeRewards += scans * 10;
+            rewardValues.push(cumulativeRewards);
+        });
+
+        res.json({
+            scansData: {
+                labels,
+                values: scanValues
+            },
+            rewardsData: {
+                labels,
+                values: rewardValues
+            }
+        });
+    } catch (error) {
+        console.error('Error fetching chart data:', error);
+        res.status(500).json({ error: 'Failed to fetch chart data' });
+    }
+});
+
 // Get all patients (for admin)
 app.get('/api/patients', async (req, res) => {
     try {

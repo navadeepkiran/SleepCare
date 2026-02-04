@@ -1,31 +1,90 @@
 import express from 'express';
 import jwt from 'jsonwebtoken';
+import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import pg from 'pg';
+import dotenv from 'dotenv';
+
+dotenv.config();
 
 const router = express.Router();
 const SECRET_KEY = "my_secret_key"; // In production, use environment variable
 
-// Hardcoded for MVP
-const ALLOWED_DOCTORS = [
-    { username: "doctor1", password: "doctor1pass" }
-];
+// Initialize Prisma client
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter });
 
 // Handle preflight requests
 router.options('/login', (req, res) => {
     res.sendStatus(200);
 });
 
-router.post('/login', (req, res) => {
-    const { username, password } = req.body;
+router.post('/login', async (req, res) => {
+    try {
+        const { username, password } = req.body;
 
-    const user = ALLOWED_DOCTORS.find(
-        (u) => u.username === username && u.password === password
-    );
+        // Check if user is a doctor
+        const doctor = await prisma.doctor.findUnique({
+            where: { username }
+        });
 
-    if (user) {
-        const token = jwt.sign({ username: user.username }, SECRET_KEY, { expiresIn: '1h' });
-        return res.json({ success: true, token });
-    } else {
+        if (doctor && doctor.password === password) {
+            const token = jwt.sign(
+                { 
+                    id: doctor.id,
+                    username: doctor.username,
+                    userType: 'doctor'
+                }, 
+                SECRET_KEY, 
+                { expiresIn: '1h' }
+            );
+            return res.json({ 
+                success: true, 
+                token,
+                userType: 'doctor',
+                userId: doctor.id,
+                user: {
+                    id: doctor.id,
+                    firstName: doctor.firstName,
+                    lastName: doctor.lastName,
+                    hospitalLocation: doctor.hospitalLocation
+                }
+            });
+        }
+
+        // Check if user is an admin
+        const admin = await prisma.admin.findUnique({
+            where: { username }
+        });
+
+        if (admin && admin.password === password) {
+            const token = jwt.sign(
+                { 
+                    id: admin.id,
+                    username: admin.username,
+                    userType: 'admin'
+                }, 
+                SECRET_KEY, 
+                { expiresIn: '1h' }
+            );
+            return res.json({ 
+                success: true, 
+                token,
+                userType: 'admin',
+                userId: admin.id,
+                user: {
+                    id: admin.id,
+                    username: admin.username
+                }
+            });
+        }
+
+        // Invalid credentials
         return res.status(401).json({ success: false, message: "Invalid credentials" });
+    } catch (error) {
+        console.error('Login error:', error);
+        return res.status(500).json({ success: false, message: "Login failed" });
     }
 });
 
