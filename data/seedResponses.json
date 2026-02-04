@@ -1,7 +1,0 @@
-{
-  "responses": [
-    {"name":"Amit Kumar Jain","date":"2026-01-30T09:15:00","message":"{\"sleepQuality\":\"Good\",\"hoursOfSleep\":7,\"snoring\":\"No\",\"nightmareFrequency\":\"Rarely\",\"difficultyFalling\":\"Sometimes\"}"},
-    {"name":"Sneha Reddy","date":"2026-01-29T14:32:00","message":"{\"sleepQuality\":\"Poor\",\"hoursOfSleep\":4,\"snoring\":\"Yes\",\"nightmareFrequency\":\"Often\",\"difficultyFalling\":\"Always\"}"},
-    {"name":"Vikram Singh Rao","date":"2026-01-28T11:07:00","message":"{\"sleepQuality\":\"Fair\",\"hoursOfSleep\":6,\"snoring\":\"Sometimes\",\"nightmareFrequency\":\"Sometimes\",\"difficultyFalling\":\"Rarely\"}"}
-  ]
-}
