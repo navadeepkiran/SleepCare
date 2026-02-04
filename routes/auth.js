@@ -1,135 +1,96 @@
 import express from 'express';
 import jwt from 'jsonwebtoken';
+import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import pg from 'pg';
+import dotenv from 'dotenv';
+
+dotenv.config();
 
 const router = express.Router();
 const SECRET_KEY = process.env.SECRET_KEY || "my_secret_key"; // In production, use environment variable
 
-// Hardcoded credentials for MVP (no database integration yet)
-const ALLOWED_ADMINS = [
-    { 
-        id: "admin1",
-        username: "admin", 
-        password: "admin123",
-        email: "admin@sleepalfa.com",
-        role: "admin"
-    }
-];
+// Initialize Prisma client
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter });
 
-const ALLOWED_DOCTORS = [
-    { 
-        id: "doc1",
-        username: "doctor1", 
-        password: "doctor1pass",
-        firstName: "Martin",
-        lastName: "Deo",
-        email: "martin.deo@hospital.com",
-        specialty: "Sleep Medicine",
-        hospitalLocation: "City Hospital",
-        role: "doctor"
-    },
-    { 
-        id: "doc2",
-        username: "doctor2", 
-        password: "doctor2pass",
-        firstName: "Sarah",
-        lastName: "Johnson",
-        email: "sarah.johnson@hospital.com",
-        specialty: "Pulmonology",
-        hospitalLocation: "Metro Clinic",
-        role: "doctor"
-    }
-];
+// Handle preflight requests
+router.options('/login', (req, res) => {
+    res.sendStatus(200);
+});
 
 /**
  * Login endpoint supporting both Admin and Doctor roles
  * POST /api/auth/login
  * Body: { username, password, role }
  */
-router.post('/login', (req, res) => {
-    const { username, password, role } = req.body;
 
-    if (!username || !password || !role) {
-        return res.status(400).json({ 
-            success: false, 
-            message: "Username, password, and role are required" 
-        });
-    }
-
-    let user = null;
-    let userList = [];
-
-    // Select user list based on role
-    if (role === 'admin') {
-        userList = ALLOWED_ADMINS;
-    } else if (role === 'doctor') {
-        userList = ALLOWED_DOCTORS;
-    } else {
-        return res.status(400).json({ 
-            success: false, 
-            message: "Invalid role. Must be 'admin' or 'doctor'" 
-        });
-    }
-
-    // Find user
-    user = userList.find(
-        (u) => u.username === username && u.password === password
-    );
-
-    if (user) {
-        // Create token with user info and role
-        const token = jwt.sign(
-            { 
-                id: user.id,
-                username: user.username,
-                role: user.role,
-                email: user.email
-            }, 
-            SECRET_KEY, 
-            { expiresIn: '8h' }
-        );
-        
-        // Return user data (excluding password)
-        const { password: _, ...userWithoutPassword } = user;
-        
-        return res.json({ 
-            success: true, 
-            token,
-            user: userWithoutPassword,
-            role: user.role
-        });
-    } else {
-        return res.status(401).json({ 
-            success: false, 
-            message: "Invalid credentials" 
-        });
-    }
-});
-
-/**
- * Verify token and return user info
- * GET /api/auth/verify
- */
-router.get('/verify', (req, res) => {
-    const token = req.headers.authorization?.split(' ')[1];
-    
-    if (!token) {
-        return res.status(401).json({ 
-            success: false, 
-            message: "No token provided" 
-        });
-    }
-    
+router.post('/login', async (req, res) => {
     try {
-        const decoded = jwt.verify(token, SECRET_KEY);
-        return res.json({ 
-            success: true, 
-            user: decoded 
+        const { username, password } = req.body;
+
+        // Check if user is a doctor
+        const doctor = await prisma.doctor.findUnique({
+            where: { username }
         });
+
+        if (doctor && doctor.password === password) {
+            const token = jwt.sign(
+                { 
+                    id: doctor.id,
+                    username: doctor.username,
+                    userType: 'doctor'
+                }, 
+                SECRET_KEY, 
+                { expiresIn: '1h' }
+            );
+            return res.json({ 
+                success: true, 
+                token,
+                userType: 'doctor',
+                userId: doctor.id,
+                user: {
+                    id: doctor.id,
+                    firstName: doctor.firstName,
+                    lastName: doctor.lastName,
+                    hospitalLocation: doctor.hospitalLocation
+                }
+            });
+        }
+
+        // Check if user is an admin
+        const admin = await prisma.admin.findUnique({
+            where: { username }
+        });
+
+        if (admin && admin.password === password) {
+            const token = jwt.sign(
+                { 
+                    id: admin.id,
+                    username: admin.username,
+                    userType: 'admin'
+                }, 
+                SECRET_KEY, 
+                { expiresIn: '1h' }
+            );
+            return res.json({ 
+                success: true, 
+                token,
+                userType: 'admin',
+                userId: admin.id,
+                user: {
+                    id: admin.id,
+                    username: admin.username
+                }
+            });
+        }
+
+        // Invalid credentials
+        return res.status(401).json({ success: false, message: "Invalid credentials" });
     } catch (error) {
-        return res.status(401).json({ 
-            success: false, 
-            message: "Invalid token" 
-        });
+        console.error('Login error:', error);
+        return res.status(500).json({ success: false, message: "Login failed" });
     }
 });
 

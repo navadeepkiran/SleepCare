@@ -29,7 +29,7 @@ const Login = () => {
         setError('');
 
         try {
-            const response = await fetch('http://localhost:5001/api/auth/login', {
+            const response = await fetch('http://localhost:3001/api/auth/login', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -40,14 +40,15 @@ const Login = () => {
             const data = await response.json();
 
             if (data.success) {
-                login(data.token, data.user, data.role);
-                
-                // Navigate based on role
-                if (data.role === 'admin') {
-                    navigate('/admin-dashboard');
-                } else {
-                    navigate('/dashboard');
+                login(data.token);
+                // Store doctor ID for dashboard
+                if (data.userId) {
+                    localStorage.setItem('doctorId', data.userId);
                 }
+                if (data.userType) {
+                    localStorage.setItem('userType', data.userType);
+                }
+                navigate('/dashboard');
             } else {
                 setError(data.message || 'Login failed');
             }

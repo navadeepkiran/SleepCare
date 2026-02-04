@@ -1,23 +1,88 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Header from './Header';
 import StatsCard from './StatsCard';
 import ChartComponent from './Chart';
 import './Dashboard.css';
 
 const Dashboard = () => {
-  /* 
-    Data: 1 point per month, but April has weekly points.
-    Labels: Jan, Feb, Mar, Apr W1, Apr W2, Apr W3, Apr W4, May, Jun
-  */
-  const rewardsData = {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr 1', 'Apr 8', 'Apr 15', 'Apr 22', 'May', 'Jun'],
-    values: [350, 420, 380, 450, 480, 520, 550, 600, 640],
+  const [formStats, setFormStats] = useState({
+    todayCount: 0,
+    totalCount: 0,
+    loading: true
+  });
+
+  const [chartData, setChartData] = useState({
+    rewardsData: { labels: [], values: [] },
+    scansData: { labels: [], values: [] },
+    loading: true
+  });
+
+  // Get doctor ID from localStorage (you'll need to set this during login)
+  const doctorId = localStorage.getItem('doctorId');
+
+  // Fetch form responses
+  const fetchFormResponses = async () => {
+    if (!doctorId) return;
+
+    try {
+      const response = await fetch(`http://localhost:3001/api/doctors/${doctorId}/responses`);
+      if (response.ok) {
+        const data = await response.json();
+        
+        // Count today's forms
+        const today = new Date().toDateString();
+        const todayForms = data.filter(form => 
+          new Date(form.submittedAt).toDateString() === today
+        ).length;
+
+        setFormStats({
+          todayCount: todayForms,
+          totalCount: data.length,
+          loading: false
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching form responses:', error);
+      setFormStats(prev => ({ ...prev, loading: false }));
+    }
   };
 
-  const scansData = {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr 1', 'Apr 8', 'Apr 15', 'Apr 22', 'May', 'Jun'],
-    values: [45, 52, 49, 60, 65, 72, 80, 95, 110],
+  // Fetch chart data
+  const fetchChartData = async () => {
+    if (!doctorId) return;
+
+    try {
+      const response = await fetch(`http://localhost:3001/api/doctors/${doctorId}/chart-data`);
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Chart data received:', data);
+        setChartData({
+          rewardsData: data.rewardsData,
+          scansData: data.scansData,
+          loading: false
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching chart data:', error);
+      setChartData(prev => ({ ...prev, loading: false }));
+    }
   };
+
+  // Initial fetch
+  useEffect(() => {
+    fetchFormResponses();
+    fetchChartData();
+  }, [doctorId]);
+
+  // Polling - fetch every 10 seconds for live updates
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchFormResponses();
+      fetchChartData();
+    }, 10000); // 10 seconds
+
+    return () => clearInterval(interval);
+  }, [doctorId]);
 
   return (
     <div className="dashboard">
@@ -25,38 +90,46 @@ const Dashboard = () => {
       <div className="dashboard-content">
         <div className="stats-row">
           <StatsCard
-            title="Today's QR Scans"
-            value="68"
-            subtitle="+7 Today"
+            title="Today's Form Submissions"
+            value={formStats.loading ? '...' : formStats.todayCount.toString()}
+            subtitle="+New Today"
             icon="qr-today"
           />
           <StatsCard
-            title="Total QR Scans"
-            value="2,524"
+            title="Total Form Submissions"
+            value={formStats.loading ? '...' : formStats.totalCount.toString()}
             subtitle="Till Today"
             icon="qr-total"
           />
           <StatsCard
             title="Total Rewards"
-            value="730"
-            subtitle="Till Today"
+            value={formStats.loading ? '...' : (formStats.totalCount * 10).toString()}
+            subtitle="10 points per form"
             icon="rewards"
           />
         </div>
 
-        <ChartComponent
-          title="Rewards Earned Over Time"
-          data={rewardsData}
-          color="#f59e0b"
-          gradientColor="rgba(245, 158, 11, 0.2)"
-        />
+        {!chartData.loading && chartData.rewardsData.labels.length > 0 ? (
+          <>
+            <ChartComponent
+              title="Rewards Earned Over Time"
+              data={chartData.rewardsData}
+              color="#f59e0b"
+              gradientColor="rgba(245, 158, 11, 0.2)"
+            />
 
-        <ChartComponent
-          title="QR Scans Over Time"
-          data={scansData}
-          color="#3b82f6"
-          gradientColor="rgba(59, 130, 246, 0.2)"
-        />
+            <ChartComponent
+              title="Form Submissions Over Time"
+              data={chartData.scansData}
+              color="#3b82f6"
+              gradientColor="rgba(59, 130, 246, 0.2)"
+            />
+          </>
+        ) : (
+          <div style={{ textAlign: 'center', padding: '2rem', color: '#666' }}>
+            {chartData.loading ? 'Loading charts...' : 'No data available yet. Submit forms to see charts.'}
+          </div>
+        )}
       </div>
     </div>
   );
