@@ -7,7 +7,7 @@ A modern, responsive dashboard built with React.js and Vite for managing sleep-r
 - **Frontend**: React.js, Vite, Chart.js, React Icons, CSS
 - **Backend**: Express.js, Node.js
 - **Database**: PostgreSQL, Prisma ORM
-- **Authentication**: JWT, Supabase (optional integration)
+- **Authentication**: JWT, Supabase
 
 ## Prerequisites
 
@@ -37,7 +37,7 @@ Before getting started, ensure you have the following installed on your system:
 
 ## Configuration
 
-The repository includes a pre-configured `.env` file with all necessary credentials and settings. No additional configuration is required to start the application.
+Use a pre-configured `.env` file with all necessary credentials and settings. No additional configuration is required to start the application.
 
 
 
