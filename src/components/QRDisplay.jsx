@@ -8,6 +8,7 @@ const QRDisplay = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [requestStatus, setRequestStatus] = useState('no_request'); // no_request, pending, approved, generated, rejected
+    const [imageLoaded, setImageLoaded] = useState(false);
     const user = getUser();
     const doctorId = user?.id || localStorage.getItem('userId');
 
@@ -109,11 +110,26 @@ const QRDisplay = () => {
     };
 
     useEffect(() => {
+        if (!doctorId) return;
+        
         fetchQR();
-        // Poll every 10 seconds to check if approved
-        const interval = setInterval(fetchQR, 10000);
+        
+        // Only poll if status is pending or approved (not generated)
+        const interval = setInterval(() => {
+            if (requestStatus !== 'generated') {
+                fetchQR();
+            }
+        }, 10000);
+        
         return () => clearInterval(interval);
-    }, []);
+    }, [doctorId, requestStatus]);
+
+    // Reset image loaded state when qrData changes
+    useEffect(() => {
+        if (qrData?.qr_code_image_url) {
+            setImageLoaded(false);
+        }
+    }, [qrData?.qr_code_image_url]);
 
     const handleDownload = () => {
         if (qrData?.qr_code_image_url) {
@@ -174,10 +190,35 @@ const QRDisplay = () => {
             ) : qrData ? (
                 <div className="qr-display-content">
                     <div className="qr-image-container">
+                        {!imageLoaded && (
+                            <div className="qr-loading">
+                                <div className="spinner"></div>
+                                <p>Loading QR image...</p>
+                            </div>
+                        )}
                         <img 
                             src={qrData.qr_code_image_url} 
                             alt="Doctor QR Code" 
                             className="qr-image"
+                            loading="eager"
+                            style={{ display: imageLoaded ? 'block' : 'none' }}
+                            onLoad={(e) => {
+                                console.log('Image loaded successfully');
+                                setImageLoaded(true);
+                            }}
+                            onError={(e) => {
+                                console.log('Image failed to load');
+                                setImageLoaded(true);
+                                setError('Failed to load QR image. The image might have been deleted from storage.');
+                                e.target.style.display = 'none';
+                            }}
+                            ref={(img) => {
+                                // Handle already loaded images (cached)
+                                if (img && img.complete && img.naturalHeight !== 0) {
+                                    console.log('Image already loaded from cache');
+                                    setImageLoaded(true);
+                                }
+                            }}
                         />
                     </div>
 

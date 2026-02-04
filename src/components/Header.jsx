@@ -1,39 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { MdMail, MdNotifications } from 'react-icons/md';
+import { getUser } from '../utils/roleAuth';
 import './Header.css';
 
 const Header = () => {
   const [showNotifications, setShowNotifications] = useState(false);
-  const [doctorInfo, setDoctorInfo] = useState({
-    firstName: '',
-    lastName: '',
-    loading: true
-  });
-
-  const doctorId = localStorage.getItem('doctorId');
-
-  useEffect(() => {
-    const fetchDoctorInfo = async () => {
-      if (!doctorId) return;
-
-      try {
-        const response = await fetch(`http://localhost:3001/api/doctors/${doctorId}`);
-        if (response.ok) {
-          const data = await response.json();
-          setDoctorInfo({
-            firstName: data.firstName,
-            lastName: data.lastName,
-            loading: false
-          });
-        }
-      } catch (error) {
-        console.error('Error fetching doctor info:', error);
-        setDoctorInfo(prev => ({ ...prev, loading: false }));
-      }
-    };
-
-    fetchDoctorInfo();
-  }, [doctorId]);
+  const user = getUser(); // Get user from localStorage immediately
+  
+  const displayName = user?.firstName && user?.lastName
+    ? `Dr. ${user.firstName} ${user.lastName}`
+    : 'Doctor';
 
   const handleMailClick = () => {
     window.open('https://sleepalfa.com/contact-us', '_blank');
@@ -49,14 +25,6 @@ const Header = () => {
     minute: 'numeric',
     hour12: true
   });
-
-  const getInitial = () => {
-    return doctorInfo.firstName ? doctorInfo.firstName.charAt(0).toUpperCase() : 'D';
-  };
-
-  const displayName = doctorInfo.loading 
-    ? 'Doctor' 
-    : `Dr. ${doctorInfo.firstName} ${doctorInfo.lastName}`;
 
   return (
     <header className="header">

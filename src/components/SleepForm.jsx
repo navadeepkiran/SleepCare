@@ -215,7 +215,7 @@ const SleepForm = () => {
     }
 
     try {
-      const response = await fetch('http://localhost:3001/api/form-response', {
+      const response = await fetch('/api/form-response', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

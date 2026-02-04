@@ -18,7 +18,7 @@ const Dashboard = () => {
   });
 
   // Get doctor ID from localStorage (you'll need to set this during login)
-  const doctorId = localStorage.getItem('doctorId');
+  const doctorId = localStorage.getItem('userId');
 
   // Fetch form responses
   const fetchFormResponses = async () => {

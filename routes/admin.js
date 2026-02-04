@@ -2,8 +2,19 @@ import express from 'express';
 import { qrRequests, approvedDoctors } from './qr.js';
 import QRCode from 'qrcode';
 import supabase from '../config/supabase.js';
+import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import pg from 'pg';
+import dotenv from 'dotenv';
+
+dotenv.config();
 
 const router = express.Router();
+
+// Initialize Prisma client
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter });
 
 const BUCKET_NAME = 'qr_codes';
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
@@ -52,6 +63,24 @@ router.post('/approve-request', async (req, res) => {
     }
 
     try {
+        // Fetch doctor details from database
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId },
+            select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                username: true
+            }
+        });
+
+        if (!doctor) {
+            return res.status(404).json({
+                success: false,
+                message: 'Doctor not found in database'
+            });
+        }
+
         // Update request status to approved
         request.status = 'approved';
         request.approvedAt = new Date().toISOString();
@@ -74,9 +103,10 @@ router.post('/approve-request', async (req, res) => {
             }
         });
 
-        // Create filename
+        // Create filename with actual doctor name
         const timestamp = Date.now();
-        const filename = `qr_${doctorId}_${timestamp}.png`;
+        const safeDoctorName = `${doctor.firstName}_${doctor.lastName}`.replace(/[^a-zA-Z0-9_]/g, '_');
+        const filename = `qr_${doctorId}_${safeDoctorName}_${timestamp}.png`;
         const filePath = `${doctorId}/${filename}`;
 
         // Upload to Supabase Storage
@@ -96,6 +126,26 @@ router.post('/approve-request', async (req, res) => {
         const { data: publicUrlData } = supabase.storage
             .from(BUCKET_NAME)
             .getPublicUrl(filePath);
+
+        console.log('Admin approval: Updating database with QR data for doctor:', doctorId);
+
+        // Update database with QR data
+        const updatedDoctor = await prisma.doctor.update({
+            where: { id: doctorId },
+            data: {
+                qrCode: formUrl,
+                qrCodeImageUrl: publicUrlData.publicUrl,
+                status: 'approved',
+                approvedAt: new Date()
+            }
+        });
+
+        console.log('Database updated:', {
+            id: updatedDoctor.id,
+            qrCode: updatedDoctor.qrCode,
+            qrCodeImageUrl: updatedDoctor.qrCodeImageUrl,
+            status: updatedDoctor.status
+        });
 
         // Update request with generated QR data
         request.status = 'generated';

@@ -23,14 +23,14 @@ const Sidebar = ({ activeItem, setActiveItem, darkMode, setDarkMode }) => {
     loading: true
   });
 
-  const doctorId = localStorage.getItem('doctorId');
+  const doctorId = localStorage.getItem('userId');
 
   useEffect(() => {
     const fetchDoctorInfo = async () => {
       if (!doctorId) return;
 
       try {
-        const response = await fetch(`http://localhost:3001/api/doctors/${doctorId}`);
+        const response = await fetch(`/api/doctors/${doctorId}`);
         if (response.ok) {
           const data = await response.json();
           setDoctorInfo({

@@ -18,7 +18,12 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const pool = new pg.Pool({ 
+  connectionString: process.env.DATABASE_URL,
+  max: 20, // Maximum pool size
+  idleTimeoutMillis: 30000, // Close idle clients after 30 seconds
+  connectionTimeoutMillis: 10000, // Return error after 10 seconds if can't connect
+});
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 

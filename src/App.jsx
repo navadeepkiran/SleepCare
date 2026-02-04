@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 import Dashboard from './components/Dashboard'
@@ -13,8 +13,15 @@ import SleepForm from './components/SleepForm'
 import './App.css'
 
 function DashboardLayout() {
-  const [activeItem, setActiveItem] = useState('rewards')
+  const [activeItem, setActiveItem] = useState(() => {
+    return localStorage.getItem('activeItem') || 'dashboard'
+  })
   const [darkMode, setDarkMode] = useState(false)
+
+  // Save activeItem to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem('activeItem', activeItem)
+  }, [activeItem])
 
   // Render the appropriate content based on the active sidebar item
   const renderContent = () => {
@@ -70,7 +77,7 @@ function App() {
             </ProtectedRoute>
           }
         />
-        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Router>
   )
