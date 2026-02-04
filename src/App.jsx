@@ -3,6 +3,8 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Sidebar from './components/Sidebar'
 import Dashboard from './components/Dashboard'
 import DrRewards from './pages/DrRewards'
+import ResponseFeed from './components/ResponseFeed'
+import ResponseListPage from './pages/ResponseListPage'
 import Login from './pages/Login'
 import ProtectedRoute from './components/ProtectedRoute'
 import SleepForm from './components/SleepForm'
@@ -18,6 +20,9 @@ function DashboardLayout() {
       case 'rewards':
         return <DrRewards />
       case 'dashboard':
+        return <Dashboard />
+      case 'response_list':
+        return <ResponseListPage onClose={() => setActiveItem('rewards')} />
       default:
         return <Dashboard />
     }
@@ -34,6 +39,7 @@ function DashboardLayout() {
       <main className="main-content">
         {renderContent()}
       </main>
+
     </div>
   )
 }
