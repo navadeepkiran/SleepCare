@@ -1,73 +1,78 @@
 # SleepAI Dashboard
 
-A modern, responsive dashboard built with React.js and Vite for managing sleep-related medical data.
-
-![Dashboard Preview](./preview.png)
-
-## Features
-
-- 📊 **Interactive Charts** - View rewards and QR scans over time with beautiful line charts
-- 📱 **Responsive Design** - Works on desktop and tablet devices
-- 🎨 **Modern UI** - Clean, professional interface with smooth animations
-- 🌓 **Dark Mode Toggle** - Switch between light and dark themes
-- 📈 **Stats Cards** - At-a-glance metrics for daily and total statistics
+A modern, responsive dashboard built with React.js and Vite for managing sleep-related medical data. This application provides a professional interface for healthcare providers to monitor patient statistics, QR code scans, and rewards.
 
 ## Tech Stack
 
-- **React.js** - Frontend framework
-- **Vite** - Build tool for fast development
-- **Chart.js** - Beautiful, responsive charts
-- **React Icons** - Icon library
-- **CSS** - Custom styling
+- **Frontend**: React.js, Vite, Chart.js, React Icons, CSS
+- **Backend**: Express.js, Node.js
+- **Database**: PostgreSQL, Prisma ORM
+- **Authentication**: JWT, Supabase
 
-## Getting Started
+## Prerequisites
 
-### Prerequisites
+Before getting started, ensure you have the following installed on your system:
 
-- Node.js (v18 or higher)
-- npm or yarn
+- **Node.js** (v18 or higher)
+- **PostgreSQL** (Active local or remote instance)
+- **npm** or **yarn** package manager
 
-### Installation
+## Installation
 
-1. Install dependencies:
+1. **Clone the repository:**
+   ```bash
+   git clone <repository-url>
+   cd DASS-SleepAlfa
+   ```
+
+2. **Install dependencies:**
    ```bash
    npm install
    ```
 
-2. Start the development server:
+3. **Generate Prisma Client:**
    ```bash
-   npm run dev
+   npx prisma generate
    ```
 
-3. Open your browser and navigate to `http://localhost:5173`
+## Configuration
+
+Use a pre-configured `.env` file with all necessary credentials and settings. No additional configuration is required to start the application.
+
+
+
+## Running the Application
+
+This application requires both the backend server and frontend client to be running simultaneously.
+
+### 1. Start the Backend Server
+This service handles API requests and database interactions.
+```bash
+node server.js
+```
+The server will start on port `3001` (or your configured PORT).
+
+### 2. Start the Frontend Client
+Open a new terminal window and start the React development server.
+```bash
+npm run dev
+```
+The application will be accessible at `http://localhost:5173`.
 
 ## Project Structure
 
 ```
 src/
-├── components/
-│   ├── Chart.jsx          # Line chart component
-│   ├── Chart.css
-│   ├── Dashboard.jsx      # Main dashboard view
-│   ├── Dashboard.css
-│   ├── Header.jsx         # Top header with search
-│   ├── Header.css
-│   ├── Sidebar.jsx        # Navigation sidebar
-│   ├── Sidebar.css
-│   ├── StatsCard.jsx      # Statistics card component
-│   └── StatsCard.css
-├── App.jsx                # Main app component
-├── App.css
-├── index.css              # Global styles
-└── main.jsx               # Entry point
+├── components/        # Reusable UI components
+│   ├── Chart.jsx      # Data visualization components
+│   ├── Dashboard.jsx  # Primary dashboard layout
+│   ├── Header.jsx     # Navigation and branding
+│   ├── Sidebar.jsx    # Side navigation menu
+│   └── StatsCard.jsx  # Metric display cards
+├── App.jsx            # Application root
+├── main.jsx           # Entry point
+└── ...
+server.js              # Express backend entry point
+prisma/                # Database schema and seeds
 ```
 
-## Available Scripts
-
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
-
-## License
-
-MIT
