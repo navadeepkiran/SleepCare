@@ -11,7 +11,7 @@ const AdminDashboard = () => {
 
     const fetchPendingRequests = async () => {
         try {
-            const response = await fetch('http://localhost:5001/api/admin/pending-requests');
+            const response = await fetch('/api/admin/pending-requests');
             const data = await response.json();
             if (data.success) {
                 setPendingRequests(data.requests);
@@ -24,7 +24,7 @@ const AdminDashboard = () => {
     const approveRequest = async (doctorId) => {
         setLoading(true);
         try {
-            const response = await fetch('http://localhost:5001/api/admin/approve-request', {
+            const response = await fetch('/api/admin/approve-request', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ doctorId })
@@ -45,7 +45,7 @@ const AdminDashboard = () => {
         const reason = prompt('Enter rejection reason (optional):');
         setLoading(true);
         try {
-            const response = await fetch('http://localhost:5001/api/admin/reject-request', {
+            const response = await fetch('/api/admin/reject-request', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ doctorId, reason })

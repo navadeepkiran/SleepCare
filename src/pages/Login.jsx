@@ -40,10 +40,10 @@ const Login = () => {
             const data = await response.json();
 
             if (data.success) {
-                login(data.token);
-                // Store doctor ID for dashboard
+                login(data.token, data.user, data.userType);
+                // Store user ID for dashboard
                 if (data.userId) {
-                    localStorage.setItem('doctorId', data.userId);
+                    localStorage.setItem('userId', data.userId);
                 }
                 if (data.userType) {
                     localStorage.setItem('userType', data.userType);

@@ -25,14 +25,15 @@ const Dashboard = () => {
     if (!doctorId) return;
 
     try {
-      const response = await fetch(`http://localhost:3001/api/doctors/${doctorId}/responses`);
+      const response = await fetch(`/api/doctors/${doctorId}/responses`);
       if (response.ok) {
-        const data = await response.json();
+        const result = await response.json();
+        const data = result.responses || result; // Handle both formats
         
         // Count today's forms
         const today = new Date().toDateString();
         const todayForms = data.filter(form => 
-          new Date(form.submittedAt).toDateString() === today
+          new Date(form.date || form.submittedAt).toDateString() === today
         ).length;
 
         setFormStats({
@@ -52,7 +53,7 @@ const Dashboard = () => {
     if (!doctorId) return;
 
     try {
-      const response = await fetch(`http://localhost:3001/api/doctors/${doctorId}/chart-data`);
+      const response = await fetch(`/api/doctors/${doctorId}/chart-data`);
       if (response.ok) {
         const data = await response.json();
         console.log('Chart data received:', data);

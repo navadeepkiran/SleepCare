@@ -70,8 +70,6 @@ const Sidebar = ({ activeItem, setActiveItem, darkMode, setDarkMode }) => {
         <div className="avatar-sidebar">
           {getInitial()}
         </div>
-
-        <h3 className="doctor-name">Dr. Martin Deo</h3>
       </div>
 
       <nav className="nav-menu">

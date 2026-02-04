@@ -9,20 +9,31 @@ const QRDisplay = () => {
     const [error, setError] = useState('');
     const [requestStatus, setRequestStatus] = useState('no_request'); // no_request, pending, approved, generated, rejected
     const user = getUser();
+    const doctorId = user?.id || localStorage.getItem('userId');
+
+    if (!doctorId) {
+        return (
+            <div className="qr-display-container">
+                <div className="qr-error">
+                    Please log in to access QR code features.
+                </div>
+            </div>
+        );
+    }
 
     const requestQR = async () => {
         setLoading(true);
         setError('');
 
         try {
-            const response = await fetch('http://localhost:5001/api/qr/request', {
+            const response = await fetch('/api/qr/request', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    doctorId: user.id,
-                    doctorName: `${user.firstName} ${user.lastName}`
+                    doctorId: doctorId,
+                    doctorName: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Doctor'
                 }),
             });
 
@@ -48,14 +59,14 @@ const QRDisplay = () => {
         setError('');
 
         try {
-            const response = await fetch('http://localhost:5001/api/qr/generate', {
+            const response = await fetch('/api/qr/generate', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    doctorId: user.id,
-                    doctorName: `${user.firstName} ${user.lastName}`
+                    doctorId: doctorId,
+                    doctorName: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Doctor'
                 }),
             });
 
@@ -79,7 +90,7 @@ const QRDisplay = () => {
     const fetchQR = async () => {
         try {
             // Check status first
-            const statusResponse = await fetch(`http://localhost:5001/api/qr/status/${user.id}`);
+            const statusResponse = await fetch(`/api/qr/status/${doctorId}`);
             const statusData = await statusResponse.json();
 
             if (statusData.success) {
@@ -177,7 +188,7 @@ const QRDisplay = () => {
                         </div>
                         <div className="qr-info-item">
                             <span className="qr-info-label">Doctor ID:</span>
-                            <code className="qr-info-value">{qrData.doctor_id || user.id}</code>
+                            <code className="qr-info-value">{qrData.doctor_id || doctorId}</code>
                         </div>
                         <div className="qr-info-item">
                             <span className="qr-info-label">Generated:</span>
@@ -190,9 +201,6 @@ const QRDisplay = () => {
                     <div className="qr-actions">
                         <button onClick={handleDownload} className="qr-btn qr-btn-primary">
                             <MdDownload /> Download QR Code
-                        </button>
-                        <button onClick={requestQR} className="qr-btn qr-btn-secondary">
-                            <MdRefresh /> Request New QR
                         </button>
                     </div>
                 </div>

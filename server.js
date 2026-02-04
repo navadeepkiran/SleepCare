@@ -16,7 +16,7 @@ import adminRoutes from './routes/admin.js';
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5001;
+const PORT = process.env.PORT || 3001;
 
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const adapter = new PrismaPg(pool);
@@ -250,7 +250,15 @@ app.get('/api/doctors/:doctorId/responses', async (req, res) => {
             }
         });
 
-        res.json(responses);
+        const formattedResponses = responses.map(r => ({
+            id: r.id,
+            patientName: r.patient ? `${r.patient.firstName || ''} ${r.patient.lastName || ''}`.trim() || 'Anonymous User' : 'Anonymous User',
+            date: r.submittedAt,
+            email: r.patient?.email,
+            phoneNumber: r.patient?.phoneNumber
+        }));
+
+        res.json({ success: true, responses: formattedResponses });
     } catch (error) {
         console.error('Error fetching responses:', error);
         res.status(500).json({ error: 'Failed to fetch responses' });

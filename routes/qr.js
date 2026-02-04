@@ -1,8 +1,19 @@
 import express from 'express';
 import QRCode from 'qrcode';
 import supabase from '../config/supabase.js';
+import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import pg from 'pg';
+import dotenv from 'dotenv';
+
+dotenv.config();
 
 const router = express.Router();
+
+// Initialize Prisma client
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter });
 
 // In-memory storage shared with admin routes
 const qrRequests = new Map();
@@ -137,13 +148,42 @@ router.post('/generate', async (req, res) => {
             doctor_id: doctorId
         };
 
-        // Store in memory (later will update database)
+        console.log('Attempting to update doctor QR fields:', {
+            doctorId,
+            qrCode: formUrl,
+            qrCodeImageUrl: publicUrlData.publicUrl
+        });
+
+        // Store in database
+        const updatedDoctor = await prisma.doctor.update({
+            where: { id: doctorId },
+            data: {
+                qrCode: formUrl,
+                qrCodeImageUrl: publicUrlData.publicUrl,
+                status: 'approved'
+            }
+        });
+
+        console.log('Doctor QR fields updated successfully:', {
+            id: updatedDoctor.id,
+            qrCode: updatedDoctor.qrCode,
+            qrCodeImageUrl: updatedDoctor.qrCodeImageUrl
+        });
+
+        // Also store in memory for backward compatibility
         doctorQRCodes.set(doctorId, {
             qr_code: result.qr_code,
             qr_code_image_url: result.qr_code_image_url,
             filename: result.filename,
             generatedAt: new Date().toISOString()
         });
+
+        // Update request status to generated
+        const request = qrRequests.get(doctorId);
+        if (request) {
+            request.status = 'generated';
+            qrRequests.set(doctorId, request);
+        }
 
         return res.json(result);
 
@@ -161,24 +201,53 @@ router.post('/generate', async (req, res) => {
  * Get QR code status for a doctor
  * GET /api/qr/status/:doctorId
  */
-router.get('/status/:doctorId', (req, res) => {
+router.get('/status/:doctorId', async (req, res) => {
     const { doctorId } = req.params;
     
-    const request = qrRequests.get(doctorId);
-    
-    if (!request) {
-        return res.json({ 
-            success: true, 
-            status: 'no_request',
-            message: 'No QR request found. Click to request QR generation.'
+    try {
+        // Check database first for existing QR
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId },
+            select: {
+                qrCode: true,
+                qrCodeImageUrl: true,
+                status: true
+            }
+        });
+
+        // If QR exists in database, return generated status
+        if (doctor && doctor.qrCode && doctor.qrCodeImageUrl) {
+            return res.json({
+                success: true,
+                status: 'generated',
+                qr_code: doctor.qrCode,
+                qr_code_image_url: doctor.qrCodeImageUrl
+            });
+        }
+
+        // Otherwise check in-memory requests
+        const request = qrRequests.get(doctorId);
+        
+        if (!request) {
+            return res.json({ 
+                success: true, 
+                status: 'no_request',
+                message: 'No QR request found. Click to request QR generation.'
+            });
+        }
+        
+        return res.json({
+            success: true,
+            status: request.status,
+            ...request
+        });
+    } catch (error) {
+        console.error('Error checking QR status:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Error checking QR status'
         });
     }
-    
-    return res.json({
-        success: true,
-        status: request.status,
-        ...request
-    });
 });
 
 /**
