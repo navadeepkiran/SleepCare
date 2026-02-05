@@ -24,6 +24,8 @@ const SleepForm = () => {
   });
 
   const [loading, setLoading] = useState(false);
+  const [verifyingDoctor, setVerifyingDoctor] = useState(true);
+  const [doctorVerified, setDoctorVerified] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -124,9 +126,40 @@ const SleepForm = () => {
   ];
 
   useEffect(() => {
-    if (!doctorId) {
-      setError('Invalid QR code. Doctor ID is missing.');
-    }
+    const verifyDoctor = async () => {
+      if (!doctorId) {
+        setError('Invalid QR code. Doctor ID is missing.');
+        setVerifyingDoctor(false);
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/doctors/${doctorId}/verify`);
+        const data = await response.json();
+
+        if (!response.ok) {
+          setError(data.error || 'Failed to verify doctor.');
+          setVerifyingDoctor(false);
+          return;
+        }
+
+        if (data.status !== 'approved') {
+          setError('This doctor has not been approved yet. Please contact your healthcare provider.');
+          setVerifyingDoctor(false);
+          return;
+        }
+
+        setDoctorVerified(true);
+        setVerifyingDoctor(false);
+        setError('');
+      } catch (err) {
+        console.error('Doctor verification error:', err);
+        setError('Failed to verify doctor. Please check your connection.');
+        setVerifyingDoctor(false);
+      }
+    };
+
+    verifyDoctor();
   }, [doctorId]);
 
 
@@ -315,6 +348,35 @@ const SleepForm = () => {
           >
             Submit Another Response
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (verifyingDoctor) {
+    return (
+      <div className="sleep-form-container">
+        <div className="sleep-form-card">
+          <div style={{ textAlign: 'center', padding: '40px' }}>
+            <div className="loading-spinner" style={{ margin: '0 auto 20px' }}>
+              <div className="spinner"></div>
+            </div>
+            <h2>Verifying Doctor...</h2>
+            <p style={{ color: '#666', marginTop: '10px' }}>Please wait while we verify the QR code</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!doctorVerified && !verifyingDoctor) {
+    return (
+      <div className="sleep-form-container">
+        <div className="sleep-form-card" style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: '60px', color: '#ff6b6b', marginBottom: '20px' }}>⚠</div>
+          <h2 style={{ color: '#ff6b6b', marginBottom: '15px' }}>Access Denied</h2>
+          <p style={{ color: '#666', fontSize: '16px', marginBottom: '10px' }}>{error || 'Invalid or unapproved QR code'}</p>
+          <p style={{ color: '#888', fontSize: '14px' }}>Please contact your healthcare provider for a valid QR code.</p>
         </div>
       </div>
     );

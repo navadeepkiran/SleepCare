@@ -167,6 +167,36 @@ app.get('/api/doctors/:doctorId', async (req, res) => {
     }
 });
 
+// Verify Doctor Approval Status
+app.get('/api/doctors/:doctorId/verify', async (req, res) => {
+    try {
+        const { doctorId } = req.params;
+        
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId },
+            select: {
+                id: true,
+                status: true,
+                firstName: true,
+                lastName: true,
+            }
+        });
+
+        if (!doctor) {
+            return res.status(404).json({ error: 'Doctor not found' });
+        }
+
+        res.json({ 
+            status: doctor.status,
+            doctorName: `Dr. ${doctor.firstName} ${doctor.lastName}`,
+            verified: doctor.status === 'approved'
+        });
+    } catch (error) {
+        console.error('Error verifying doctor:', error);
+        res.status(500).json({ error: 'Failed to verify doctor' });
+    }
+});
+
 // Submit Form Response
 app.post('/api/form-response', async (req, res) => {
     try {
