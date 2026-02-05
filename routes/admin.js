@@ -88,7 +88,7 @@ router.post('/approve-request', async (req, res) => {
         approvedDoctors.add(doctorId);
 
         // Automatically generate QR code after approval
-        const formUrl = `${FRONTEND_URL}/patient-form?docID=${doctorId}`;
+        const formUrl = `${FRONTEND_URL}/form?docId=${doctorId}`;
         
         // Generate QR code as buffer
         const qrCodeBuffer = await QRCode.toBuffer(formUrl, {

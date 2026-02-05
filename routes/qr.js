@@ -96,7 +96,7 @@ router.post('/generate', async (req, res) => {
 
     try {
         // Create the form URL with doctor ID as query parameter
-        const formUrl = `${FRONTEND_URL}/patient-form?docID=${doctorId}`;
+        const formUrl = `${FRONTEND_URL}/form?docId=${doctorId}`;
         
         // Generate QR code as buffer
         const qrCodeBuffer = await QRCode.toBuffer(formUrl, {

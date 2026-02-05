@@ -231,12 +231,6 @@ const QRDisplay = () => {
                             <span className="qr-info-label">Doctor ID:</span>
                             <code className="qr-info-value">{qrData.doctor_id || doctorId}</code>
                         </div>
-                        <div className="qr-info-item">
-                            <span className="qr-info-label">Generated:</span>
-                            <span className="qr-info-value">
-                                {qrData.generatedAt ? new Date(qrData.generatedAt).toLocaleString() : 'Just now'}
-                            </span>
-                        </div>
                     </div>
 
                     <div className="qr-actions">
