@@ -1,0 +1,182 @@
+.app {
+  display: flex;
+  min-height: 100vh;
+  background: #f8fafc;
+}
+
+.main-content {
+  flex: 1;
+  margin-left: 250px;
+}
+
+/* ===== DARK MODE STYLES ===== */
+
+.app.dark {
+  background: #0f172a;
+}
+
+.app.dark .main-content {
+  background: #0f172a;
+}
+
+/* Dark mode - Sidebar */
+.app.dark .sidebar {
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  border-right: 1px solid #334155;
+}
+
+.app.dark .profile-section {
+  border-bottom: 1px solid #334155;
+}
+
+.app.dark .avatar {
+  border-color: #3b82f6;
+}
+
+.app.dark .doctor-name {
+  color: #f1f5f9;
+}
+
+.app.dark .doctor-specialty {
+  color: #94a3b8;
+}
+
+.app.dark .nav-item {
+  color: #94a3b8;
+}
+
+.app.dark .nav-item:hover {
+  background: #334155;
+  color: #f1f5f9;
+}
+
+.app.dark .nav-item.active {
+  background: linear-gradient(135deg, #1e3a5f 0%, #1e293b 100%);
+  color: #60a5fa;
+}
+
+.app.dark .sidebar-bottom {
+  border-top: 1px solid #334155;
+}
+
+.app.dark .theme-toggle {
+  background: #334155;
+}
+
+.app.dark .theme-icon {
+  color: #64748b;
+}
+
+.app.dark .theme-icon.active {
+  color: #60a5fa;
+}
+
+.app.dark .slider {
+  background: #475569;
+}
+
+.app.dark input:checked + .slider {
+  background: #3b82f6;
+}
+
+/* Dark mode - Header */
+.app.dark .header {
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
+}
+
+.app.dark .header-title {
+  color: #f1f5f9;
+}
+
+.app.dark .icon-btn {
+  background: #334155;
+  color: #94a3b8;
+}
+
+.app.dark .icon-btn:hover {
+  background: #475569;
+  color: #f1f5f9;
+}
+
+.app.dark .search-box {
+  background: #334155;
+  border: 1px solid #475569;
+}
+
+.app.dark .search-box input {
+  color: #f1f5f9;
+}
+
+.app.dark .search-box input::placeholder {
+  color: #64748b;
+}
+
+.app.dark .search-icon {
+  color: #64748b;
+}
+
+.app.dark .logout-btn {
+  background: #3b82f6;
+}
+
+.app.dark .logout-btn:hover {
+  background: #2563eb;
+}
+
+/* Dark mode - Dashboard */
+.app.dark .dashboard {
+  background: #0f172a;
+}
+
+.app.dark .dashboard-content {
+  background: #0f172a;
+}
+
+/* Dark mode - Stats Cards */
+.app.dark .stats-card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.app.dark .stats-title {
+  color: #94a3b8;
+}
+
+.app.dark .stats-value {
+  color: #f1f5f9;
+}
+
+.app.dark .stats-subtitle {
+  color: #10b981;
+}
+
+/* Dark mode - Charts */
+.app.dark .chart-container {
+  background: #1e293b;
+  border: 1px solid #334155;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.app.dark .chart-title {
+  color: #f1f5f9;
+}
+
+.app.dark .time-range-buttons {
+  background: #334155;
+}
+
+.app.dark .time-btn {
+  color: #94a3b8;
+}
+
+.app.dark .time-btn:hover {
+  color: #f1f5f9;
+}
+
+.app.dark .time-btn.active {
+  background: #475569;
+  color: #60a5fa;
+  box-shadow: none;
+}
