@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import './SleepForm.css';
@@ -245,10 +246,8 @@ const SleepForm = () => {
       setError('Invalid QR code. Doctor ID is missing.');
       setLoading(false);
       return;
-    }
-
-    try {
-      const response = await fetch('/api/form-response', {
+    }    try {
+      const response = await fetch('http://localhost:3001/api/form-response', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

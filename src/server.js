@@ -351,11 +351,11 @@ app.get('/api/doctors/:doctorId/chart-data', async (req, res) => {
         const labels = Object.keys(dateGroups);
         const scanValues = Object.values(dateGroups);
         
-        // Calculate cumulative rewards (10 points per scan)
+        // Calculate cumulative rewards (10 points per form submission)
         const rewardValues = [];
         let cumulativeRewards = 0;
-        scanValues.forEach(scans => {
-            cumulativeRewards += scans * 10;
+        scanValues.forEach(submissions => {
+            cumulativeRewards += submissions * 10;
             rewardValues.push(cumulativeRewards);
         });
 
@@ -449,4 +449,3 @@ app.listen(PORT, () => {
     console.log('   - POST /api/admin/approve-request');
     console.log('   - POST /api/admin/reject-request');
 });
-
