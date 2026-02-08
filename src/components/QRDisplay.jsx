@@ -55,38 +55,8 @@ const QRDisplay = () => {
         }
     };
 
-    const generateQR = async () => {
-        setLoading(true);
-        setError('');
-
-        try {
-            const response = await fetch('/api/qr/generate', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    doctorId: doctorId,
-                    doctorName: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Doctor'
-                }),
-            });
-
-            const data = await response.json();
-
-            if (data.success) {
-                setQrData(data);
-                setRequestStatus('generated');
-            } else {
-                setError(data.message || 'Failed to generate QR code');
-                setRequestStatus(data.status || 'pending');
-            }
-        } catch (err) {
-            setError('An error occurred while generating QR code.');
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
-    };
+    // QR generation is now handled by admin approval only
+    // Doctors cannot generate QR codes directly
 
     const fetchQR = async () => {
         try {
@@ -99,10 +69,9 @@ const QRDisplay = () => {
                 
                 if (statusData.status === 'generated') {
                     setQrData(statusData);
-                } else if (statusData.status === 'approved') {
-                    // Auto-generate if approved but not generated yet
-                    generateQR();
                 }
+                // 'approved' status means admin is generating the QR
+                // It will automatically become 'generated' when complete
             }
         } catch (err) {
             console.log('No existing QR code found');
@@ -164,10 +133,19 @@ const QRDisplay = () => {
                     <div className="spinner"></div>
                     <p>Processing your request...</p>
                 </div>
+            ) : requestStatus === 'doctor_not_approved' ? (
+                <div className="qr-pending">
+                    <div style={{ fontSize: '64px', marginBottom: '20px' }}>🔒</div>
+                    <h3 style={{ marginBottom: '12px', color: '#f59e0b' }}>Account Pending Approval</h3>
+                    <p>Your doctor account must be approved by an administrator before you can request a QR code.</p>
+                    <p style={{ fontSize: '14px', color: '#64748b', marginTop: '8px' }}>
+                        Please contact the administrator to approve your account.
+                    </p>
+                </div>
             ) : requestStatus === 'pending' ? (
                 <div className="qr-pending">
                     <div style={{ fontSize: '64px', marginBottom: '20px' }}>⏳</div>
-                    <h3 style={{ marginBottom: '12px', color: '#f59e0b' }}>Request Pending</h3>
+                    <h3 style={{ marginBottom: '12px', color: '#f59e0b' }}>QR Request Pending</h3>
                     <p>Your QR code generation request is waiting for admin approval.</p>
                     <p style={{ fontSize: '14px', color: '#64748b', marginTop: '8px' }}>
                         This page will auto-update when approved.

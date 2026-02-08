@@ -42,10 +42,31 @@ router.post('/request', async (req, res) => {
     }
 
     try {
+        // Check if doctor exists and is approved
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId },
+            select: { id: true, status: true, firstName: true, lastName: true }
+        });
+
+        if (!doctor) {
+            return res.status(404).json({
+                success: false,
+                message: 'Doctor not found'
+            });
+        }
+
+        if (doctor.status !== 'approved') {
+            return res.status(403).json({
+                success: false,
+                message: 'Your doctor account must be approved by admin before requesting a QR code',
+                doctorStatus: doctor.status
+            });
+        }
+
         // Check if there's already a pending or approved request
         const existingRequest = qrRequests.get(doctorId);
         
-        if (existingRequest && (existingRequest.status === 'pending' || existingRequest.status === 'approved')) {
+        if (existingRequest && (existingRequest.status === 'pending' || existingRequest.status === 'approved' || existingRequest.status === 'generated')) {
             return res.json({
                 success: true,
                 message: `Request already ${existingRequest.status}`,
@@ -53,7 +74,18 @@ router.post('/request', async (req, res) => {
             });
         }
 
-        // Create new request
+        // Check if doctor already has QR code in database
+        if (doctor.qrCode && doctor.qrCodeImageUrl) {
+            return res.json({
+                success: true,
+                message: 'QR code already exists',
+                status: 'generated',
+                qr_code: doctor.qrCode,
+                qr_code_image_url: doctor.qrCodeImageUrl
+            });
+        }
+
+        // Create new request (pending admin approval)
         const request = {
             doctorId,
             doctorName,
@@ -65,7 +97,7 @@ router.post('/request', async (req, res) => {
 
         return res.json({
             success: true,
-            message: 'QR generation request submitted successfully',
+            message: 'QR generation request submitted successfully. Waiting for admin approval.',
             status: 'pending'
         });
 
@@ -80,121 +112,16 @@ router.post('/request', async (req, res) => {
 });
 
 /**
- * Generate QR code for a doctor
+ * Generate QR code for a doctor (DEPRECATED - use admin approval workflow)
  * POST /api/qr/generate
  * Body: { doctorId, doctorName }
  */
 router.post('/generate', async (req, res) => {
-    const { doctorId, doctorName } = req.body;
-
-    if (!doctorId || !doctorName) {
-        return res.status(400).json({ 
-            success: false, 
-            message: 'Doctor ID and name are required' 
-        });
-    }
-
-    try {
-        // Create the form URL with doctor ID as query parameter
-        const formUrl = `${FRONTEND_URL}/form?docId=${doctorId}`;
-        
-        // Generate QR code as buffer
-        const qrCodeBuffer = await QRCode.toBuffer(formUrl, {
-            errorCorrectionLevel: 'H',
-            type: 'png',
-            quality: 0.95,
-            margin: 4,
-            width: 500,
-            color: {
-                dark: '#000000',
-                light: '#FFFFFF'
-            }
-        });
-
-        // Create filename
-        const timestamp = Date.now();
-        const safeName = doctorName.replace(/[^a-zA-Z0-9]/g, '_');
-        const filename = `qr_doctor_${doctorId}_${safeName}_${timestamp}.png`;
-        const filePath = `${doctorId}/${filename}`;
-
-        // Upload to Supabase Storage
-        const { data: uploadData, error: uploadError } = await supabase.storage
-            .from(BUCKET_NAME)
-            .upload(filePath, qrCodeBuffer, {
-                contentType: 'image/png',
-                cacheControl: '3600',
-                upsert: false
-            });
-
-        if (uploadError) {
-            console.error('Supabase upload error:', uploadError);
-            return res.status(500).json({
-                success: false,
-                message: 'Failed to upload QR code to storage',
-                error: uploadError.message
-            });
-        }
-
-        // Get public URL
-        const { data: publicUrlData } = supabase.storage
-            .from(BUCKET_NAME)
-            .getPublicUrl(filePath);
-
-        const result = {
-            success: true,
-            qr_code: formUrl,  // The URL that QR encodes
-            qr_code_image_url: publicUrlData.publicUrl,  // Public URL to the QR image
-            filename: filename,
-            doctor_id: doctorId
-        };
-
-        console.log('Attempting to update doctor QR fields:', {
-            doctorId,
-            qrCode: formUrl,
-            qrCodeImageUrl: publicUrlData.publicUrl
-        });
-
-        // Store in database
-        const updatedDoctor = await prisma.doctor.update({
-            where: { id: doctorId },
-            data: {
-                qrCode: formUrl,
-                qrCodeImageUrl: publicUrlData.publicUrl,
-                status: 'approved'
-            }
-        });
-
-        console.log('Doctor QR fields updated successfully:', {
-            id: updatedDoctor.id,
-            qrCode: updatedDoctor.qrCode,
-            qrCodeImageUrl: updatedDoctor.qrCodeImageUrl
-        });
-
-        // Also store in memory for backward compatibility
-        doctorQRCodes.set(doctorId, {
-            qr_code: result.qr_code,
-            qr_code_image_url: result.qr_code_image_url,
-            filename: result.filename,
-            generatedAt: new Date().toISOString()
-        });
-
-        // Update request status to generated
-        const request = qrRequests.get(doctorId);
-        if (request) {
-            request.status = 'generated';
-            qrRequests.set(doctorId, request);
-        }
-
-        return res.json(result);
-
-    } catch (error) {
-        console.error('QR generation error:', error);
-        return res.status(500).json({ 
-            success: false, 
-            message: 'Server error during QR generation',
-            error: error.message
-        });
-    }
+    // This endpoint is disabled to enforce admin approval workflow
+    return res.status(403).json({
+        success: false,
+        message: 'Direct QR generation is disabled. Please use the approval workflow: request QR code and wait for admin approval.'
+    });
 });
 
 /**
@@ -215,8 +142,25 @@ router.get('/status/:doctorId', async (req, res) => {
             }
         });
 
+        if (!doctor) {
+            return res.status(404).json({
+                success: false,
+                message: 'Doctor not found'
+            });
+        }
+
+        // If doctor is not approved, they can't request QR codes
+        if (doctor.status !== 'approved') {
+            return res.json({
+                success: true,
+                status: 'doctor_not_approved',
+                doctorStatus: doctor.status,
+                message: 'Your doctor account must be approved by admin before requesting a QR code'
+            });
+        }
+
         // If QR exists in database, return generated status
-        if (doctor && doctor.qrCode && doctor.qrCodeImageUrl) {
+        if (doctor.qrCode && doctor.qrCodeImageUrl) {
             return res.json({
                 success: true,
                 status: 'generated',
