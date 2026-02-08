@@ -70,7 +70,8 @@ router.post('/approve-request', async (req, res) => {
                 id: true,
                 firstName: true,
                 lastName: true,
-                username: true
+                username: true,
+                status: true
             }
         });
 
@@ -78,6 +79,15 @@ router.post('/approve-request', async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: 'Doctor not found in database'
+            });
+        }
+
+        // Ensure doctor is approved before generating QR code
+        if (doctor.status !== 'approved') {
+            return res.status(403).json({
+                success: false,
+                message: 'Doctor must be approved before QR code can be generated',
+                doctorStatus: doctor.status
             });
         }
 
@@ -229,6 +239,161 @@ router.get('/doctors', (req, res) => {
         count: doctors.length,
         doctors
     });
+});
+
+/**
+ * Get all pending doctor registrations (Admin only)
+ * GET /api/admin/pending-doctors
+ */
+router.get('/pending-doctors', async (req, res) => {
+    try {
+        const pendingDoctors = await prisma.doctor.findMany({
+            where: { status: 'pending' },
+            select: {
+                id: true,
+                firstName: true,
+                middleName: true,
+                lastName: true,
+                email: true,
+                phoneNumber: true,
+                age: true,
+                gender: true,
+                hospitalLocation: true,
+                username: true,
+                createdAt: true,
+            },
+            orderBy: { createdAt: 'desc' }
+        });
+
+        return res.json({
+            success: true,
+            count: pendingDoctors.length,
+            doctors: pendingDoctors
+        });
+    } catch (error) {
+        console.error('Error fetching pending doctors:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to fetch pending doctors',
+            error: error.message
+        });
+    }
+});
+
+/**
+ * Approve a doctor registration (Admin only)
+ * POST /api/admin/approve-doctor
+ * Body: { doctorId }
+ */
+router.post('/approve-doctor', async (req, res) => {
+    const { doctorId } = req.body;
+
+    if (!doctorId) {
+        return res.status(400).json({
+            success: false,
+            message: 'Doctor ID is required'
+        });
+    }
+
+    try {
+        // Check if doctor exists
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId }
+        });
+
+        if (!doctor) {
+            return res.status(404).json({
+                success: false,
+                message: 'Doctor not found'
+            });
+        }
+
+        if (doctor.status === 'approved') {
+            return res.json({
+                success: true,
+                message: 'Doctor is already approved',
+                doctorId
+            });
+        }
+
+        // Update doctor status to approved
+        const updatedDoctor = await prisma.doctor.update({
+            where: { id: doctorId },
+            data: {
+                status: 'approved',
+                approvedAt: new Date()
+            }
+        });
+
+        return res.json({
+            success: true,
+            message: 'Doctor registration approved successfully',
+            doctor: {
+                id: updatedDoctor.id,
+                name: `${updatedDoctor.firstName} ${updatedDoctor.lastName}`,
+                status: updatedDoctor.status
+            }
+        });
+    } catch (error) {
+        console.error('Error approving doctor:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to approve doctor',
+            error: error.message
+        });
+    }
+});
+
+/**
+ * Reject a doctor registration (Admin only)
+ * POST /api/admin/reject-doctor
+ * Body: { doctorId, reason }
+ */
+router.post('/reject-doctor', async (req, res) => {
+    const { doctorId, reason } = req.body;
+
+    if (!doctorId) {
+        return res.status(400).json({
+            success: false,
+            message: 'Doctor ID is required'
+        });
+    }
+
+    try {
+        // Check if doctor exists
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId }
+        });
+
+        if (!doctor) {
+            return res.status(404).json({
+                success: false,
+                message: 'Doctor not found'
+            });
+        }
+
+        // Update doctor status to rejected
+        await prisma.doctor.update({
+            where: { id: doctorId },
+            data: {
+                status: 'rejected'
+            }
+        });
+
+        return res.json({
+            success: true,
+            message: 'Doctor registration rejected',
+            doctorId,
+            reason: reason || 'No reason provided'
+        });
+    } catch (error) {
+        console.error('Error rejecting doctor:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to reject doctor',
+            error: error.message
+        });
+    }
 });
 
 // Export the storage maps so QR routes can access them

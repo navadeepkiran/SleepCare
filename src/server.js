@@ -123,15 +123,17 @@ app.post('/api/doctors/register', async (req, res) => {
                 hospitalLocation,
                 username,
                 password, // Store raw password (as requested - not secure for production)
+                status: 'pending' // Explicitly set to pending for admin approval
             }
         });
 
         res.status(201).json({ 
-            message: 'Doctor registered successfully',
+            message: 'Doctor registered successfully. Your account is pending admin approval.',
             doctor: {
                 id: doctor.id,
                 username: doctor.username,
                 email: doctor.email,
+                status: doctor.status
             }
         });
     } catch (error) {
@@ -205,13 +207,34 @@ app.post('/api/form-response', async (req, res) => {
         console.log('Extracted - doctorId:', doctorId, 'phoneNumber:', phoneNumber, 'email:', email);
         console.log('Remaining formData:', JSON.stringify(formData, null, 2));
 
-        // Verify doctor exists
+        // Verify doctor exists and is approved
         const doctor = await prisma.doctor.findUnique({
-            where: { id: doctorId }
+            where: { id: doctorId },
+            select: {
+                id: true,
+                status: true,
+                qrCode: true,
+                qrCodeImageUrl: true
+            }
         });
 
         if (!doctor) {
             return res.status(404).json({ error: 'Invalid doctor ID' });
+        }
+
+        // Ensure doctor is approved
+        if (doctor.status !== 'approved') {
+            return res.status(403).json({ 
+                error: 'This doctor is not approved to collect form responses',
+                doctorStatus: doctor.status 
+            });
+        }
+
+        // Ensure doctor has a valid QR code (optional check)
+        if (!doctor.qrCode || !doctor.qrCodeImageUrl) {
+            return res.status(403).json({ 
+                error: 'This doctor does not have an approved QR code' 
+            });
         }
 
         // Check if patient exists by phone or email

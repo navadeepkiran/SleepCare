@@ -7,6 +7,7 @@ import ResponseFeed from './components/ResponseFeed'
 import ResponseListPage from './pages/ResponseListPage'
 import QRCodePage from './pages/QRCodePage'
 import Login from './pages/Login'
+import Register from './pages/Register'
 import AdminDashboard from './pages/AdminDashboard'
 import ProtectedRoute from './components/ProtectedRoute'
 import SleepForm from './components/SleepForm'
@@ -60,6 +61,7 @@ function App() {
     <Router>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
         <Route path="/form" element={<SleepForm />} />
         <Route
           path="/dashboard"

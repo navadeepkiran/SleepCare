@@ -75,6 +75,7 @@ async function main() {
         hospitalLocation: 'Apollo Hospital, Delhi',
         username: 'dr_rajesh',
         password: 'doctor123',
+        status: 'approved', // Seed doctors are pre-approved for testing
       },
     }),
     prisma.doctor.create({
@@ -89,6 +90,7 @@ async function main() {
         hospitalLocation: 'Fortis Hospital, Mumbai',
         username: 'dr_priya',
         password: 'doctor123',
+        status: 'approved', // Seed doctors are pre-approved for testing
       },
     }),
     prisma.doctor.create({
@@ -103,6 +105,7 @@ async function main() {
         hospitalLocation: 'Max Hospital, Bangalore',
         username: 'dr_arun',
         password: 'doctor123',
+        status: 'approved', // Seed doctors are pre-approved for testing
       },
     }),
   ]);

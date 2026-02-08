@@ -349,6 +349,23 @@ const Login = () => {
                     >
                         Sign In
                     </button>
+
+                    {selectedRole === 'doctor' && (
+                        <p style={{ textAlign: 'center', fontSize: '0.875rem', color: 'rgba(255, 255, 255, 0.7)', marginTop: '1rem' }}>
+                            New doctor?{' '}
+                            <span
+                                onClick={() => navigate('/register')}
+                                style={{
+                                    color: '#10b981',
+                                    cursor: 'pointer',
+                                    textDecoration: 'underline',
+                                    fontWeight: '600'
+                                }}
+                            >
+                                Register here
+                            </span>
+                        </p>
+                    )}
                 </form>
                     </>
                 )}

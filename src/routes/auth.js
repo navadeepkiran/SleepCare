@@ -37,6 +37,14 @@ router.post('/login', async (req, res) => {
             });
 
             if (doctor && doctor.password === password) {
+                // Check if doctor is approved
+                if (doctor.status !== 'approved') {
+                    return res.status(403).json({ 
+                        success: false, 
+                        message: "Your account is pending admin approval. Please contact the administrator." 
+                    });
+                }
+
                 const token = jwt.sign(
                     { 
                         id: doctor.id,
