@@ -24,10 +24,8 @@ const QRDisplay = () => {
 
     const requestQR = async () => {
         setLoading(true);
-        setError('');
-
-        try {
-            const response = await fetch('/api/qr/request', {
+        setError('');        try {
+            const response = await fetch('http://localhost:3001/api/qr/request', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

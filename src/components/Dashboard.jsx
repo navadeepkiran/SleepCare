@@ -111,7 +111,7 @@ const Dashboard = () => {
         </div>
 
         {!chartData.loading && chartData.rewardsData.labels.length > 0 ? (
-          <>
+          <div className="charts-row">
             <ChartComponent
               title="Rewards Earned Over Time"
               data={chartData.rewardsData}
@@ -125,7 +125,7 @@ const Dashboard = () => {
               color="#3b82f6"
               gradientColor="rgba(59, 130, 246, 0.2)"
             />
-          </>
+          </div>
         ) : (
           <div style={{ textAlign: 'center', padding: '2rem', color: '#666' }}>
             {chartData.loading ? 'Loading charts...' : 'No data available yet. Submit forms to see charts.'}

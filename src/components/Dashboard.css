@@ -22,3 +22,16 @@
   gap: 20px;
   margin-bottom: 30px;
 }
+
+.charts-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+}
+
+.charts-row .chart-container {
+  margin-bottom: 0;
+  padding: 24px;
+}

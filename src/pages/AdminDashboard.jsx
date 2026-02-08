@@ -9,11 +9,9 @@ const AdminDashboard = () => {
     const [pendingRequests, setPendingRequests] = useState([]);
     const [pendingDoctors, setPendingDoctors] = useState([]);
     const [loading, setLoading] = useState(false);
-    const navigate = useNavigate();
-
-    const fetchPendingRequests = async () => {
+    const navigate = useNavigate();    const fetchPendingRequests = async () => {
         try {
-            const response = await fetch('/api/admin/pending-requests');
+            const response = await fetch('http://localhost:3001/api/admin/pending-requests');
             const data = await response.json();
             if (data.success) {
                 setPendingRequests(data.requests);
@@ -21,11 +19,9 @@ const AdminDashboard = () => {
         } catch (error) {
             console.error('Error fetching requests:', error);
         }
-    };
-
-    const fetchPendingDoctors = async () => {
+    };    const fetchPendingDoctors = async () => {
         try {
-            const response = await fetch('/api/admin/pending-doctors');
+            const response = await fetch('http://localhost:3001/api/admin/pending-doctors');
             const data = await response.json();
             if (data.success) {
                 setPendingDoctors(data.doctors);
@@ -33,12 +29,10 @@ const AdminDashboard = () => {
         } catch (error) {
             console.error('Error fetching pending doctors:', error);
         }
-    };
-
-    const approveRequest = async (doctorId) => {
+    };    const approveRequest = async (doctorId) => {
         setLoading(true);
         try {
-            const response = await fetch('/api/admin/approve-request', {
+            const response = await fetch('http://localhost:3001/api/admin/approve-request', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ doctorId })
@@ -53,13 +47,11 @@ const AdminDashboard = () => {
         } finally {
             setLoading(false);
         }
-    };
-
-    const rejectRequest = async (doctorId) => {
+    };    const rejectRequest = async (doctorId) => {
         const reason = prompt('Enter rejection reason (optional):');
         setLoading(true);
         try {
-            const response = await fetch('/api/admin/reject-request', {
+            const response = await fetch('http://localhost:3001/api/admin/reject-request', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ doctorId, reason })
@@ -74,12 +66,10 @@ const AdminDashboard = () => {
         } finally {
             setLoading(false);
         }
-    };
-
-    const approveDoctor = async (doctorId) => {
+    };    const approveDoctor = async (doctorId) => {
         setLoading(true);
         try {
-            const response = await fetch('/api/admin/approve-doctor', {
+            const response = await fetch('http://localhost:3001/api/admin/approve-doctor', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ doctorId })
@@ -94,13 +84,11 @@ const AdminDashboard = () => {
         } finally {
             setLoading(false);
         }
-    };
-
-    const rejectDoctor = async (doctorId) => {
+    };    const rejectDoctor = async (doctorId) => {
         const reason = prompt('Enter rejection reason (optional):');
         setLoading(true);
         try {
-            const response = await fetch('/api/admin/reject-doctor', {
+            const response = await fetch('http://localhost:3001/api/admin/reject-doctor', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ doctorId, reason })

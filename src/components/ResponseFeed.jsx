@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-const ResponseFeed = ({ visible, onClose }) => {
+const ResponseFeed = ({ visible, onClose, darkMode }) => {
   const [responses, setResponses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -23,26 +23,25 @@ const ResponseFeed = ({ visible, onClose }) => {
       .catch((err) => setError('Failed to load responses'))
       .finally(() => setLoading(false));
   }, [visible]);
-
   if (!visible) return null;
 
   return (
     <div style={overlayStyle} onClick={onClose}>
-      <div style={dashboardModalStyle} onClick={(e) => e.stopPropagation()}>
-        <div style={dashboardHeaderStyle}>
-          <h2 style={{ margin: 0 }}>Response Feed</h2>
-          <button onClick={onClose} style={closeBtnStyle}>Close</button>
+      <div style={{...dashboardModalStyle, background: darkMode ? '#1e293b' : '#fff', color: darkMode ? '#f1f5f9' : '#111'}} onClick={(e) => e.stopPropagation()}>
+        <div style={{...dashboardHeaderStyle, borderBottom: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`}}>
+          <h2 style={{ margin: 0, color: darkMode ? '#f1f5f9' : '#1e293b' }}>Response Feed</h2>
+          <button onClick={onClose} style={{...closeBtnStyle, background: darkMode ? '#334155' : '#eee', color: darkMode ? '#f1f5f9' : '#1e293b'}}>Close</button>
         </div>
 
-        {loading && <div>Loading...</div>}
-        {error && <div style={{ color: 'red' }}>{error}</div>}
+        {loading && <div style={{ color: darkMode ? '#94a3b8' : '#666', padding: '1rem' }}>Loading...</div>}
+        {error && <div style={{ color: '#ef4444', padding: '1rem' }}>{error}</div>}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
-          {responses.length === 0 && !loading && <div style={{ padding: 16 }}>No responses found.</div>}
+          {responses.length === 0 && !loading && <div style={{ padding: 16, color: darkMode ? '#94a3b8' : '#666' }}>No responses found.</div>}
           {responses.map((r, idx) => (
-            <div key={idx} style={dashboardItemStyle}>
-              <div style={{ fontSize: 20, fontWeight: 700 }}>{r.patientName === 'Anonymous User' && r.email ? r.email : r.patientName}</div>
-              <div style={{ fontSize: 13, color: '#666' }}>{new Date(r.date).toLocaleString()}</div>
+            <div key={idx} style={{...dashboardItemStyle, background: darkMode ? '#0f172a' : '#fff', borderBottom: `1px solid ${darkMode ? '#334155' : '#eee'}`, color: darkMode ? '#f1f5f9' : '#111'}}>
+              <div style={{ fontSize: 20, fontWeight: 700, color: darkMode ? '#f1f5f9' : '#1e293b' }}>{r.patientName === 'Anonymous User' && r.email ? r.email : r.patientName}</div>
+              <div style={{ fontSize: 13, color: darkMode ? '#94a3b8' : '#666' }}>{new Date(r.date).toLocaleString()}</div>
             </div>
           ))}
         </div>
