@@ -46,6 +46,9 @@ model Doctor {
   approvedAt       DateTime?
   approvedBy       String?
   
+  // Access control
+  allowAccess      Boolean  @default(false)
+  
   // QR code information
   qrCode           String?  @map("qr_code")
   qrCodeImageUrl   String?  @map("qr_code_image_url")

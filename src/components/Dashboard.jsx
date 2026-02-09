@@ -4,7 +4,7 @@ import StatsCard from './StatsCard';
 import ChartComponent from './Chart';
 import './Dashboard.css';
 
-const Dashboard = () => {
+const Dashboard = ({ darkMode }) => {
   const [formStats, setFormStats] = useState({
     todayCount: 0,
     totalCount: 0,
@@ -86,9 +86,13 @@ const Dashboard = () => {
   }, [doctorId]);
 
   return (
-    <div className="dashboard">
-      <Header />
-      <div className="dashboard-content">
+    <div className={`dashboard ${darkMode ? 'dark' : ''}`} style={{
+      background: darkMode ? '#0f172a' : '#f8fafc'
+    }}>
+      <Header darkMode={darkMode} />
+      <div className="dashboard-content" style={{
+        background: darkMode ? '#0f172a' : '#f8fafc'
+      }}>
         <div className="stats-row">
           <StatsCard
             title="Today's Form Submissions"

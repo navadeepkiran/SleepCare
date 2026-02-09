@@ -1,0 +1,360 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { MdArrowBack, MdRefresh, MdAssignment } from 'react-icons/md';
+
+const FormResponsesPage = () => {
+    const [darkMode, setDarkMode] = useState(false);
+    const [formResponses, setFormResponses] = useState([]);
+    const [allDoctors, setAllDoctors] = useState([]);
+    const [selectedDoctorFilter, setSelectedDoctorFilter] = useState('all');
+    const [loading, setLoading] = useState(false);
+    const navigate = useNavigate();
+
+    const fetchFormResponses = async () => {
+        setLoading(true);
+        try {
+            const response = await fetch('http://localhost:3001/api/responses');
+            const data = await response.json();
+            if (data.success) {
+                setFormResponses(data.responses);
+            }
+        } catch (error) {
+            console.error('Error fetching form responses:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const fetchAllDoctors = async () => {
+        try {
+            const response = await fetch('http://localhost:3001/api/admin/doctors');
+            const data = await response.json();
+            if (data.success) {
+                setAllDoctors(data.doctors.filter(d => d.status === 'approved'));
+            }
+        } catch (error) {
+            console.error('Error fetching doctors:', error);
+        }
+    };
+
+    useEffect(() => {
+        fetchFormResponses();
+        fetchAllDoctors();
+    }, []);
+
+    const filteredResponses = formResponses.filter(response => {
+        if (selectedDoctorFilter === 'all') return true;
+        const selectedDoctor = allDoctors.find(d => d.id === selectedDoctorFilter);
+        if (!selectedDoctor) return false;
+        return response.doctorName.includes(`${selectedDoctor.firstName} ${selectedDoctor.lastName}`);
+    });
+
+    return (
+        <div className={`app ${darkMode ? 'dark' : ''}`} style={{
+            minHeight: '100vh',
+            width: '100vw',
+            background: darkMode ? '#0f172a' : '#f8fafc'
+        }}>
+            <div style={{
+                background: darkMode ? '#1e293b' : '#fff',
+                minHeight: '100vh',
+                width: '100%',
+                padding: '40px'
+            }}>
+                <div style={{
+                    width: '100%',
+                    maxWidth: '1600px',
+                    margin: '0 auto'
+                }}>
+                    {/* Header */}
+                    <div style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginBottom: '40px',
+                        padding: '20px',
+                        background: darkMode ? '#0f172a' : '#f8fafc',
+                        borderRadius: '16px'
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                            <button
+                                onClick={() => navigate('/admin/dashboard')}
+                                style={{
+                                    padding: '12px',
+                                    background: darkMode ? '#334155' : '#e2e8f0',
+                                    border: 'none',
+                                    borderRadius: '12px',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    color: darkMode ? '#f1f5f9' : '#1e293b',
+                                    transition: 'all 0.2s'
+                                }}
+                            >
+                                <MdArrowBack size={24} />
+                            </button>
+                            <div>
+                                <h1 style={{
+                                    fontSize: '2rem',
+                                    fontWeight: '700',
+                                    color: darkMode ? '#f1f5f9' : '#1e293b',
+                                    margin: '0 0 4px 0',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '12px'
+                                }}>
+                                    <MdAssignment /> Form Responses
+                                </h1>
+                                <p style={{
+                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                    margin: 0,
+                                    fontSize: '0.875rem'
+                                }}>
+                                    View all form submissions across all doctors
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            onClick={() => setDarkMode(!darkMode)}
+                            style={{
+                                padding: '10px 20px',
+                                background: darkMode ? '#334155' : '#e2e8f0',
+                                border: 'none',
+                                borderRadius: '8px',
+                                cursor: 'pointer',
+                                color: darkMode ? '#f1f5f9' : '#1e293b',
+                                fontWeight: '600'
+                            }}
+                        >
+                            {darkMode ? '☀️ Light' : '🌙 Dark'}
+                        </button>
+                    </div>
+
+                    {/* Stats and Filter */}
+                    <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: '1fr 1fr',
+                        gap: '20px',
+                        marginBottom: '30px'
+                    }}>
+                        <div style={{
+                            background: darkMode ? '#0f172a' : 'white',
+                            padding: '24px',
+                            borderRadius: '16px',
+                            border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '16px'
+                        }}>
+                            <div style={{
+                                width: '60px',
+                                height: '60px',
+                                borderRadius: '12px',
+                                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                color: 'white',
+                                fontSize: '1.5rem',
+                                fontWeight: '700'
+                            }}>
+                                {filteredResponses.length}
+                            </div>
+                            <div>
+                                <p style={{
+                                    margin: 0,
+                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                    fontSize: '0.875rem'
+                                }}>
+                                    {selectedDoctorFilter === 'all' ? 'Total Responses' : 'Filtered Responses'}
+                                </p>
+                                <p style={{
+                                    margin: '4px 0 0 0',
+                                    color: darkMode ? '#f1f5f9' : '#1e293b',
+                                    fontSize: '1.25rem',
+                                    fontWeight: '600'
+                                }}>
+                                    Form Submissions
+                                </p>
+                            </div>
+                        </div>
+
+                        <div style={{
+                            background: darkMode ? '#0f172a' : 'white',
+                            padding: '24px',
+                            borderRadius: '16px',
+                            border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '12px'
+                        }}>
+                            <select
+                                value={selectedDoctorFilter}
+                                onChange={(e) => setSelectedDoctorFilter(e.target.value)}
+                                style={{
+                                    flex: 1,
+                                    padding: '12px 16px',
+                                    background: darkMode ? '#334155' : '#f8fafc',
+                                    border: `1px solid ${darkMode ? '#475569' : '#e2e8f0'}`,
+                                    borderRadius: '8px',
+                                    color: darkMode ? '#e2e8f0' : '#64748b',
+                                    cursor: 'pointer',
+                                    fontSize: '0.875rem',
+                                    fontWeight: '500'
+                                }}
+                            >
+                                <option value="all">All Doctors ({formResponses.length} responses)</option>
+                                {allDoctors.map(doctor => {
+                                    const count = formResponses.filter(r => 
+                                        r.doctorName.includes(`${doctor.firstName} ${doctor.lastName}`)
+                                    ).length;
+                                    return (
+                                        <option key={doctor.id} value={doctor.id}>
+                                            Dr. {doctor.firstName} {doctor.lastName} ({count} responses)
+                                        </option>
+                                    );
+                                })}
+                            </select>
+                            <button
+                                onClick={fetchFormResponses}
+                                style={{
+                                    padding: '12px 20px',
+                                    background: darkMode ? '#334155' : '#f1f5f9',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    color: darkMode ? '#e2e8f0' : '#64748b',
+                                    fontWeight: '600',
+                                    fontSize: '0.875rem'
+                                }}
+                            >
+                                <MdRefresh size={18} /> Refresh
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Responses List */}
+                    <div style={{
+                        background: darkMode ? '#0f172a' : 'white',
+                        padding: '32px',
+                        borderRadius: '16px',
+                        border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
+                    }}>
+                        {loading && <p style={{ color: darkMode ? '#94a3b8' : '#64748b' }}>Loading...</p>}
+
+                        {!loading && filteredResponses.length === 0 && (
+                            <div style={{
+                                textAlign: 'center',
+                                padding: '48px 24px',
+                                color: darkMode ? '#94a3b8' : '#64748b'
+                            }}>
+                                <MdAssignment size={64} style={{ opacity: 0.3, marginBottom: '16px' }} />
+                                <p style={{ fontSize: '1.1rem' }}>No form responses found</p>
+                            </div>
+                        )}
+
+                        {!loading && filteredResponses.length > 0 && (
+                            <div style={{ overflowX: 'auto' }}>
+                                <table style={{
+                                    width: '100%',
+                                    borderCollapse: 'collapse'
+                                }}>
+                                    <thead>
+                                        <tr style={{
+                                            borderBottom: `2px solid ${darkMode ? '#334155' : '#e2e8f0'}`
+                                        }}>
+                                            <th style={{
+                                                padding: '12px',
+                                                textAlign: 'left',
+                                                color: darkMode ? '#f1f5f9' : '#1e293b',
+                                                fontWeight: '600'
+                                            }}>Patient Name</th>
+                                            <th style={{
+                                                padding: '12px',
+                                                textAlign: 'left',
+                                                color: darkMode ? '#f1f5f9' : '#1e293b',
+                                                fontWeight: '600'
+                                            }}>Doctor</th>
+                                            <th style={{
+                                                padding: '12px',
+                                                textAlign: 'left',
+                                                color: darkMode ? '#f1f5f9' : '#1e293b',
+                                                fontWeight: '600'
+                                            }}>Hospital</th>
+                                            <th style={{
+                                                padding: '12px',
+                                                textAlign: 'left',
+                                                color: darkMode ? '#f1f5f9' : '#1e293b',
+                                                fontWeight: '600'
+                                            }}>Contact</th>
+                                            <th style={{
+                                                padding: '12px',
+                                                textAlign: 'left',
+                                                color: darkMode ? '#f1f5f9' : '#1e293b',
+                                                fontWeight: '600'
+                                            }}>Date Submitted</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {filteredResponses.map((response) => (
+                                            <tr key={response.id} style={{
+                                                borderBottom: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
+                                            }}>
+                                                <td style={{
+                                                    padding: '16px 12px',
+                                                    color: darkMode ? '#f1f5f9' : '#1e293b'
+                                                }}>
+                                                    {response.patientName}
+                                                </td>
+                                                <td style={{
+                                                    padding: '16px 12px',
+                                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                                    fontSize: '0.875rem'
+                                                }}>
+                                                    {response.doctorName}
+                                                </td>
+                                                <td style={{
+                                                    padding: '16px 12px',
+                                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                                    fontSize: '0.875rem'
+                                                }}>
+                                                    {response.hospitalLocation}
+                                                </td>
+                                                <td style={{
+                                                    padding: '16px 12px',
+                                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                                    fontSize: '0.875rem'
+                                                }}>
+                                                    {response.email || response.phoneNumber || 'N/A'}
+                                                </td>
+                                                <td style={{
+                                                    padding: '16px 12px',
+                                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                                    fontSize: '0.875rem'
+                                                }}>
+                                                    {new Date(response.date).toLocaleString('en-US', {
+                                                        month: 'short',
+                                                        day: 'numeric',
+                                                        year: 'numeric',
+                                                        hour: 'numeric',
+                                                        minute: '2-digit',
+                                                        hour12: true
+                                                    })}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default FormResponsesPage;

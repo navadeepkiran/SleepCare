@@ -41,7 +41,6 @@ const QRDisplay = () => {
             if (data.success) {
                 setRequestStatus('pending');
                 setError('');
-                alert('Request submitted! Waiting for admin approval.');
             } else {
                 setError(data.message || 'Failed to submit request');
             }
@@ -142,7 +141,7 @@ const QRDisplay = () => {
                 </div>
             ) : requestStatus === 'pending' ? (
                 <div className="qr-pending">
-                    <div style={{ fontSize: '64px', marginBottom: '20px' }}>⏳</div>
+                    <div className="spinner" style={{ marginBottom: '20px' }}></div>
                     <h3 style={{ marginBottom: '12px', color: '#f59e0b' }}>QR Request Pending</h3>
                     <p>Your QR code generation request is waiting for admin approval.</p>
                     <p style={{ fontSize: '14px', color: '#64748b', marginTop: '8px' }}>

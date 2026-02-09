@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MdVisibility, MdVisibilityOff, MdArrowForward, MdPerson, MdAdminPanelSettings } from 'react-icons/md';
+import { MdVisibility, MdVisibilityOff } from 'react-icons/md';
 import { login } from '../utils/roleAuth';
 import '../index.css';
 
@@ -8,21 +8,8 @@ const Login = () => {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
-    const [selectedRole, setSelectedRole] = useState(''); // 'doctor' or 'admin'
     const [error, setError] = useState('');
-    const [showRoleSelection, setShowRoleSelection] = useState(true);
     const navigate = useNavigate();
-
-    const handleRoleSelect = (role) => {
-        setSelectedRole(role);
-        setShowRoleSelection(false);
-    };
-
-    const handleBack = () => {
-        setShowRoleSelection(true);
-        setSelectedRole('');
-        setError('');
-    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -34,7 +21,7 @@ const Login = () => {
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ username, password, role: selectedRole }),
+                body: JSON.stringify({ username, password }),
             });
 
             const data = await response.json();
@@ -48,7 +35,13 @@ const Login = () => {
                 if (data.userType) {
                     localStorage.setItem('userType', data.userType);
                 }
-                navigate('/dashboard');
+                
+                // Navigate based on user type
+                if (data.userType === 'admin') {
+                    navigate('/admin/dashboard');
+                } else {
+                    navigate('/doctor/dashboard');
+                }
             } else {
                 setError(data.message || 'Login failed');
             }
@@ -139,127 +132,32 @@ const Login = () => {
                 zIndex: 20,
                 animation: 'fadeInUp 0.8s ease-out'
             }}>
-                {showRoleSelection ? (
-                    <>
-                        <h3 style={{
-                            textAlign: 'center',
-                            marginBottom: '1.5rem',
-                            fontSize: '1.75rem',
-                            fontWeight: 600,
-                            color: '#fff'
-                        }}>
-                            Select Your Role
-                        </h3>
+                <h3 style={{
+                    textAlign: 'center',
+                    marginBottom: '1.5rem',
+                    fontSize: '1.75rem',
+                    fontWeight: 600,
+                    color: '#fff'
+                }}>
+                    Welcome Back
+                </h3>
 
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                            <button
-                                onClick={() => handleRoleSelect('doctor')}
-                                style={{
-                                    padding: '1.5rem',
-                                    background: 'rgba(59, 130, 246, 0.2)',
-                                    border: '2px solid rgba(59, 130, 246, 0.5)',
-                                    borderRadius: '12px',
-                                    color: '#fff',
-                                    fontSize: '1.1rem',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.3s',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '0.75rem',
-                                    fontWeight: '600'
-                                }}
-                                onMouseOver={(e) => {
-                                    e.target.style.background = 'rgba(59, 130, 246, 0.4)';
-                                    e.target.style.transform = 'translateY(-2px)';
-                                }}
-                                onMouseOut={(e) => {
-                                    e.target.style.background = 'rgba(59, 130, 246, 0.2)';
-                                    e.target.style.transform = 'translateY(0)';
-                                }}
-                            >
-                                <MdPerson size={28} />
-                                Login as Doctor
-                            </button>
+                {error && (
+                    <div style={{
+                        background: 'rgba(239, 68, 68, 0.2)',
+                        border: '1px solid rgba(239, 68, 68, 0.5)',
+                        color: '#fecaca',
+                        padding: '0.75rem',
+                        borderRadius: '12px',
+                        marginBottom: '1.5rem',
+                        fontSize: '0.875rem',
+                        textAlign: 'center'
+                    }}>
+                        {error}
+                    </div>
+                )}
 
-                            <button
-                                onClick={() => handleRoleSelect('admin')}
-                                style={{
-                                    padding: '1.5rem',
-                                    background: 'rgba(245, 158, 11, 0.2)',
-                                    border: '2px solid rgba(245, 158, 11, 0.5)',
-                                    borderRadius: '12px',
-                                    color: '#fff',
-                                    fontSize: '1.1rem',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.3s',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '0.75rem',
-                                    fontWeight: '600'
-                                }}
-                                onMouseOver={(e) => {
-                                    e.target.style.background = 'rgba(245, 158, 11, 0.4)';
-                                    e.target.style.transform = 'translateY(-2px)';
-                                }}
-                                onMouseOut={(e) => {
-                                    e.target.style.background = 'rgba(245, 158, 11, 0.2)';
-                                    e.target.style.transform = 'translateY(0)';
-                                }}
-                            >
-                                <MdAdminPanelSettings size={28} />
-                                Login as Admin
-                            </button>
-                        </div>
-                    </>
-                ) : (
-                    <>
-                        <div style={{ marginBottom: '1.5rem' }}>
-                            <button
-                                onClick={handleBack}
-                                style={{
-                                    background: 'none',
-                                    border: 'none',
-                                    color: 'rgba(255, 255, 255, 0.7)',
-                                    fontSize: '0.9rem',
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '0.5rem',
-                                    padding: '0.5rem 0'
-                                }}
-                            >
-                                ← Back to role selection
-                            </button>
-                        </div>
-
-                        <h3 style={{
-                            textAlign: 'center',
-                            marginBottom: '1.5rem',
-                            fontSize: '1.75rem',
-                            fontWeight: 600,
-                            color: '#fff'
-                        }}>
-                            {selectedRole === 'admin' ? 'Admin Login' : 'Doctor Login'}
-                        </h3>
-
-                        {error && (
-                            <div style={{
-                                background: 'rgba(239, 68, 68, 0.2)',
-                                border: '1px solid rgba(239, 68, 68, 0.5)',
-                                color: '#fecaca',
-                                padding: '0.75rem',
-                                borderRadius: '12px',
-                                marginBottom: '1.5rem',
-                                fontSize: '0.875rem',
-                                textAlign: 'center'
-                            }}>
-                                {error}
-                            </div>
-                        )}
-
-                        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                     <div>
                         <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: 'rgba(255, 255, 255, 0.8)', marginBottom: '0.5rem' }}>
                             Username
@@ -350,25 +248,21 @@ const Login = () => {
                         Sign In
                     </button>
 
-                    {selectedRole === 'doctor' && (
-                        <p style={{ textAlign: 'center', fontSize: '0.875rem', color: 'rgba(255, 255, 255, 0.7)', marginTop: '1rem' }}>
-                            New doctor?{' '}
-                            <span
-                                onClick={() => navigate('/register')}
-                                style={{
-                                    color: '#10b981',
-                                    cursor: 'pointer',
-                                    textDecoration: 'underline',
-                                    fontWeight: '600'
-                                }}
-                            >
-                                Register here
-                            </span>
-                        </p>
-                    )}
+                    <p style={{ textAlign: 'center', fontSize: '0.875rem', color: 'rgba(255, 255, 255, 0.7)', marginTop: '1rem' }}>
+                        New doctor?{' '}
+                        <span
+                            onClick={() => navigate('/register')}
+                            style={{
+                                color: '#10b981',
+                                cursor: 'pointer',
+                                textDecoration: 'underline',
+                                fontWeight: '600'
+                            }}
+                        >
+                            Register here
+                        </span>
+                    </p>
                 </form>
-                    </>
-                )}
             </div>
         </div>
     );

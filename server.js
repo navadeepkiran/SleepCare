@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import bodyParser from 'body-parser';
+import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
@@ -111,6 +112,9 @@ app.post('/api/doctors/register', async (req, res) => {
             return res.status(400).json({ error: 'Doctor with this email, username, or phone number already exists' });
         }
 
+        // Hash password
+        const hashedPassword = await bcrypt.hash(password, 10);
+
         const doctor = await prisma.doctor.create({
             data: {
                 firstName,
@@ -122,7 +126,7 @@ app.post('/api/doctors/register', async (req, res) => {
                 gender,
                 hospitalLocation,
                 username,
-                password, // Store raw password (as requested - not secure for production)
+                password: hashedPassword,
                 status: 'pending' // Explicitly set to pending for admin approval
             }
         });
@@ -155,6 +159,7 @@ app.get('/api/doctors/:doctorId', async (req, res) => {
                 middleName: true,
                 lastName: true,
                 hospitalLocation: true,
+                allowAccess: true,
             }
         });
 
@@ -293,6 +298,7 @@ app.get('/api/doctors/:doctorId/responses', async (req, res) => {
             include: {
                 patient: {
                     select: {
+                        id: true,
                         firstName: true,
                         middleName: true,
                         lastName: true,
@@ -310,6 +316,7 @@ app.get('/api/doctors/:doctorId/responses', async (req, res) => {
 
         const formattedResponses = responses.map(r => ({
             id: r.id,
+            patientId: r.patient?.id,
             patientName: r.patient ? `${r.patient.firstName || ''} ${r.patient.lastName || ''}`.trim() || 'Anonymous User' : 'Anonymous User',
             date: r.submittedAt,
             email: r.patient?.email,
@@ -320,6 +327,70 @@ app.get('/api/doctors/:doctorId/responses', async (req, res) => {
     } catch (error) {
         console.error('Error fetching responses:', error);
         res.status(500).json({ error: 'Failed to fetch responses' });
+    }
+});
+
+// Get patient-specific responses (for doctors with allowAccess)
+app.get('/api/doctors/:doctorId/patients/:patientId/responses', async (req, res) => {
+    try {
+        const { doctorId, patientId } = req.params;
+
+        // Check if doctor has allowAccess enabled
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId },
+            select: { allowAccess: true }
+        });
+
+        if (!doctor || !doctor.allowAccess) {
+            return res.status(403).json({ 
+                error: 'Access denied. Doctor does not have permission to view patient details.' 
+            });
+        }
+
+        // Get patient info
+        const patient = await prisma.patient.findUnique({
+            where: { id: patientId },
+            select: {
+                id: true,
+                firstName: true,
+                middleName: true,
+                lastName: true,
+                email: true,
+                phoneNumber: true,
+                age: true,
+                gender: true,
+            }
+        });
+
+        if (!patient) {
+            return res.status(404).json({ error: 'Patient not found' });
+        }
+
+        // Get all responses for this patient and doctor
+        const responses = await prisma.formResponse.findMany({
+            where: { 
+                doctorId,
+                patientId 
+            },
+            orderBy: {
+                submittedAt: 'desc'
+            }
+        });
+
+        const formattedResponses = responses.map(r => ({
+            id: r.id,
+            formData: r.formData,
+            submittedAt: r.submittedAt
+        }));
+
+        res.json({ 
+            success: true, 
+            patient,
+            responses: formattedResponses 
+        });
+    } catch (error) {
+        console.error('Error fetching patient responses:', error);
+        res.status(500).json({ error: 'Failed to fetch patient responses' });
     }
 });
 

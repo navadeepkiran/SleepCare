@@ -53,11 +53,16 @@ const Sidebar = ({ activeItem, setActiveItem, darkMode, setDarkMode }) => {
   };
 
   const menuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: MdDashboard },
-    { id: 'qrcode', label: 'QR Code', icon: MdQrCode2 },
-    { id: 'rewards', label: 'Rewards', icon: MdStar },
-    { id: 'response_list', label: 'Response List', icon: MdDashboard },
+    { id: 'dashboard', label: 'Dashboard', icon: MdDashboard, path: '/doctor/dashboard' },
+    { id: 'qrcode', label: 'QR Code', icon: MdQrCode2, path: '/doctor/qrcode' },
+    { id: 'rewards', label: 'Rewards', icon: MdStar, path: '/doctor/rewards' },
+    { id: 'response_list', label: 'Response List', icon: MdDashboard, path: '/doctor/responses' },
   ];
+
+  const handleNavigation = (item) => {
+    setActiveItem(item.id);
+    navigate(item.path);
+  };
 
   const handleLogout = () => {
     logout();
@@ -77,7 +82,7 @@ const Sidebar = ({ activeItem, setActiveItem, darkMode, setDarkMode }) => {
           <button
             key={item.id}
             className={`nav-item ${activeItem === item.id ? 'active' : ''}`}
-            onClick={() => setActiveItem(item.id)}
+            onClick={() => handleNavigation(item)}
           >
             <item.icon className="nav-icon" />
             <span>{item.label}</span>
