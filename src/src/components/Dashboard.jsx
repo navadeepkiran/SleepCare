@@ -4,7 +4,7 @@ import StatsCard from './StatsCard';
 import ChartComponent from './Chart';
 import './Dashboard.css';
 
-const Dashboard = () => {
+const Dashboard = ({ darkMode }) => {
   const [formStats, setFormStats] = useState({
     todayCount: 0,
     totalCount: 0,
@@ -86,9 +86,13 @@ const Dashboard = () => {
   }, [doctorId]);
 
   return (
-    <div className="dashboard">
-      <Header />
-      <div className="dashboard-content">
+    <div className={`dashboard ${darkMode ? 'dark' : ''}`} style={{
+      background: darkMode ? '#0f172a' : '#f8fafc'
+    }}>
+      <Header darkMode={darkMode} />
+      <div className="dashboard-content" style={{
+        background: darkMode ? '#0f172a' : '#f8fafc'
+      }}>
         <div className="stats-row">
           <StatsCard
             title="Today's Form Submissions"
@@ -111,7 +115,7 @@ const Dashboard = () => {
         </div>
 
         {!chartData.loading && chartData.rewardsData.labels.length > 0 ? (
-          <>
+          <div className="charts-row">
             <ChartComponent
               title="Rewards Earned Over Time"
               data={chartData.rewardsData}
@@ -125,7 +129,7 @@ const Dashboard = () => {
               color="#3b82f6"
               gradientColor="rgba(59, 130, 246, 0.2)"
             />
-          </>
+          </div>
         ) : (
           <div style={{ textAlign: 'center', padding: '2rem', color: '#666' }}>
             {chartData.loading ? 'Loading charts...' : 'No data available yet. Submit forms to see charts.'}

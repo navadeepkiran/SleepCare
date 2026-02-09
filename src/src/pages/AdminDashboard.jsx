@@ -1,7 +1,6 @@
-
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MdAdminPanelSettings, MdPeople, MdQrCode2, MdLogout, MdCheck, MdClose, MdRefresh } from 'react-icons/md';
+import { MdAdminPanelSettings, MdPeople, MdQrCode2, MdLogout, MdCheck, MdClose, MdRefresh, MdAssignment } from 'react-icons/md';
 import { logout } from '../utils/roleAuth';
 
 const AdminDashboard = () => {
@@ -9,7 +8,14 @@ const AdminDashboard = () => {
     const [activeTab, setActiveTab] = useState('qr'); // 'qr' or 'doctors'
     const [pendingRequests, setPendingRequests] = useState([]);
     const [pendingDoctors, setPendingDoctors] = useState([]);
+    const [totalDoctors, setTotalDoctors] = useState(0);
+    const [formResponses, setFormResponses] = useState([]);
+    const [allDoctors, setAllDoctors] = useState([]);
+    const [selectedDoctorFilter, setSelectedDoctorFilter] = useState('all');
     const [loading, setLoading] = useState(false);
+    const [showInputModal, setShowInputModal] = useState(false);
+    const [inputModalConfig, setInputModalConfig] = useState({ title: '', message: '', onConfirm: null });
+    const [inputValue, setInputValue] = useState('');
     const navigate = useNavigate();    const fetchPendingRequests = async () => {
         try {
             const response = await fetch('http://localhost:3001/api/admin/pending-requests');
@@ -30,6 +36,33 @@ const AdminDashboard = () => {
         } catch (error) {
             console.error('Error fetching pending doctors:', error);
         }
+    };
+
+    const fetchTotalDoctors = async () => {
+        try {
+            const response = await fetch('http://localhost:3001/api/admin/doctors');
+            const data = await response.json();
+            if (data.success) {
+                // Only count approved doctors
+                const approvedCount = data.doctors.filter(d => d.status === 'approved').length;
+                setTotalDoctors(approvedCount);
+                setAllDoctors(data.doctors.filter(d => d.status === 'approved'));
+            }
+        } catch (error) {
+            console.error('Error fetching total doctors:', error);
+        }
+    };
+
+    const fetchFormResponses = async () => {
+        try {
+            const response = await fetch('http://localhost:3001/api/responses');
+            const data = await response.json();
+            if (data.success) {
+                setFormResponses(data.responses);
+            }
+        } catch (error) {
+            console.error('Error fetching form responses:', error);
+        }
     };    const approveRequest = async (doctorId) => {
         setLoading(true);
         try {
@@ -40,33 +73,39 @@ const AdminDashboard = () => {
             });
             const data = await response.json();
             if (data.success) {
-                alert(`✅ QR request approved for Doctor ID: ${doctorId}`);
                 fetchPendingRequests();
             }
         } catch (error) {
-            alert('Error approving request');
+            console.error('Error approving request:', error);
         } finally {
             setLoading(false);
         }
     };    const rejectRequest = async (doctorId) => {
-        const reason = prompt('Enter rejection reason (optional):');
-        setLoading(true);
-        try {
-            const response = await fetch('http://localhost:3001/api/admin/reject-request', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ doctorId, reason })
-            });
-            const data = await response.json();
-            if (data.success) {
-                alert(`❌ QR request rejected for Doctor ID: ${doctorId}`);
-                fetchPendingRequests();
+        setInputModalConfig({
+            title: 'Reject QR Request',
+            message: 'Enter rejection reason (optional):',
+            onConfirm: async (reason) => {
+                setLoading(true);
+                try {
+                    const response = await fetch('http://localhost:3001/api/admin/reject-request', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ doctorId, reason })
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        fetchPendingRequests();
+                    }
+                } catch (error) {
+                    console.error('Error rejecting request:', error);
+                } finally {
+                    setLoading(false);
+                }
+                setShowInputModal(false);
+                setInputValue('');
             }
-        } catch (error) {
-            alert('Error rejecting request');
-        } finally {
-            setLoading(false);
-        }
+        });
+        setShowInputModal(true);
     };    const approveDoctor = async (doctorId) => {
         setLoading(true);
         try {
@@ -77,42 +116,52 @@ const AdminDashboard = () => {
             });
             const data = await response.json();
             if (data.success) {
-                alert(`✅ Doctor approved: ${data.doctor.name}`);
                 fetchPendingDoctors();
             }
         } catch (error) {
-            alert('Error approving doctor');
+            console.error('Error approving doctor:', error);
         } finally {
             setLoading(false);
         }
     };    const rejectDoctor = async (doctorId) => {
-        const reason = prompt('Enter rejection reason (optional):');
-        setLoading(true);
-        try {
-            const response = await fetch('http://localhost:3001/api/admin/reject-doctor', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ doctorId, reason })
-            });
-            const data = await response.json();
-            if (data.success) {
-                alert(`❌ Doctor registration rejected`);
-                fetchPendingDoctors();
+        setInputModalConfig({
+            title: 'Reject Doctor Registration',
+            message: 'Enter rejection reason (optional):',
+            onConfirm: async (reason) => {
+                setLoading(true);
+                try {
+                    const response = await fetch('http://localhost:3001/api/admin/reject-doctor', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ doctorId, reason })
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        fetchPendingDoctors();
+                    }
+                } catch (error) {
+                    console.error('Error rejecting doctor:', error);
+                } finally {
+                    setLoading(false);
+                }
+                setShowInputModal(false);
+                setInputValue('');
             }
-        } catch (error) {
-            alert('Error rejecting doctor');
-        } finally {
-            setLoading(false);
-        }
+        });
+        setShowInputModal(true);
     };
 
     useEffect(() => {
         fetchPendingRequests();
         fetchPendingDoctors();
+        fetchTotalDoctors();
+        fetchFormResponses();
         // Poll every 5 seconds for new requests
         const interval = setInterval(() => {
             fetchPendingRequests();
             fetchPendingDoctors();
+            fetchTotalDoctors();
+            fetchFormResponses();
         }, 5000);
         return () => clearInterval(interval);
     }, []);
@@ -197,13 +246,26 @@ const AdminDashboard = () => {
                         gap: '20px',
                         marginBottom: '40px'
                     }}>
-                        <div style={{
+                        <div 
+                            onClick={() => navigate('/admin/doctors')}
+                            style={{
                             background: darkMode ? '#0f172a' : 'white',
                             padding: '24px',
                             borderRadius: '16px',
                             border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
-                            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)'
-                        }}>
+                            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s'
+                        }}
+                            onMouseOver={(e) => {
+                                e.currentTarget.style.transform = 'translateY(-2px)';
+                                e.currentTarget.style.boxShadow = '0 4px 16px rgba(0, 0, 0, 0.08)';
+                            }}
+                            onMouseOut={(e) => {
+                                e.currentTarget.style.transform = 'translateY(0)';
+                                e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.04)';
+                            }}
+                        >
                             <div style={{
                                 display: 'flex',
                                 alignItems: 'center',
@@ -224,36 +286,49 @@ const AdminDashboard = () => {
                                 color: darkMode ? '#f1f5f9' : '#1e293b',
                                 margin: '8px 0'
                             }}>
-                                12
+                                {totalDoctors}
                             </p>
                             <p style={{
-                                color: '#10b981',
+                                color: darkMode ? '#64748b' : '#94a3b8',
                                 fontSize: '0.875rem',
                                 margin: 0
                             }}>
-                                +3 this month
+                                Approved doctors
                             </p>
                         </div>
 
-                        <div style={{
+                        <div 
+                            onClick={() => navigate('/admin/responses')}
+                            style={{
                             background: darkMode ? '#0f172a' : 'white',
                             padding: '24px',
                             borderRadius: '16px',
                             border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
-                            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)'
-                        }}>
+                            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s'
+                        }}
+                            onMouseOver={(e) => {
+                                e.currentTarget.style.transform = 'translateY(-2px)';
+                                e.currentTarget.style.boxShadow = '0 4px 16px rgba(0, 0, 0, 0.08)';
+                            }}
+                            onMouseOut={(e) => {
+                                e.currentTarget.style.transform = 'translateY(0)';
+                                e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.04)';
+                            }}
+                        >
                             <div style={{
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '12px',
                                 marginBottom: '12px'
                             }}>
-                                <MdQrCode2 size={32} style={{ color: '#f59e0b' }} />
+                                <MdAssignment size={32} style={{ color: '#10b981' }} />
                                 <h3 style={{
                                     margin: 0,
                                     color: darkMode ? '#f1f5f9' : '#1e293b'
                                 }}>
-                                    Pending QR Requests
+                                    Total Form Responses
                                 </h3>
                             </div>
                             <p style={{
@@ -262,52 +337,14 @@ const AdminDashboard = () => {
                                 color: darkMode ? '#f1f5f9' : '#1e293b',
                                 margin: '8px 0'
                             }}>
-                                {pendingRequests.length}
+                                {formResponses.length}
                             </p>
                             <p style={{
-                                color: pendingRequests.length > 0 ? '#f59e0b' : '#64748b',
+                                color: darkMode ? '#64748b' : '#94a3b8',
                                 fontSize: '0.875rem',
                                 margin: 0
                             }}>
-                                Awaiting approval
-                            </p>
-                        </div>
-
-                        <div style={{
-                            background: darkMode ? '#0f172a' : 'white',
-                            padding: '24px',
-                            borderRadius: '16px',
-                            border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
-                            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)'
-                        }}>
-                            <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '12px',
-                                marginBottom: '12px'
-                            }}>
-                                <MdPeople size={32} style={{ color: '#8b5cf6' }} />
-                                <h3 style={{
-                                    margin: 0,
-                                    color: darkMode ? '#f1f5f9' : '#1e293b'
-                                }}>
-                                    Pending Doctor Registrations
-                                </h3>
-                            </div>
-                            <p style={{
-                                fontSize: '2.5rem',
-                                fontWeight: '700',
-                                color: darkMode ? '#f1f5f9' : '#1e293b',
-                                margin: '8px 0'
-                            }}>
-                                {pendingDoctors.length}
-                            </p>
-                            <p style={{
-                                color: pendingDoctors.length > 0 ? '#8b5cf6' : '#64748b',
-                                fontSize: '0.875rem',
-                                margin: 0
-                            }}>
-                                Awaiting approval
+                                All submissions
                             </p>
                         </div>
                     </div>
@@ -336,7 +373,7 @@ const AdminDashboard = () => {
                                 gap: '8px'
                             }}
                         >
-                            <MdQrCode2 size={20} /> QR Code Requests ({pendingRequests.length})
+                            <MdQrCode2 size={20} /> Pending QR Requests ({pendingRequests.length})
                         </button>
                         <button
                             onClick={() => setActiveTab('doctors')}
@@ -618,7 +655,7 @@ const AdminDashboard = () => {
                                                 disabled={loading}
                                                 style={{
                                                     padding: '10px 20px',
-                                                    background: '#ef4444',
+                                                    background: '#f59e0b',
                                                     color: 'white',
                                                     border: 'none',
                                                     borderRadius: '8px',
@@ -669,6 +706,115 @@ const AdminDashboard = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Input Modal for Rejection Reasons */}
+            {showInputModal && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    background: 'rgba(0, 0, 0, 0.5)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 1000
+                }}>
+                    <div style={{
+                        background: darkMode ? '#1e293b' : 'white',
+                        borderRadius: '16px',
+                        padding: '32px',
+                        maxWidth: '500px',
+                        width: '90%',
+                        border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+                        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.3)'
+                    }}>
+                        <h2 style={{
+                            margin: '0 0 16px 0',
+                            color: darkMode ? '#f1f5f9' : '#1e293b',
+                            fontSize: '1.5rem'
+                        }}>
+                            {inputModalConfig.title}
+                        </h2>
+                        <p style={{
+                            margin: '0 0 16px 0',
+                            color: darkMode ? '#94a3b8' : '#64748b',
+                            fontSize: '1rem'
+                        }}>
+                            {inputModalConfig.message}
+                        </p>
+                        <input
+                            type="text"
+                            value={inputValue}
+                            onChange={(e) => setInputValue(e.target.value)}
+                            placeholder="Enter reason..."
+                            autoFocus
+                            style={{
+                                width: '100%',
+                                padding: '12px',
+                                marginBottom: '24px',
+                                border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+                                borderRadius: '8px',
+                                background: darkMode ? '#0f172a' : '#f8fafc',
+                                color: darkMode ? '#f1f5f9' : '#1e293b',
+                                fontSize: '1rem',
+                                outline: 'none',
+                                boxSizing: 'border-box'
+                            }}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    inputModalConfig.onConfirm(inputValue);
+                                } else if (e.key === 'Escape') {
+                                    setShowInputModal(false);
+                                    setInputValue('');
+                                }
+                            }}
+                        />
+                        <div style={{
+                            display: 'flex',
+                            gap: '12px',
+                            justifyContent: 'flex-end'
+                        }}>
+                            <button
+                                onClick={() => {
+                                    setShowInputModal(false);
+                                    setInputValue('');
+                                }}
+                                style={{
+                                    padding: '10px 24px',
+                                    background: darkMode ? '#334155' : '#e2e8f0',
+                                    color: darkMode ? '#f1f5f9' : '#1e293b',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    cursor: 'pointer',
+                                    fontWeight: '600',
+                                    fontSize: '0.875rem',
+                                    transition: 'all 0.2s'
+                                }}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={() => inputModalConfig.onConfirm(inputValue)}
+                                style={{
+                                    padding: '10px 24px',
+                                    background: '#f59e0b',
+                                    color: 'white',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    cursor: 'pointer',
+                                    fontWeight: '600',
+                                    fontSize: '0.875rem',
+                                    transition: 'all 0.2s'
+                                }}
+                            >
+                                Submit
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

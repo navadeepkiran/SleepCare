@@ -1,5 +1,6 @@
 import express from 'express';
 import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
@@ -21,22 +22,74 @@ router.options('/login', (req, res) => {
 });
 
 /**
- * Login endpoint supporting both Admin and Doctor roles
+ * Login endpoint - automatically detects if credentials are for admin or doctor
  * POST /api/auth/login
- * Body: { username, password, role }
+ * Body: { username, password }
  */
-
 router.post('/login', async (req, res) => {
     try {
-        const { username, password, role } = req.body;
+        const { username, password } = req.body;
 
-        // If role is specified, only check that specific role
-        if (role === 'doctor') {
-            const doctor = await prisma.doctor.findUnique({
-                where: { username }
-            });
+        if (!username || !password) {
+            return res.status(400).json({ success: false, message: "Username and password are required" });
+        }
 
-            if (doctor && doctor.password === password) {
+        // Try admin first
+        const admin = await prisma.admin.findUnique({
+            where: { username }
+        });
+
+        if (admin) {
+            // Check password - handle both bcrypt and plain text for migration
+            let isValidPassword = false;
+            if (admin.password.startsWith('$2')) {
+                // Bcrypt hash
+                isValidPassword = await bcrypt.compare(password, admin.password);
+            } else {
+                // Plain text (for migration)
+                isValidPassword = admin.password === password;
+            }
+
+            if (isValidPassword) {
+                const token = jwt.sign(
+                    { 
+                        id: admin.id,
+                        username: admin.username,
+                        userType: 'admin'
+                    }, 
+                    SECRET_KEY, 
+                    { expiresIn: '1h' }
+                );
+                return res.json({ 
+                    success: true, 
+                    token,
+                    userType: 'admin',
+                    userId: admin.id,
+                    user: {
+                        id: admin.id,
+                        username: admin.username
+                    }
+                });
+            }
+        }
+
+        // Try doctor
+        const doctor = await prisma.doctor.findUnique({
+            where: { username }
+        });
+
+        if (doctor) {
+            // Check password - handle both bcrypt and plain text for migration
+            let isValidPassword = false;
+            if (doctor.password.startsWith('$2')) {
+                // Bcrypt hash
+                isValidPassword = await bcrypt.compare(password, doctor.password);
+            } else {
+                // Plain text (for migration)
+                isValidPassword = doctor.password === password;
+            }
+
+            if (isValidPassword) {
                 // Check if doctor is approved
                 if (doctor.status !== 'approved') {
                     return res.status(403).json({ 
@@ -67,40 +120,10 @@ router.post('/login', async (req, res) => {
                     }
                 });
             }
-            return res.status(401).json({ success: false, message: "Invalid doctor credentials" });
         }
 
-        if (role === 'admin') {
-            const admin = await prisma.admin.findUnique({
-                where: { username }
-            });
-
-            if (admin && admin.password === password) {
-                const token = jwt.sign(
-                    { 
-                        id: admin.id,
-                        username: admin.username,
-                        userType: 'admin'
-                    }, 
-                    SECRET_KEY, 
-                    { expiresIn: '1h' }
-                );
-                return res.json({ 
-                    success: true, 
-                    token,
-                    userType: 'admin',
-                    userId: admin.id,
-                    user: {
-                        id: admin.id,
-                        username: admin.username
-                    }
-                });
-            }
-            return res.status(401).json({ success: false, message: "Invalid admin credentials" });
-        }
-
-        // No valid role specified
-        return res.status(400).json({ success: false, message: "Please select a role (doctor or admin)" });
+        // No valid credentials found
+        return res.status(401).json({ success: false, message: "Invalid username or password" });
     } catch (error) {
         console.error('Login error:', error);
         return res.status(500).json({ success: false, message: "Login failed" });

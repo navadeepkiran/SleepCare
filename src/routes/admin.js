@@ -228,17 +228,83 @@ router.post('/reject-request', (req, res) => {
  * Get all doctors and their status
  * GET /api/admin/doctors
  */
-router.get('/doctors', (req, res) => {
-    const doctors = Array.from(qrRequests.entries()).map(([id, request]) => ({
-        id,
-        ...request
-    }));
+router.get('/doctors', async (req, res) => {
+    try {
+        const doctors = await prisma.doctor.findMany({
+            select: {
+                id: true,
+                firstName: true,
+                middleName: true,
+                lastName: true,
+                email: true,
+                phoneNumber: true,
+                hospitalLocation: true,
+                username: true,
+                status: true,
+                allowAccess: true,
+                specialty: true,
+                qrCodeImageUrl: true,
+                createdAt: true,
+                approvedAt: true,
+            },
+            orderBy: { createdAt: 'desc' }
+        });
 
-    return res.json({
-        success: true,
-        count: doctors.length,
-        doctors
-    });
+        return res.json({
+            success: true,
+            count: doctors.length,
+            doctors
+        });
+    } catch (error) {
+        console.error('Error fetching doctors:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to fetch doctors',
+            error: error.message
+        });
+    }
+});
+
+/**
+ * Toggle doctor allow access
+ * POST /api/admin/doctors/:doctorId/toggle-access
+ */
+router.post('/doctors/:doctorId/toggle-access', async (req, res) => {
+    const { doctorId } = req.params;
+
+    try {
+        // Get current doctor status
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId },
+            select: { allowAccess: true }
+        });
+
+        if (!doctor) {
+            return res.status(404).json({
+                success: false,
+                message: 'Doctor not found'
+            });
+        }
+
+        // Toggle allowAccess
+        const updatedDoctor = await prisma.doctor.update({
+            where: { id: doctorId },
+            data: { allowAccess: !doctor.allowAccess }
+        });
+
+        return res.json({
+            success: true,
+            message: `Access ${updatedDoctor.allowAccess ? 'enabled' : 'disabled'}`,
+            allowAccess: updatedDoctor.allowAccess
+        });
+    } catch (error) {
+        console.error('Error toggling doctor access:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to toggle access',
+            error: error.message
+        });
+    }
 });
 
 /**
@@ -391,6 +457,104 @@ router.post('/reject-doctor', async (req, res) => {
         return res.status(500).json({
             success: false,
             message: 'Failed to reject doctor',
+            error: error.message
+        });
+    }
+});
+
+/**
+ * Delete a doctor (Admin only)
+ * DELETE /api/admin/doctors/:doctorId
+ */
+router.delete('/doctors/:doctorId', async (req, res) => {
+    const { doctorId } = req.params;
+
+    if (!doctorId) {
+        return res.status(400).json({
+            success: false,
+            message: 'Doctor ID is required'
+        });
+    }
+
+    try {
+        // Check if doctor exists
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId }
+        });
+
+        if (!doctor) {
+            return res.status(404).json({
+                success: false,
+                message: 'Doctor not found'
+            });
+        }
+
+        // Delete the doctor (this will cascade delete related records)
+        await prisma.doctor.delete({
+            where: { id: doctorId }
+        });
+
+        return res.json({
+            success: true,
+            message: 'Doctor deleted successfully',
+            doctorId
+        });
+    } catch (error) {
+        console.error('Error deleting doctor:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to delete doctor',
+            error: error.message
+        });
+    }
+});
+
+/**
+ * Revoke QR code for a doctor (Admin only)
+ * POST /api/admin/doctors/:doctorId/revoke-qr
+ */
+router.post('/doctors/:doctorId/revoke-qr', async (req, res) => {
+    const { doctorId } = req.params;
+
+    if (!doctorId) {
+        return res.status(400).json({
+            success: false,
+            message: 'Doctor ID is required'
+        });
+    }
+
+    try {
+        // Check if doctor exists
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId }
+        });
+
+        if (!doctor) {
+            return res.status(404).json({
+                success: false,
+                message: 'Doctor not found'
+            });
+        }
+
+        // Clear QR code data
+        const updatedDoctor = await prisma.doctor.update({
+            where: { id: doctorId },
+            data: {
+                qrCode: null,
+                qrCodeImageUrl: null
+            }
+        });
+
+        return res.json({
+            success: true,
+            message: 'QR code revoked successfully',
+            doctorId
+        });
+    } catch (error) {
+        console.error('Error revoking QR code:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to revoke QR code',
             error: error.message
         });
     }
