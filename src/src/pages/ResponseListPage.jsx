@@ -18,9 +18,9 @@ const ResponseListPage = ({ onClose, darkMode }) => {
     }
 
     setLoading(true);
-    
+
     // Fetch doctor info to check allowAccess
-    fetch(`http://localhost:3001/api/doctors/${doctorId}`)
+    fetch(`/api/doctors/${doctorId}`)
       .then(r => r.json())
       .then(data => {
         if (data.allowAccess !== undefined) {
@@ -77,9 +77,9 @@ const ResponseListPage = ({ onClose, darkMode }) => {
               style={{ background: `linear-gradient(180deg, hsl(${(idx * 47) % 360} 85% 55%), hsl(${(idx * 47 + 60) % 360} 70% 45%))` }}
             />
             <div className="response-body">
-              <div 
-                className="response-name" 
-                style={{ 
+              <div
+                className="response-name"
+                style={{
                   cursor: doctorAllowAccess && r.patientId ? 'pointer' : 'default',
                   textDecoration: doctorAllowAccess && r.patientId ? 'underline' : 'none',
                   color: darkMode ? '#f1f5f9' : '#0f172a'

@@ -5,20 +5,29 @@ import './SleepForm.css';
 const SleepForm = () => {
   const [searchParams] = useSearchParams();
   const doctorId = searchParams.get('docId');
-  
+
   const [currentStep, setCurrentStep] = useState(0);
   const [formData, setFormData] = useState({
-    // Sleep Assessment
-    sleepQuality: '',
-    hoursOfSleep: '',
-    snoring: '',
-    nightmareFrequency: '',
-    difficultyFallingAsleep: '',
-    wakeUpAtNight: '',
-    morningTiredness: '',
-    napsDuringDay: '',
-    
-    // Contact Info (at the end)
+    // Section 1
+    fallAsleepTime: '',
+    sleepDuration: '',
+    wakeUpRefreshed: '',
+    // Section 2
+    snore: '',
+    stopBreathing: '',
+    daytimeTiredness: '',
+    sleepMeds: '',
+    screenTime: '',
+    physicalConditions: [],
+    mentalConditions: [],
+    // Section 3
+    troubleFallingAsleep: '',
+    racingThoughts: '',
+    wakeUpEarly: '',
+    nightAwakenings: '',
+
+    // Contact Info
+    name: '',
     phoneNumber: '',
     email: '',
   });
@@ -30,76 +39,185 @@ const SleepForm = () => {
   const [error, setError] = useState('');
 
   const questions = [
-    { 
-      id: 'sleepQuality', 
-      question: 'How would you rate your sleep quality?', 
-      type: 'select', 
+    // Section 1: Baseline Sleep Metrics
+    {
+      id: 'fallAsleepTime',
+      question: 'Q1/3. How long does it typically take you to fall asleep?',
+      type: 'select',
       required: true,
-      options: ['Excellent', 'Good', 'Fair', 'Poor', 'Very Poor']
+      options: [
+        { label: 'More than 60 minutes', points: 3 },
+        { label: '31-60 minutes', points: 2 },
+        { label: '15-30 minutes', points: 1 },
+        { label: 'Less than 15 minutes', points: 0 }
+      ]
     },
-    { 
-      id: 'hoursOfSleep', 
-      question: 'How many hours do you sleep per night on average?', 
-      type: 'number', 
-      required: true, 
-      min: 1, 
-      max: 24, 
-      step: 1,
-      validation: (value) => {
-        const num = parseInt(value);
-        if (isNaN(num) || num < 1 || num > 24) {
-          return 'Please enter a number between 1 and 24';
-        }
-        return null;
-      }
-    },
-    { 
-      id: 'difficultyFallingAsleep', 
-      question: 'Do you have difficulty falling asleep?', 
-      type: 'select', 
+    {
+      id: 'sleepDuration',
+      question: 'Q2/3. What is your average sleep duration on a typical night?',
+      type: 'select',
       required: true,
-      options: ['Never', 'Rarely', 'Sometimes', 'Often', 'Always']
+      options: [
+        { label: 'Less than 5 hours', points: 4 },
+        { label: '5-6 hours', points: 2 },
+        { label: 'More than 8 hours', points: 1 },
+        { label: '7-8 hours', points: 0 }
+      ]
     },
-    { 
-      id: 'wakeUpAtNight', 
-      question: 'How often do you wake up during the night?', 
-      type: 'select', 
+    {
+      id: 'wakeUpRefreshed',
+      question: 'Q3/3. How often do you wake up feeling refreshed?',
+      type: 'select',
       required: true,
-      options: ['Never', 'Rarely (1-2 times per week)', 'Sometimes (3-4 times per week)', 'Often (5-6 times per week)', 'Always (Every night)']
+      options: [
+        { label: 'Never', points: 3 },
+        { label: 'Occasionally (1-2 days a week)', points: 2 },
+        { label: 'Often (3-5 days a week)', points: 1 },
+        { label: 'Always', points: 0 }
+      ]
     },
-    { 
-      id: 'snoring', 
-      question: 'Do you snore?', 
-      type: 'select', 
+
+    // Section 2: Clinical Flags, Habits, & Health Conditions
+    {
+      id: 'snore',
+      question: 'Q1/7. Do you snore?',
+      type: 'select',
       required: true,
-      options: ['No', 'Yes - Mild', 'Yes - Moderate', 'Yes - Severe', "Don't Know"]
+      options: [
+        { label: 'Yes', points: 3 },
+        { label: "Don't know", points: 1 },
+        { label: 'No', points: 0 }
+      ]
     },
-    { 
-      id: 'nightmareFrequency', 
-      question: 'How often do you have nightmares?', 
-      type: 'select', 
+    {
+      id: 'stopBreathing',
+      question: 'Q2/7. Has anyone observed you stop breathing during sleep?',
+      type: 'select',
       required: true,
-      options: ['Never', 'Rarely', 'Sometimes', 'Often', 'Always']
+      options: [
+        { label: 'Yes', points: 5 },
+        { label: "Don't know", points: 1 },
+        { label: 'No', points: 0 }
+      ]
     },
-    { 
-      id: 'morningTiredness', 
-      question: 'How tired do you feel in the morning?', 
-      type: 'select', 
+    {
+      id: 'daytimeTiredness',
+      question: 'Q3/7. Do you feel tired or sleepy in daytime?',
+      type: 'select',
       required: true,
-      options: ['Not Tired - Feel refreshed', 'Slightly Tired', 'Moderately Tired', 'Very Tired', 'Exhausted']
+      options: [
+        { label: 'Yes', points: 3 },
+        { label: 'No', points: 0 }
+      ]
     },
-    { 
-      id: 'napsDuringDay', 
-      question: 'Do you take naps during the day?', 
-      type: 'select', 
+    {
+      id: 'sleepMeds',
+      question: 'Q4/7. Do you take sleep meds?',
+      type: 'select',
       required: true,
-      options: ['Never', 'Rarely', 'Sometimes (1-2 times per week)', 'Often (3-5 times per week)', 'Daily']
+      options: [
+        { label: 'Yes', points: 3 },
+        { label: 'No', points: 0 }
+      ]
     },
-    { 
-      id: 'phoneNumber', 
-      question: 'What is your phone number?', 
-      type: 'tel', 
-      required: true, 
+    {
+      id: 'screenTime',
+      question: 'Q5/7. How often do you use screens (phone, laptop, TV) within 30 mins of bedtime?',
+      type: 'select',
+      required: true,
+      options: [
+        { label: 'Every night', points: 3 },
+        { label: '3-5 days/week', points: 2 },
+        { label: '1-2 days/week', points: 1 },
+        { label: 'Never', points: 0 }
+      ]
+    },
+    {
+      id: 'physicalConditions',
+      question: 'Q6/7. Physical health conditions in the last 12 months (Select all that apply)',
+      type: 'checkbox',
+      required: false,
+      options: [
+        { label: 'Diabetes', points: 1 },
+        { label: 'Heart Conditions', points: 1 },
+        { label: 'Neurodegenerative', points: 1 },
+        { label: 'Chronic Pain', points: 1 },
+        { label: 'Respiratory/Digestive', points: 1 },
+        { label: 'Cancer', points: 1 },
+        { label: 'None of the above / Prefer not to say', points: 0 }
+      ]
+    },
+    {
+      id: 'mentalConditions',
+      question: 'Q7/7. Mental health conditions in the last 12 months (Select all that apply)',
+      type: 'checkbox',
+      required: false,
+      options: [
+        { label: 'ADHD', points: 1 },
+        { label: 'Autism', points: 1 },
+        { label: 'Anxiety', points: 1 },
+        { label: 'Depression', points: 1 },
+        { label: 'Phobia', points: 1 },
+        { label: 'PTSD', points: 1 },
+        { label: 'None of the above / Prefer not to say', points: 0 }
+      ]
+    },
+
+    // Section 3: Specific Sleep Disruptions
+    {
+      id: 'troubleFallingAsleep',
+      question: 'Q1/4. Do you experience difficulty falling asleep? (Frequency: ≥ 3x a week)',
+      type: 'select',
+      required: true,
+      options: [
+        { label: 'Yes', points: 3 },
+        { label: 'No', points: 0 }
+      ]
+    },
+    {
+      id: 'racingThoughts',
+      question: 'Q2/4. Do you experience racing thoughts at night? (Frequency: ≥ 3x a week)',
+      type: 'select',
+      required: true,
+      options: [
+        { label: 'Yes', points: 3 },
+        { label: 'No', points: 0 }
+      ]
+    },
+    {
+      id: 'wakeUpEarly',
+      question: 'Q3/4. Do you experience waking up too early? (Frequency: ≥ 3x a week)',
+      type: 'select',
+      required: true,
+      options: [
+        { label: 'Yes', points: 3 },
+        { label: 'No', points: 0 }
+      ]
+    },
+    {
+      id: 'nightAwakenings',
+      question: 'Q4/4. Do you experience frequent awakenings at night? (Frequency: ≥ 3x a week)',
+      type: 'select',
+      required: true,
+      options: [
+        { label: 'Yes', points: 3 },
+        { label: 'No', points: 0 }
+      ]
+    },
+
+    // Contact Info
+    {
+      id: 'name',
+      question: 'What is your full name?',
+      type: 'text',
+      required: true,
+      placeholder: 'John Doe'
+    },
+    {
+      id: 'phoneNumber',
+      question: 'What is your phone number?',
+      type: 'tel',
+      required: true,
       placeholder: '9876543210',
       maxLength: 10,
       validation: (value) => {
@@ -110,10 +228,10 @@ const SleepForm = () => {
         return null;
       }
     },
-    { 
-      id: 'email', 
-      question: 'What is your email address?', 
-      type: 'email', 
+    {
+      id: 'email',
+      question: 'What is your email address?',
+      type: 'email',
       required: true,
       validation: (value) => {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -166,11 +284,23 @@ const SleepForm = () => {
   const currentQuestion = questions[currentStep];
   const progress = ((currentStep + 1) / questions.length) * 100;
 
-  const handleInputChange = (value) => {
-    setFormData(prev => ({
-      ...prev,
-      [currentQuestion.id]: value
-    }));
+  const handleInputChange = (value, isCheckbox = false) => {
+    if (isCheckbox) {
+      setFormData(prev => {
+        const currentValues = prev[currentQuestion.id] || [];
+        if (currentValues.includes(value)) {
+          return { ...prev, [currentQuestion.id]: currentValues.filter(v => v !== value) };
+        } else {
+          return { ...prev, [currentQuestion.id]: [...currentValues, value] };
+        }
+      });
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        [currentQuestion.id]: value
+      }));
+    }
+
     // Clear error when user starts typing/selecting
     if (error) {
       setError('');
@@ -179,10 +309,17 @@ const SleepForm = () => {
 
   const handleNext = () => {
     const value = formData[currentQuestion.id];
-    
-    if (currentQuestion.required && !value) {
-      setError('This question is required');
-      return;
+
+    if (currentQuestion.required) {
+      if (currentQuestion.type === 'checkbox') {
+        if (!value || value.length === 0) {
+          setError('Please select at least one option (or "None")');
+          return;
+        }
+      } else if (!value) {
+        setError('This question is required');
+        return;
+      }
     }
 
     // Run custom validation if exists
@@ -193,9 +330,9 @@ const SleepForm = () => {
         return;
       }
     }
-    
+
     setError('');
-    
+
     if (currentStep < questions.length - 1) {
       setCurrentStep(prev => prev + 1);
     }
@@ -209,7 +346,7 @@ const SleepForm = () => {
   };
 
   const handleKeyPress = (e) => {
-    if (e.key === 'Enter' && !loading) {
+    if (e.key === 'Enter' && !loading && currentQuestion.type !== 'checkbox') {
       e.preventDefault();
       if (currentStep === questions.length - 1) {
         handleSubmit(e);
@@ -219,9 +356,35 @@ const SleepForm = () => {
     }
   };
 
+  const calculateScore = () => {
+    let totalPenalty = 0;
+
+    questions.forEach(q => {
+      if (q.options) {
+        const answer = formData[q.id];
+        if (Array.isArray(answer)) { // For checkboxes
+          answer.forEach(ans => {
+            const option = q.options.find(opt => opt.label === ans);
+            if (option && ans !== 'None of the above / Prefer not to say') {
+              totalPenalty += option.points;
+            }
+          });
+        } else { // For single select
+          const option = q.options.find(opt => opt.label === answer);
+          if (option) {
+            totalPenalty += option.points;
+          }
+        }
+      }
+    });
+
+    // Ensure score doesn't go below 0
+    return Math.max(0, 100 - (totalPenalty * 2));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     const value = formData[currentQuestion.id];
     if (currentQuestion.required && !value) {
       setError('This question is required');
@@ -245,14 +408,19 @@ const SleepForm = () => {
       setError('Invalid QR code. Doctor ID is missing.');
       setLoading(false);
       return;
-    }    try {
-      const response = await fetch('http://localhost:3001/api/form-response', {
+    }
+
+    const calculatedScore = calculateScore();
+
+    try {
+      const response = await fetch('/api/form-response', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           ...formData,
+          sleepScore: calculatedScore,
           doctorId,
         }),
       });
@@ -260,17 +428,25 @@ const SleepForm = () => {
       const data = await response.json();
 
       if (response.ok) {
-        setMessage('Thank you! Your assessment has been submitted successfully.');
+        setMessage(`Thank you! Your assessment has been submitted successfully.`);
+        setResponseId(data.responseId);
         // Reset form
         setFormData({
-          sleepQuality: '',
-          hoursOfSleep: '',
-          snoring: '',
-          nightmareFrequency: '',
-          difficultyFallingAsleep: '',
-          wakeUpAtNight: '',
-          morningTiredness: '',
-          napsDuringDay: '',
+          fallAsleepTime: '',
+          sleepDuration: '',
+          wakeUpRefreshed: '',
+          snore: '',
+          stopBreathing: '',
+          daytimeTiredness: '',
+          sleepMeds: '',
+          screenTime: '',
+          physicalConditions: [],
+          mentalConditions: [],
+          troubleFallingAsleep: '',
+          racingThoughts: '',
+          wakeUpEarly: '',
+          nightAwakenings: '',
+          name: '',
           phoneNumber: '',
           email: '',
         });
@@ -287,7 +463,7 @@ const SleepForm = () => {
   };
 
   const renderInput = () => {
-    const value = formData[currentQuestion.id] || '';
+    const value = formData[currentQuestion.id] || (currentQuestion.type === 'checkbox' ? [] : '');
 
     if (currentQuestion.type === 'select') {
       return (
@@ -296,9 +472,9 @@ const SleepForm = () => {
             <button
               key={index}
               type="button"
-              className={`option-btn ${value === option ? 'selected' : ''}`}
+              className={`option-btn ${value === option.label ? 'selected' : ''}`}
               onClick={() => {
-                handleInputChange(option);
+                handleInputChange(option.label);
                 setError(''); // Clear any existing error
                 setTimeout(() => {
                   if (currentStep < questions.length - 1) {
@@ -307,7 +483,24 @@ const SleepForm = () => {
                 }, 300);
               }}
             >
-              {option}
+              {option.label}
+            </button>
+          ))}
+        </div>
+      );
+    }
+
+    if (currentQuestion.type === 'checkbox') {
+      return (
+        <div className="answer-options">
+          {currentQuestion.options.map((option, index) => (
+            <button
+              key={index}
+              type="button"
+              className={`option-btn ${value.includes(option.label) ? 'selected' : ''}`}
+              onClick={() => handleInputChange(option.label, true)}
+            >
+              {option.label} {value.includes(option.label) ? '✓' : ''}
             </button>
           ))}
         </div>
@@ -331,16 +524,44 @@ const SleepForm = () => {
     );
   };
 
+  const [responseId, setResponseId] = useState(null);
+
   if (message) {
     return (
       <div className="sleep-form-container">
         <div className="sleep-form-card success-card">
           <div className="success-icon">✓</div>
-          <h2>{message}</h2>
-          <button 
+          <h2>Assessment Complete</h2>
+          <p>{message}</p>
+
+          {responseId && (
+            <a
+              href={`/api/responses/${responseId}/pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="download-btn"
+              style={{
+                display: 'inline-block',
+                backgroundColor: '#00bfa5',
+                color: 'white',
+                padding: '12px 24px',
+                borderRadius: '6px',
+                textDecoration: 'none',
+                fontWeight: 'bold',
+                marginTop: '15px',
+                marginBottom: '15px',
+                cursor: 'pointer'
+              }}
+            >
+              Download PDF Report
+            </a>
+          )}
+
+          <button
             className="restart-btn"
             onClick={() => {
               setMessage('');
+              setResponseId(null);
               setCurrentStep(0);
             }}
           >
@@ -386,7 +607,7 @@ const SleepForm = () => {
         <div className="progress-bar">
           <div className="progress-fill" style={{ width: `${progress}%` }}></div>
         </div>
-        
+
         <div className="question-counter">
           Question {currentStep + 1} of {questions.length}
         </div>
@@ -395,7 +616,7 @@ const SleepForm = () => {
 
         <div className="question-container">
           <h2 className="question-text">{currentQuestion.question}</h2>
-          
+
           {renderInput()}
 
           <div className="navigation-buttons">
@@ -409,7 +630,7 @@ const SleepForm = () => {
                 ← Previous
               </button>
             )}
-            
+
             {currentStep < questions.length - 1 ? (
               <button
                 type="button"

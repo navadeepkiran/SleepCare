@@ -45,7 +45,7 @@ const Register = () => {
         }
 
         try {
-            const response = await fetch('http://localhost:3001/api/doctors/register', {
+            const response = await fetch('/api/doctors/register', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

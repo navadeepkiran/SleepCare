@@ -13,7 +13,7 @@ const FormResponsesPage = () => {
     const fetchFormResponses = async () => {
         setLoading(true);
         try {
-            const response = await fetch('http://localhost:3001/api/responses');
+            const response = await fetch('/api/responses');
             const data = await response.json();
             if (data.success) {
                 setFormResponses(data.responses);
@@ -27,7 +27,7 @@ const FormResponsesPage = () => {
 
     const fetchAllDoctors = async () => {
         try {
-            const response = await fetch('http://localhost:3001/api/admin/doctors');
+            const response = await fetch('/api/admin/doctors');
             const data = await response.json();
             if (data.success) {
                 setAllDoctors(data.doctors.filter(d => d.status === 'approved'));
@@ -205,7 +205,7 @@ const FormResponsesPage = () => {
                             >
                                 <option value="all">All Doctors ({formResponses.length} responses)</option>
                                 {allDoctors.map(doctor => {
-                                    const count = formResponses.filter(r => 
+                                    const count = formResponses.filter(r =>
                                         r.doctorName.includes(`${doctor.firstName} ${doctor.lastName}`)
                                     ).length;
                                     return (
@@ -296,6 +296,12 @@ const FormResponsesPage = () => {
                                                 color: darkMode ? '#f1f5f9' : '#1e293b',
                                                 fontWeight: '600'
                                             }}>Date Submitted</th>
+                                            <th style={{
+                                                padding: '12px',
+                                                textAlign: 'left',
+                                                color: darkMode ? '#f1f5f9' : '#1e293b',
+                                                fontWeight: '600'
+                                            }}>Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -335,7 +341,7 @@ const FormResponsesPage = () => {
                                                     color: darkMode ? '#94a3b8' : '#64748b',
                                                     fontSize: '0.875rem'
                                                 }}>
-                                                    {new Date(response.date).toLocaleString('en-US', {
+                                                    {new Date(response.submittedAt).toLocaleString('en-US', {
                                                         month: 'short',
                                                         day: 'numeric',
                                                         year: 'numeric',
@@ -343,6 +349,30 @@ const FormResponsesPage = () => {
                                                         minute: '2-digit',
                                                         hour12: true
                                                     })}
+                                                </td>
+                                                <td style={{
+                                                    padding: '16px 12px',
+                                                }}>
+                                                    <a
+                                                        href={`/api/responses/${response.id}/pdf`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        style={{
+                                                            display: 'inline-flex',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'center',
+                                                            padding: '6px 12px',
+                                                            borderRadius: '6px',
+                                                            background: darkMode ? '#1e293b' : '#f0fdf4',
+                                                            color: '#10b981',
+                                                            textDecoration: 'none',
+                                                            fontSize: '0.875rem',
+                                                            fontWeight: '600',
+                                                            border: `1px solid ${darkMode ? '#334155' : '#bbf7d0'}`
+                                                        }}
+                                                    >
+                                                        PDF
+                                                    </a>
                                                 </td>
                                             </tr>
                                         ))}
