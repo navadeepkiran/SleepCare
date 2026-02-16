@@ -13,7 +13,7 @@ const DoctorsListPage = () => {
     const fetchDoctors = async () => {
         setLoading(true);
         try {
-            const response = await fetch('http://localhost:3001/api/admin/doctors');
+            const response = await fetch('/api/admin/doctors');
             const data = await response.json();
             if (data.success) {
                 setDoctors(data.doctors);
@@ -27,15 +27,15 @@ const DoctorsListPage = () => {
 
     const toggleAccess = async (doctorId) => {
         try {
-            const response = await fetch(`http://localhost:3001/api/admin/doctors/${doctorId}/toggle-access`, {
+            const response = await fetch(`/api/admin/doctors/${doctorId}/toggle-access`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' }
             });
             const data = await response.json();
             if (data.success) {
                 // Update the doctor in local state
-                setDoctors(doctors.map(doc => 
-                    doc.id === doctorId 
+                setDoctors(doctors.map(doc =>
+                    doc.id === doctorId
                         ? { ...doc, allowAccess: data.allowAccess }
                         : doc
                 ));
@@ -51,7 +51,7 @@ const DoctorsListPage = () => {
             message: `Are you sure you want to revoke the QR code for ${doctorName}? They will need to request a new one.`,
             onConfirm: async () => {
                 try {
-                    const response = await fetch(`http://localhost:3001/api/admin/doctors/${doctorId}/revoke-qr`, {
+                    const response = await fetch(`/api/admin/doctors/${doctorId}/revoke-qr`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' }
                     });
@@ -74,7 +74,7 @@ const DoctorsListPage = () => {
             message: `Are you sure you want to permanently delete ${doctorName}? This action cannot be undone.`,
             onConfirm: async () => {
                 try {
-                    const response = await fetch(`http://localhost:3001/api/admin/doctors/${doctorId}`, {
+                    const response = await fetch(`/api/admin/doctors/${doctorId}`, {
                         method: 'DELETE',
                         headers: { 'Content-Type': 'application/json' }
                     });
@@ -332,10 +332,10 @@ const DoctorsListPage = () => {
                                                         borderRadius: '12px',
                                                         fontSize: '0.75rem',
                                                         fontWeight: '600',
-                                                        background: doctor.status === 'approved' ? '#d1fae5' : 
-                                                                   doctor.status === 'pending' ? '#fef3c7' : '#fee2e2',
+                                                        background: doctor.status === 'approved' ? '#d1fae5' :
+                                                            doctor.status === 'pending' ? '#fef3c7' : '#fee2e2',
                                                         color: doctor.status === 'approved' ? '#065f46' :
-                                                               doctor.status === 'pending' ? '#92400e' : '#991b1b'
+                                                            doctor.status === 'pending' ? '#92400e' : '#991b1b'
                                                     }}>
                                                         {doctor.status}
                                                     </span>

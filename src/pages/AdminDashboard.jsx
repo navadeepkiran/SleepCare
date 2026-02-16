@@ -16,9 +16,9 @@ const AdminDashboard = () => {
     const [showInputModal, setShowInputModal] = useState(false);
     const [inputModalConfig, setInputModalConfig] = useState({ title: '', message: '', onConfirm: null });
     const [inputValue, setInputValue] = useState('');
-    const navigate = useNavigate();    const fetchPendingRequests = async () => {
+    const navigate = useNavigate(); const fetchPendingRequests = async () => {
         try {
-            const response = await fetch('http://localhost:3001/api/admin/pending-requests');
+            const response = await fetch('/api/admin/pending-requests');
             const data = await response.json();
             if (data.success) {
                 setPendingRequests(data.requests);
@@ -26,9 +26,9 @@ const AdminDashboard = () => {
         } catch (error) {
             console.error('Error fetching requests:', error);
         }
-    };    const fetchPendingDoctors = async () => {
+    }; const fetchPendingDoctors = async () => {
         try {
-            const response = await fetch('http://localhost:3001/api/admin/pending-doctors');
+            const response = await fetch('/api/admin/pending-doctors');
             const data = await response.json();
             if (data.success) {
                 setPendingDoctors(data.doctors);
@@ -40,7 +40,7 @@ const AdminDashboard = () => {
 
     const fetchTotalDoctors = async () => {
         try {
-            const response = await fetch('http://localhost:3001/api/admin/doctors');
+            const response = await fetch('/api/admin/doctors');
             const data = await response.json();
             if (data.success) {
                 // Only count approved doctors
@@ -55,7 +55,7 @@ const AdminDashboard = () => {
 
     const fetchFormResponses = async () => {
         try {
-            const response = await fetch('http://localhost:3001/api/responses');
+            const response = await fetch('/api/responses');
             const data = await response.json();
             if (data.success) {
                 setFormResponses(data.responses);
@@ -63,10 +63,10 @@ const AdminDashboard = () => {
         } catch (error) {
             console.error('Error fetching form responses:', error);
         }
-    };    const approveRequest = async (doctorId) => {
+    }; const approveRequest = async (doctorId) => {
         setLoading(true);
         try {
-            const response = await fetch('http://localhost:3001/api/admin/approve-request', {
+            const response = await fetch('/api/admin/approve-request', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ doctorId })
@@ -80,14 +80,14 @@ const AdminDashboard = () => {
         } finally {
             setLoading(false);
         }
-    };    const rejectRequest = async (doctorId) => {
+    }; const rejectRequest = async (doctorId) => {
         setInputModalConfig({
             title: 'Reject QR Request',
             message: 'Enter rejection reason (optional):',
             onConfirm: async (reason) => {
                 setLoading(true);
                 try {
-                    const response = await fetch('http://localhost:3001/api/admin/reject-request', {
+                    const response = await fetch('/api/admin/reject-request', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ doctorId, reason })
@@ -106,10 +106,10 @@ const AdminDashboard = () => {
             }
         });
         setShowInputModal(true);
-    };    const approveDoctor = async (doctorId) => {
+    }; const approveDoctor = async (doctorId) => {
         setLoading(true);
         try {
-            const response = await fetch('http://localhost:3001/api/admin/approve-doctor', {
+            const response = await fetch('/api/admin/approve-doctor', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ doctorId })
@@ -123,14 +123,14 @@ const AdminDashboard = () => {
         } finally {
             setLoading(false);
         }
-    };    const rejectDoctor = async (doctorId) => {
+    }; const rejectDoctor = async (doctorId) => {
         setInputModalConfig({
             title: 'Reject Doctor Registration',
             message: 'Enter rejection reason (optional):',
             onConfirm: async (reason) => {
                 setLoading(true);
                 try {
-                    const response = await fetch('http://localhost:3001/api/admin/reject-doctor', {
+                    const response = await fetch('/api/admin/reject-doctor', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ doctorId, reason })
@@ -246,17 +246,17 @@ const AdminDashboard = () => {
                         gap: '20px',
                         marginBottom: '40px'
                     }}>
-                        <div 
+                        <div
                             onClick={() => navigate('/admin/doctors')}
                             style={{
-                            background: darkMode ? '#0f172a' : 'white',
-                            padding: '24px',
-                            borderRadius: '16px',
-                            border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
-                            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
-                            cursor: 'pointer',
-                            transition: 'all 0.2s'
-                        }}
+                                background: darkMode ? '#0f172a' : 'white',
+                                padding: '24px',
+                                borderRadius: '16px',
+                                border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+                                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s'
+                            }}
                             onMouseOver={(e) => {
                                 e.currentTarget.style.transform = 'translateY(-2px)';
                                 e.currentTarget.style.boxShadow = '0 4px 16px rgba(0, 0, 0, 0.08)';
@@ -297,17 +297,17 @@ const AdminDashboard = () => {
                             </p>
                         </div>
 
-                        <div 
+                        <div
                             onClick={() => navigate('/admin/responses')}
                             style={{
-                            background: darkMode ? '#0f172a' : 'white',
-                            padding: '24px',
-                            borderRadius: '16px',
-                            border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
-                            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
-                            cursor: 'pointer',
-                            transition: 'all 0.2s'
-                        }}
+                                background: darkMode ? '#0f172a' : 'white',
+                                padding: '24px',
+                                borderRadius: '16px',
+                                border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+                                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s'
+                            }}
                             onMouseOver={(e) => {
                                 e.currentTarget.style.transform = 'translateY(-2px)';
                                 e.currentTarget.style.boxShadow = '0 4px 16px rgba(0, 0, 0, 0.08)';
@@ -398,283 +398,283 @@ const AdminDashboard = () => {
 
                     {/* QR Requests Tab */}
                     {activeTab === 'qr' && (
-                    <div style={{
-                        background: darkMode ? '#0f172a' : 'white',
-                        padding: '32px',
-                        borderRadius: '16px',
-                        border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
-                    }}>
                         <div style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            marginBottom: '24px'
+                            background: darkMode ? '#0f172a' : 'white',
+                            padding: '32px',
+                            borderRadius: '16px',
+                            border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
                         }}>
-                            <h2 style={{
-                                fontSize: '1.5rem',
-                                color: darkMode ? '#f1f5f9' : '#1e293b',
-                                margin: 0
+                            <div style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                marginBottom: '24px'
                             }}>
-                                Pending QR Requests
-                            </h2>
-                            <button
-                                onClick={fetchPendingRequests}
-                                style={{
-                                    padding: '8px 16px',
-                                    background: darkMode ? '#334155' : '#f1f5f9',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                    color: darkMode ? '#e2e8f0' : '#64748b'
-                                }}
-                            >
-                                <MdRefresh /> Refresh
-                            </button>
+                                <h2 style={{
+                                    fontSize: '1.5rem',
+                                    color: darkMode ? '#f1f5f9' : '#1e293b',
+                                    margin: 0
+                                }}>
+                                    Pending QR Requests
+                                </h2>
+                                <button
+                                    onClick={fetchPendingRequests}
+                                    style={{
+                                        padding: '8px 16px',
+                                        background: darkMode ? '#334155' : '#f1f5f9',
+                                        border: 'none',
+                                        borderRadius: '8px',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '6px',
+                                        color: darkMode ? '#e2e8f0' : '#64748b'
+                                    }}
+                                >
+                                    <MdRefresh /> Refresh
+                                </button>
+                            </div>
+
+                            {loading && <p style={{ color: darkMode ? '#94a3b8' : '#64748b' }}>Processing...</p>}
+
+                            {pendingRequests.length === 0 ? (
+                                <div style={{
+                                    textAlign: 'center',
+                                    padding: '48px 24px',
+                                    color: darkMode ? '#94a3b8' : '#64748b'
+                                }}>
+                                    <p style={{ fontSize: '1.1rem' }}>No pending requests</p>
+                                </div>
+                            ) : (
+                                <div style={{
+                                    display: 'grid',
+                                    gap: '16px'
+                                }}>
+                                    {pendingRequests.map((request) => (
+                                        <div
+                                            key={request.id}
+                                            style={{
+                                                background: darkMode ? '#1e293b' : '#f8fafc',
+                                                padding: '20px',
+                                                borderRadius: '12px',
+                                                border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                alignItems: 'center'
+                                            }}
+                                        >
+                                            <div>
+                                                <h3 style={{
+                                                    margin: '0 0 8px 0',
+                                                    color: darkMode ? '#f1f5f9' : '#1e293b',
+                                                    fontSize: '1.1rem'
+                                                }}>
+                                                    {request.doctorName}
+                                                </h3>
+                                                <p style={{
+                                                    margin: '4px 0',
+                                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                                    fontSize: '0.875rem'
+                                                }}>
+                                                    Doctor ID: <code>{request.doctorId}</code>
+                                                </p>
+                                                <p style={{
+                                                    margin: '4px 0',
+                                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                                    fontSize: '0.875rem'
+                                                }}>
+                                                    Requested: {new Date(request.requestedAt).toLocaleString()}
+                                                </p>
+                                            </div>
+                                            <div style={{ display: 'flex', gap: '12px' }}>
+                                                <button
+                                                    onClick={() => approveRequest(request.doctorId)}
+                                                    disabled={loading}
+                                                    style={{
+                                                        padding: '10px 20px',
+                                                        background: '#10b981',
+                                                        color: 'white',
+                                                        border: 'none',
+                                                        borderRadius: '8px',
+                                                        cursor: loading ? 'not-allowed' : 'pointer',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: '6px',
+                                                        fontWeight: '600',
+                                                        opacity: loading ? 0.5 : 1
+                                                    }}
+                                                >
+                                                    <MdCheck size={20} /> Approve
+                                                </button>
+                                                <button
+                                                    onClick={() => rejectRequest(request.doctorId)}
+                                                    disabled={loading}
+                                                    style={{
+                                                        padding: '10px 20px',
+                                                        background: '#ef4444',
+                                                        color: 'white',
+                                                        border: 'none',
+                                                        borderRadius: '8px',
+                                                        cursor: loading ? 'not-allowed' : 'pointer',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: '6px',
+                                                        fontWeight: '600',
+                                                        opacity: loading ? 0.5 : 1
+                                                    }}
+                                                >
+                                                    <MdClose size={20} /> Reject
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
-
-                        {loading && <p style={{ color: darkMode ? '#94a3b8' : '#64748b' }}>Processing...</p>}
-
-                        {pendingRequests.length === 0 ? (
-                            <div style={{
-                                textAlign: 'center',
-                                padding: '48px 24px',
-                                color: darkMode ? '#94a3b8' : '#64748b'
-                            }}>
-                                <p style={{ fontSize: '1.1rem' }}>No pending requests</p>
-                            </div>
-                        ) : (
-                            <div style={{
-                                display: 'grid',
-                                gap: '16px'
-                            }}>
-                                {pendingRequests.map((request) => (
-                                    <div
-                                        key={request.id}
-                                        style={{
-                                            background: darkMode ? '#1e293b' : '#f8fafc',
-                                            padding: '20px',
-                                            borderRadius: '12px',
-                                            border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'center'
-                                        }}
-                                    >
-                                        <div>
-                                            <h3 style={{
-                                                margin: '0 0 8px 0',
-                                                color: darkMode ? '#f1f5f9' : '#1e293b',
-                                                fontSize: '1.1rem'
-                                            }}>
-                                                {request.doctorName}
-                                            </h3>
-                                            <p style={{
-                                                margin: '4px 0',
-                                                color: darkMode ? '#94a3b8' : '#64748b',
-                                                fontSize: '0.875rem'
-                                            }}>
-                                                Doctor ID: <code>{request.doctorId}</code>
-                                            </p>
-                                            <p style={{
-                                                margin: '4px 0',
-                                                color: darkMode ? '#94a3b8' : '#64748b',
-                                                fontSize: '0.875rem'
-                                            }}>
-                                                Requested: {new Date(request.requestedAt).toLocaleString()}
-                                            </p>
-                                        </div>
-                                        <div style={{ display: 'flex', gap: '12px' }}>
-                                            <button
-                                                onClick={() => approveRequest(request.doctorId)}
-                                                disabled={loading}
-                                                style={{
-                                                    padding: '10px 20px',
-                                                    background: '#10b981',
-                                                    color: 'white',
-                                                    border: 'none',
-                                                    borderRadius: '8px',
-                                                    cursor: loading ? 'not-allowed' : 'pointer',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: '6px',
-                                                    fontWeight: '600',
-                                                    opacity: loading ? 0.5 : 1
-                                                }}
-                                            >
-                                                <MdCheck size={20} /> Approve
-                                            </button>
-                                            <button
-                                                onClick={() => rejectRequest(request.doctorId)}
-                                                disabled={loading}
-                                                style={{
-                                                    padding: '10px 20px',
-                                                    background: '#ef4444',
-                                                    color: 'white',
-                                                    border: 'none',
-                                                    borderRadius: '8px',
-                                                    cursor: loading ? 'not-allowed' : 'pointer',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: '6px',
-                                                    fontWeight: '600',
-                                                    opacity: loading ? 0.5 : 1
-                                                }}
-                                            >
-                                                <MdClose size={20} /> Reject
-                                            </button>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
                     )}
 
                     {/* Doctor Registrations Tab */}
                     {activeTab === 'doctors' && (
-                    <div style={{
-                        background: darkMode ? '#0f172a' : 'white',
-                        padding: '32px',
-                        borderRadius: '16px',
-                        border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
-                    }}>
                         <div style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            marginBottom: '24px'
+                            background: darkMode ? '#0f172a' : 'white',
+                            padding: '32px',
+                            borderRadius: '16px',
+                            border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
                         }}>
-                            <h2 style={{
-                                fontSize: '1.5rem',
-                                color: darkMode ? '#f1f5f9' : '#1e293b',
-                                margin: 0
+                            <div style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                marginBottom: '24px'
                             }}>
-                                Pending Doctor Registrations
-                            </h2>
-                            <button
-                                onClick={fetchPendingDoctors}
-                                style={{
-                                    padding: '8px 16px',
-                                    background: darkMode ? '#334155' : '#f1f5f9',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                    color: darkMode ? '#e2e8f0' : '#64748b'
-                                }}
-                            >
-                                <MdRefresh /> Refresh
-                            </button>
+                                <h2 style={{
+                                    fontSize: '1.5rem',
+                                    color: darkMode ? '#f1f5f9' : '#1e293b',
+                                    margin: 0
+                                }}>
+                                    Pending Doctor Registrations
+                                </h2>
+                                <button
+                                    onClick={fetchPendingDoctors}
+                                    style={{
+                                        padding: '8px 16px',
+                                        background: darkMode ? '#334155' : '#f1f5f9',
+                                        border: 'none',
+                                        borderRadius: '8px',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '6px',
+                                        color: darkMode ? '#e2e8f0' : '#64748b'
+                                    }}
+                                >
+                                    <MdRefresh /> Refresh
+                                </button>
+                            </div>
+
+                            {loading && <p style={{ color: darkMode ? '#94a3b8' : '#64748b' }}>Processing...</p>}
+
+                            {pendingDoctors.length === 0 ? (
+                                <div style={{
+                                    textAlign: 'center',
+                                    padding: '48px 24px',
+                                    color: darkMode ? '#94a3b8' : '#64748b'
+                                }}>
+                                    <p style={{ fontSize: '1.1rem' }}>No pending doctor registrations</p>
+                                </div>
+                            ) : (
+                                <div style={{
+                                    display: 'grid',
+                                    gap: '16px'
+                                }}>
+                                    {pendingDoctors.map((doctor) => (
+                                        <div
+                                            key={doctor.id}
+                                            style={{
+                                                background: darkMode ? '#1e293b' : '#f8fafc',
+                                                padding: '20px',
+                                                borderRadius: '12px',
+                                                border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                alignItems: 'center'
+                                            }}
+                                        >
+                                            <div>
+                                                <h3 style={{
+                                                    margin: '0 0 8px 0',
+                                                    color: darkMode ? '#f1f5f9' : '#1e293b',
+                                                    fontSize: '1.1rem'
+                                                }}>
+                                                    Dr. {doctor.firstName} {doctor.middleName} {doctor.lastName}
+                                                </h3>
+                                                <p style={{
+                                                    margin: '4px 0',
+                                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                                    fontSize: '0.875rem'
+                                                }}>
+                                                    📧 {doctor.email} | 📞 {doctor.phoneNumber}
+                                                </p>
+                                                <p style={{
+                                                    margin: '4px 0',
+                                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                                    fontSize: '0.875rem'
+                                                }}>
+                                                    🏥 {doctor.hospitalLocation} | 👤 {doctor.username}
+                                                </p>
+                                                <p style={{
+                                                    margin: '4px 0',
+                                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                                    fontSize: '0.875rem'
+                                                }}>
+                                                    Registered: {new Date(doctor.createdAt).toLocaleString()}
+                                                </p>
+                                            </div>
+                                            <div style={{ display: 'flex', gap: '12px' }}>
+                                                <button
+                                                    onClick={() => approveDoctor(doctor.id)}
+                                                    disabled={loading}
+                                                    style={{
+                                                        padding: '10px 20px',
+                                                        background: '#10b981',
+                                                        color: 'white',
+                                                        border: 'none',
+                                                        borderRadius: '8px',
+                                                        cursor: loading ? 'not-allowed' : 'pointer',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: '6px',
+                                                        fontWeight: '600',
+                                                        opacity: loading ? 0.5 : 1
+                                                    }}
+                                                >
+                                                    <MdCheck size={20} /> Approve
+                                                </button>
+                                                <button
+                                                    onClick={() => rejectDoctor(doctor.id)}
+                                                    disabled={loading}
+                                                    style={{
+                                                        padding: '10px 20px',
+                                                        background: '#f59e0b',
+                                                        color: 'white',
+                                                        border: 'none',
+                                                        borderRadius: '8px',
+                                                        cursor: loading ? 'not-allowed' : 'pointer',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: '6px',
+                                                        fontWeight: '600',
+                                                        opacity: loading ? 0.5 : 1
+                                                    }}
+                                                >
+                                                    <MdClose size={20} /> Reject
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
-
-                        {loading && <p style={{ color: darkMode ? '#94a3b8' : '#64748b' }}>Processing...</p>}
-
-                        {pendingDoctors.length === 0 ? (
-                            <div style={{
-                                textAlign: 'center',
-                                padding: '48px 24px',
-                                color: darkMode ? '#94a3b8' : '#64748b'
-                            }}>
-                                <p style={{ fontSize: '1.1rem' }}>No pending doctor registrations</p>
-                            </div>
-                        ) : (
-                            <div style={{
-                                display: 'grid',
-                                gap: '16px'
-                            }}>
-                                {pendingDoctors.map((doctor) => (
-                                    <div
-                                        key={doctor.id}
-                                        style={{
-                                            background: darkMode ? '#1e293b' : '#f8fafc',
-                                            padding: '20px',
-                                            borderRadius: '12px',
-                                            border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'center'
-                                        }}
-                                    >
-                                        <div>
-                                            <h3 style={{
-                                                margin: '0 0 8px 0',
-                                                color: darkMode ? '#f1f5f9' : '#1e293b',
-                                                fontSize: '1.1rem'
-                                            }}>
-                                                Dr. {doctor.firstName} {doctor.middleName} {doctor.lastName}
-                                            </h3>
-                                            <p style={{
-                                                margin: '4px 0',
-                                                color: darkMode ? '#94a3b8' : '#64748b',
-                                                fontSize: '0.875rem'
-                                            }}>
-                                                📧 {doctor.email} | 📞 {doctor.phoneNumber}
-                                            </p>
-                                            <p style={{
-                                                margin: '4px 0',
-                                                color: darkMode ? '#94a3b8' : '#64748b',
-                                                fontSize: '0.875rem'
-                                            }}>
-                                                🏥 {doctor.hospitalLocation} | 👤 {doctor.username}
-                                            </p>
-                                            <p style={{
-                                                margin: '4px 0',
-                                                color: darkMode ? '#94a3b8' : '#64748b',
-                                                fontSize: '0.875rem'
-                                            }}>
-                                                Registered: {new Date(doctor.createdAt).toLocaleString()}
-                                            </p>
-                                        </div>
-                                        <div style={{ display: 'flex', gap: '12px' }}>
-                                            <button
-                                                onClick={() => approveDoctor(doctor.id)}
-                                                disabled={loading}
-                                                style={{
-                                                    padding: '10px 20px',
-                                                    background: '#10b981',
-                                                    color: 'white',
-                                                    border: 'none',
-                                                    borderRadius: '8px',
-                                                    cursor: loading ? 'not-allowed' : 'pointer',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: '6px',
-                                                    fontWeight: '600',
-                                                    opacity: loading ? 0.5 : 1
-                                                }}
-                                            >
-                                                <MdCheck size={20} /> Approve
-                                            </button>
-                                            <button
-                                                onClick={() => rejectDoctor(doctor.id)}
-                                                disabled={loading}
-                                                style={{
-                                                    padding: '10px 20px',
-                                                    background: '#f59e0b',
-                                                    color: 'white',
-                                                    border: 'none',
-                                                    borderRadius: '8px',
-                                                    cursor: loading ? 'not-allowed' : 'pointer',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: '6px',
-                                                    fontWeight: '600',
-                                                    opacity: loading ? 0.5 : 1
-                                                }}
-                                            >
-                                                <MdClose size={20} /> Reject
-                                            </button>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
                     )}
 
                     {/* Coming Soon Section - Hidden for now */}

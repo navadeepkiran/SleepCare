@@ -24,8 +24,8 @@ const QRDisplay = () => {
 
     const requestQR = async () => {
         setLoading(true);
-        setError('');        try {
-            const response = await fetch('http://localhost:3001/api/qr/request', {
+        setError(''); try {
+            const response = await fetch('/api/qr/request', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -63,7 +63,7 @@ const QRDisplay = () => {
 
             if (statusData.success) {
                 setRequestStatus(statusData.status);
-                
+
                 if (statusData.status === 'generated') {
                     setQrData(statusData);
                 }
@@ -77,16 +77,16 @@ const QRDisplay = () => {
 
     useEffect(() => {
         if (!doctorId) return;
-        
+
         fetchQR();
-        
+
         // Only poll if status is pending or approved (not generated)
         const interval = setInterval(() => {
             if (requestStatus !== 'generated') {
                 fetchQR();
             }
         }, 10000);
-        
+
         return () => clearInterval(interval);
     }, [doctorId, requestStatus]);
 
@@ -171,9 +171,9 @@ const QRDisplay = () => {
                                 <p>Loading QR image...</p>
                             </div>
                         )}
-                        <img 
-                            src={qrData.qr_code_image_url} 
-                            alt="Doctor QR Code" 
+                        <img
+                            src={qrData.qr_code_image_url}
+                            alt="Doctor QR Code"
                             className="qr-image"
                             loading="eager"
                             style={{ display: imageLoaded ? 'block' : 'none' }}

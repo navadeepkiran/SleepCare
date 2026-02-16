@@ -12,6 +12,7 @@ import responsesRoutes from './routes/responses.js';
 
 import qrRoutes from './routes/qr.js';
 import adminRoutes from './routes/admin.js';
+import { generatePDFResponse } from './src/services/pdfGenerator.js';
 
 // Load environment variables
 dotenv.config();
@@ -19,11 +20,11 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-const pool = new pg.Pool({ 
-  connectionString: process.env.DATABASE_URL,
-  max: 20, // Maximum pool size
-  idleTimeoutMillis: 30000, // Close idle clients after 30 seconds
-  connectionTimeoutMillis: 10000, // Return error after 10 seconds if can't connect
+const pool = new pg.Pool({
+    connectionString: process.env.DATABASE_URL,
+    max: 20, // Maximum pool size
+    idleTimeoutMillis: 30000, // Close idle clients after 30 seconds
+    connectionTimeoutMillis: 10000, // Return error after 10 seconds if can't connect
 });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
@@ -48,7 +49,7 @@ app.use('/api/responses', responsesRoutes);
 app.post('/api/patients/register', async (req, res) => {
     try {
         const { firstName, middleName, lastName, phoneNumber, email, age, gender, username, password } = req.body;
-        
+
         // Check if patient already exists
         const existingPatient = await prisma.patient.findFirst({
             where: {
@@ -78,7 +79,7 @@ app.post('/api/patients/register', async (req, res) => {
             }
         });
 
-        res.status(201).json({ 
+        res.status(201).json({
             message: 'Patient registered successfully',
             patient: {
                 id: patient.id,
@@ -96,7 +97,7 @@ app.post('/api/patients/register', async (req, res) => {
 app.post('/api/doctors/register', async (req, res) => {
     try {
         const { firstName, middleName, lastName, phoneNumber, email, age, gender, hospitalLocation, username, password } = req.body;
-        
+
         // Check if doctor already exists
         const existingDoctor = await prisma.doctor.findFirst({
             where: {
@@ -131,7 +132,7 @@ app.post('/api/doctors/register', async (req, res) => {
             }
         });
 
-        res.status(201).json({ 
+        res.status(201).json({
             message: 'Doctor registered successfully. Your account is pending admin approval.',
             doctor: {
                 id: doctor.id,
@@ -150,7 +151,7 @@ app.post('/api/doctors/register', async (req, res) => {
 app.get('/api/doctors/:doctorId', async (req, res) => {
     try {
         const { doctorId } = req.params;
-        
+
         const doctor = await prisma.doctor.findUnique({
             where: { id: doctorId },
             select: {
@@ -178,7 +179,7 @@ app.get('/api/doctors/:doctorId', async (req, res) => {
 app.get('/api/doctors/:doctorId/verify', async (req, res) => {
     try {
         const { doctorId } = req.params;
-        
+
         const doctor = await prisma.doctor.findUnique({
             where: { id: doctorId },
             select: {
@@ -193,7 +194,7 @@ app.get('/api/doctors/:doctorId/verify', async (req, res) => {
             return res.status(404).json({ error: 'Doctor not found' });
         }
 
-        res.json({ 
+        res.json({
             status: doctor.status,
             doctorName: `Dr. ${doctor.firstName} ${doctor.lastName}`,
             verified: doctor.status === 'approved'
@@ -208,7 +209,12 @@ app.get('/api/doctors/:doctorId/verify', async (req, res) => {
 app.post('/api/form-response', async (req, res) => {
     try {
         console.log('Received form data:', JSON.stringify(req.body, null, 2));
-        const { doctorId, phoneNumber, email, ...formData } = req.body;
+        const { doctorId, phoneNumber, email, name, ...formData } = req.body;
+        // Add name back to formData if you want it stored in the JSON blob too, 
+        // or keep it separate. The prompt implies using it for the report.
+        // Let's store it in formData for the PDF generator to access easily if it uses formData.
+        formData.name = name;
+
         console.log('Extracted - doctorId:', doctorId, 'phoneNumber:', phoneNumber, 'email:', email);
         console.log('Remaining formData:', JSON.stringify(formData, null, 2));
 
@@ -229,16 +235,16 @@ app.post('/api/form-response', async (req, res) => {
 
         // Ensure doctor is approved
         if (doctor.status !== 'approved') {
-            return res.status(403).json({ 
+            return res.status(403).json({
                 error: 'This doctor is not approved to collect form responses',
-                doctorStatus: doctor.status 
+                doctorStatus: doctor.status
             });
         }
 
         // Ensure doctor has a valid QR code (optional check)
         if (!doctor.qrCode || !doctor.qrCodeImageUrl) {
-            return res.status(403).json({ 
-                error: 'This doctor does not have an approved QR code' 
+            return res.status(403).json({
+                error: 'This doctor does not have an approved QR code'
             });
         }
 
@@ -254,11 +260,16 @@ app.post('/api/form-response', async (req, res) => {
 
         // If patient doesn't exist, create a new one with minimal info
         if (!patient) {
+            // Split name into first and last
+            const nameParts = (formData.name || 'Anonymous User').split(' ');
+            const firstName = nameParts[0];
+            const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+
             patient = await prisma.patient.create({
                 data: {
-                    firstName: 'Anonymous',
+                    firstName,
                     middleName: '',
-                    lastName: 'User',
+                    lastName: lastName || 'User', // Fallback if no last name
                     phoneNumber,
                     email,
                     age: 0, // Age not collected in form
@@ -278,9 +289,9 @@ app.post('/api/form-response', async (req, res) => {
             }
         });
 
-        res.status(201).json({ 
+        res.status(201).json({
             message: 'Form submitted successfully',
-            responseId: formResponse.id 
+            responseId: formResponse.id
         });
     } catch (error) {
         console.error('Form submission error:', error);
@@ -342,8 +353,8 @@ app.get('/api/doctors/:doctorId/patients/:patientId/responses', async (req, res)
         });
 
         if (!doctor || !doctor.allowAccess) {
-            return res.status(403).json({ 
-                error: 'Access denied. Doctor does not have permission to view patient details.' 
+            return res.status(403).json({
+                error: 'Access denied. Doctor does not have permission to view patient details.'
             });
         }
 
@@ -368,9 +379,9 @@ app.get('/api/doctors/:doctorId/patients/:patientId/responses', async (req, res)
 
         // Get all responses for this patient and doctor
         const responses = await prisma.formResponse.findMany({
-            where: { 
+            where: {
                 doctorId,
-                patientId 
+                patientId
             },
             orderBy: {
                 submittedAt: 'desc'
@@ -383,10 +394,10 @@ app.get('/api/doctors/:doctorId/patients/:patientId/responses', async (req, res)
             submittedAt: r.submittedAt
         }));
 
-        res.json({ 
-            success: true, 
+        res.json({
+            success: true,
             patient,
-            responses: formattedResponses 
+            responses: formattedResponses
         });
     } catch (error) {
         console.error('Error fetching patient responses:', error);
@@ -421,7 +432,7 @@ app.get('/api/doctors/:doctorId/chart-data', async (req, res) => {
         // Convert to arrays for chart
         const labels = Object.keys(dateGroups);
         const scanValues = Object.values(dateGroups);
-        
+
         // Calculate cumulative rewards (10 points per form submission)
         const rewardValues = [];
         let cumulativeRewards = 0;
@@ -496,6 +507,47 @@ app.get('/api/doctors', async (req, res) => {
 });
 app.use('/api/qr', qrRoutes);
 app.use('/api/admin', adminRoutes);
+
+// Generate PDF Report
+app.get('/api/responses/:responseId/pdf', async (req, res) => {
+    try {
+        const { responseId } = req.params;
+
+        const response = await prisma.formResponse.findUnique({
+            where: { id: responseId },
+            include: {
+                patient: true
+            }
+        });
+
+        if (!response) {
+            return res.status(404).json({ error: 'Response not found' });
+        }
+
+        const formDataName = response.formData?.name;
+        const dbName = `${response.patient.firstName || ''} ${response.patient.lastName || ''}`.trim();
+
+        // Use form data name if available, otherwise DB name, otherwise Guest
+        let patientName = formDataName || (dbName !== 'Anonymous User' ? dbName : 'Guest User');
+        if (!patientName || patientName === 'Anonymous User') patientName = 'Guest User';
+
+        const date = new Date(response.submittedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+        const pdfBuffer = await generatePDFResponse(patientName, date, response.formData);
+
+        res.set({
+            'Content-Type': 'application/pdf',
+            'Content-Disposition': `attachment; filename="SleepAssessment-${patientName.replace(/\s+/g, '-')}.pdf"`,
+            'Content-Length': pdfBuffer.length
+        });
+
+        res.send(pdfBuffer);
+
+    } catch (error) {
+        console.error('PDF Generation Error:', error);
+        res.status(500).json({ error: 'Failed to generate report' });
+    }
+});
 
 app.get('/', (req, res) => {
     res.send('Doctor Portal API is running');

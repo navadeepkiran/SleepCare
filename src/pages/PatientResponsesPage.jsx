@@ -19,7 +19,7 @@ const PatientResponsesPage = () => {
         }
 
         setLoading(true);
-        fetch(`http://localhost:3001/api/doctors/${doctorId}/patients/${patientId}/responses`)
+        fetch(`/api/doctors/${doctorId}/patients/${patientId}/responses`)
             .then(r => r.json())
             .then(data => {
                 if (data.success) {
@@ -38,7 +38,7 @@ const PatientResponsesPage = () => {
 
     const renderFormData = (formData) => {
         if (!formData || typeof formData !== 'object') return null;
-        
+
         return (
             <div style={{
                 display: 'grid',
@@ -268,13 +268,36 @@ const PatientResponsesPage = () => {
                                         </p>
                                     </div>
                                     {renderFormData(response.formData)}
+                                    <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end' }}>
+                                        <a
+                                            href={`/api/responses/${response.id}/pdf`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            style={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '8px',
+                                                padding: '8px 16px',
+                                                background: darkMode ? '#0f172a' : '#f0fdf4',
+                                                color: '#10b981',
+                                                textDecoration: 'none',
+                                                borderRadius: '8px',
+                                                fontSize: '0.875rem',
+                                                fontWeight: '600',
+                                                border: `1px solid ${darkMode ? '#1e293b' : '#bbf7d0'}`,
+                                                transition: 'all 0.2s ease'
+                                            }}
+                                        >
+                                            <span style={{ fontSize: '1.25rem' }}>📄</span> Download Report
+                                        </a>
+                                    </div>
                                 </div>
                             ))}
                         </div>
                     )}
                 </div>
             </div>
-        </div>
+        </div >
     );
 };
 

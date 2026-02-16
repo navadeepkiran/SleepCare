@@ -23,7 +23,7 @@ const DrRewards = () => {
       }
 
       // Fetch chart data to get actual form submission count
-      const response = await fetch(`http://localhost:3001/api/doctors/${userId}/chart-data`);
+      const response = await fetch(`/api/doctors/${userId}/chart-data`);
       const data = await response.json();
 
       if (data && data.scansData) {
@@ -62,7 +62,7 @@ const DrRewards = () => {
       <Header />
       <div className="dr-rewards-content">
         <h2 className="rewards-title">Points for Activities</h2>
-        
+
         {loading ? (
           <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>
             <p>Loading rewards data...</p>
