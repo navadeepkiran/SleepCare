@@ -9,12 +9,13 @@
 
 .dashboard-content {
   padding: 20px 30px;
-  /* Relaxed vertical padding */
   flex: 1;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
+  min-height: 0;
+  height: 100%; /* Ensure it fills the parent */
 }
 
 .stats-row {
@@ -29,9 +30,16 @@
   gap: 20px;
   flex: 1;
   min-height: 0;
+  height: 100%; /* Make charts row fill available space */
+  align-items: stretch;
 }
 
 .charts-row .chart-container {
   margin-bottom: 0;
   padding: 24px;
+  height: 100%; /* Make each chart fill the cell */
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: stretch;
 }
