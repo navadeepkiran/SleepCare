@@ -75,7 +75,7 @@
   background: #30363d;
 }
 
-.app.dark input:checked + .slider {
+.app.dark input:checked+.slider {
   background: #1f6feb;
 }
 
@@ -179,4 +179,25 @@
   background: #30363d;
   color: #58a6ff;
   box-shadow: none;
+}
+
+/* ===== LOADING SPINNER ===== */
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 4px solid #e2e8f0;
+  border-top-color: #3b82f6;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.app.dark .spinner {
+  border-color: #30363d;
+  border-top-color: #58a6ff;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

@@ -59,7 +59,7 @@ const DrRewards = () => {
 
   return (
     <div className="dr-rewards">
-      <Header />
+      <Header pageTitle="Rewards" />
       <div className="dr-rewards-content">
         <h2 className="rewards-title">Points for Activities</h2>
 

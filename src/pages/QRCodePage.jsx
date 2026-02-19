@@ -5,7 +5,7 @@ import QRDisplay from '../components/QRDisplay';
 const QRCodePage = () => {
   return (
     <div className="dashboard">
-      <Header />
+      <Header pageTitle="QR Code" />
       <div className="dashboard-content">
         <QRDisplay />
       </div>

@@ -48,7 +48,7 @@ const PatientResponsesPage = ({ darkMode }) => {
                 {Object.entries(formData).map(([key, value]) => (
                     <div key={key} style={{
                         display: 'grid',
-                        gridTemplateColumns: '200px 1fr',
+                        gridTemplateColumns: 'minmax(120px, 200px) 1fr',
                         gap: '16px',
                         padding: '12px 16px',
                         background: darkMode ? '#161b22' : '#f8fafc',
@@ -63,7 +63,9 @@ const PatientResponsesPage = ({ darkMode }) => {
                         </span>
                         <span style={{
                             color: darkMode ? '#e6edf3' : '#1e293b',
-                            wordBreak: 'break-word'
+                            wordBreak: 'break-word',
+                            overflowWrap: 'anywhere',
+                            minWidth: 0
                         }}>
                             {typeof value === 'object' ? JSON.stringify(value) : String(value)}
                         </span>
@@ -76,7 +78,9 @@ const PatientResponsesPage = ({ darkMode }) => {
     return (
         <div className={`app ${darkMode ? 'dark' : ''}`} style={{
             minHeight: '100vh',
-            width: '100vw',
+            width: '100%',
+            maxWidth: '100%',
+            overflowX: 'hidden',
             background: darkMode ? '#0d1117' : '#f8fafc'
         }}>
             <div style={{
@@ -119,7 +123,7 @@ const PatientResponsesPage = ({ darkMode }) => {
                             <h1 style={{
                                 fontSize: '2rem',
                                 fontWeight: '700',
-                                color: darkMode ? '#f1f5f9' : '#1e293b',
+                                color: darkMode ? '#e6edf3' : '#1e293b',
                                 margin: '0 0 8px 0',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -129,7 +133,7 @@ const PatientResponsesPage = ({ darkMode }) => {
                             </h1>
                             {patient && (
                                 <p style={{
-                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                    color: darkMode ? '#8b949e' : '#64748b',
                                     margin: 0
                                 }}>
                                     {patient.firstName} {patient.middleName} {patient.lastName} | {patient.email} | {patient.phoneNumber}
@@ -145,11 +149,9 @@ const PatientResponsesPage = ({ darkMode }) => {
                             justifyContent: 'center',
                             alignItems: 'center',
                             minHeight: '200px',
-                            textAlign: 'center',
-                            padding: '48px',
-                            color: darkMode ? '#94a3b8' : '#64748b'
+                            padding: '48px'
                         }}>
-                            Loading...
+                            <div className="spinner" />
                         </div>
                     )}
 

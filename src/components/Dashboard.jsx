@@ -29,10 +29,10 @@ const Dashboard = ({ darkMode }) => {
       if (response.ok) {
         const result = await response.json();
         const data = result.responses || result; // Handle both formats
-        
+
         // Count today's forms
         const today = new Date().toDateString();
-        const todayForms = data.filter(form => 
+        const todayForms = data.filter(form =>
           new Date(form.date || form.submittedAt).toDateString() === today
         ).length;
 
@@ -87,11 +87,11 @@ const Dashboard = ({ darkMode }) => {
 
   return (
     <div className={`dashboard ${darkMode ? 'dark' : ''}`} style={{
-      background: darkMode ? '#0f172a' : '#f8fafc'
+      background: darkMode ? '#0d1117' : '#f8fafc'
     }}>
       <Header darkMode={darkMode} />
       <div className="dashboard-content" style={{
-        background: darkMode ? '#0f172a' : '#f8fafc'
+        background: darkMode ? '#0d1117' : '#f8fafc'
       }}>
         <div className="stats-row">
           <StatsCard

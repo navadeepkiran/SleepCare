@@ -1,5 +1,4 @@
-/* Add these to your Header.css or create if missing */
-
+/* Header */
 
 .header {
   display: flex;
@@ -20,37 +19,32 @@
 
 .header-title {
   font-size: 2.5rem;
-  /* Even bigger as per request */
   font-weight: 700;
   color: #1e293b;
   line-height: 1.2;
   margin: 0;
 }
 
+/* Page title pill (non-dashboard pages) */
+.page-title-box {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 20px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+  letter-spacing: 0.3px;
+}
+
 .header-actions {
   display: flex;
   flex-direction: row;
-  /* Force row */
   flex-wrap: nowrap;
-  /* Prevent wrapping */
   align-items: center;
   gap: 1rem;
-}
-
-.avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  border: 2px solid #fff;
 }
 
 .icon-btn {
@@ -136,14 +130,20 @@
 }
 
 /* Dark mode styles */
+.app.dark .page-title-box {
+  background: #21262d;
+  border-color: #30363d;
+  color: #e6edf3;
+}
+
 .app.dark .notification-popup {
-  background: #1e293b;
-  border-color: #334155;
+  background: #161b22;
+  border-color: #30363d;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
 }
 
 .app.dark .notification-item:hover {
-  background: #0f172a;
+  background: #0d1117;
 }
 
 .app.dark .notification-text {
