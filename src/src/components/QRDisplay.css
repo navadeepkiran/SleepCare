@@ -280,6 +280,7 @@ code.qr-info-value-with-copy {
     flex-shrink: 0;
 }
 
+
 .qr-copy-btn:hover {
     background: #f8fafc;
     border-color: #cbd5e1;
