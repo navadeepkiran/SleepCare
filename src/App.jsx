@@ -18,7 +18,11 @@ import './App.css'
 
 function DashboardLayout() {
   const [activeItem, setActiveItem] = useState(() => {
-    // Determine active item based on current path
+    // Use sessionStorage so each tab has independent state
+    const stored = sessionStorage.getItem('activeItem');
+    if (stored) return stored;
+    
+    // Fallback: Determine active item based on current path
     const path = window.location.pathname;
     if (path.includes('/rewards')) return 'rewards';
     if (path.includes('/qrcode')) return 'qrcode';
@@ -26,6 +30,11 @@ function DashboardLayout() {
     return 'dashboard';
   })
   const [darkMode, setDarkMode] = useState(false)
+
+  // Save activeItem to sessionStorage whenever it changes
+  useEffect(() => {
+    sessionStorage.setItem('activeItem', activeItem);
+  }, [activeItem]);
 
   return (
     <div className={`app ${darkMode ? 'dark' : ''}`}>
