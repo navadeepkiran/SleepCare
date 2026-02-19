@@ -195,46 +195,103 @@ router.get('/status/:doctorId', async (req, res) => {
 });
 
 /**
- * Get QR code for a doctor
+ * Get QR code for a doctor (fetch from database)
  * GET /api/qr/:doctorId
  */
-router.get('/:doctorId', (req, res) => {
+router.get('/:doctorId', async (req, res) => {
     const { doctorId } = req.params;
     
-    const request = qrRequests.get(doctorId);
-    
-    if (!request || request.status !== 'generated') {
-        return res.status(404).json({ 
-            success: false, 
-            message: 'QR code not generated yet',
-            status: request?.status || 'no_request'
+    try {
+        // Fetch QR code data directly from database
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId },
+            select: {
+                id: true,
+                qrCode: true,
+                qrCodeImageUrl: true,
+                status: true,
+                approvedAt: true
+            }
+        });
+
+        if (!doctor) {
+            return res.status(404).json({ 
+                success: false, 
+                message: 'Doctor not found'
+            });
+        }
+
+        if (!doctor.qrCode || !doctor.qrCodeImageUrl) {
+            return res.status(404).json({ 
+                success: false, 
+                message: 'QR code not generated yet',
+                status: 'no_qr_code'
+            });
+        }
+        
+        return res.json({
+            success: true,
+            qr_code: doctor.qrCode,
+            qr_code_image_url: doctor.qrCodeImageUrl,
+            doctor_id: doctor.id,
+            generatedAt: doctor.approvedAt
+        });
+    } catch (error) {
+        console.error('Error fetching QR code:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Error fetching QR code'
         });
     }
-    
-    return res.json({
-        success: true,
-        qr_code: request.qr_code,
-        qr_code_image_url: request.qr_code_image_url,
-        filename: request.filename,
-        generatedAt: request.generatedAt
-    });
 });
 
 /**
- * List all generated QR codes
+ * List all generated QR codes (fetch from database)
  * GET /api/qr/list
  */
-router.get('/list/all', (req, res) => {
-    const qrList = Array.from(doctorQRCodes.entries()).map(([doctorId, data]) => ({
-        doctorId,
-        ...data
-    }));
-    
-    return res.json({
-        success: true,
-        count: qrList.length,
-        qrCodes: qrList
-    });
+router.get('/list/all', async (req, res) => {
+    try {
+        // Fetch all doctors with QR codes from database
+        const doctors = await prisma.doctor.findMany({
+            where: {
+                qrCode: { not: null },
+                qrCodeImageUrl: { not: null }
+            },
+            select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                qrCode: true,
+                qrCodeImageUrl: true,
+                hospitalLocation: true,
+                approvedAt: true
+            },
+            orderBy: {
+                approvedAt: 'desc'
+            }
+        });
+        
+        const qrList = doctors.map(doctor => ({
+            doctorId: doctor.id,
+            doctorName: `${doctor.firstName} ${doctor.lastName}`,
+            hospitalLocation: doctor.hospitalLocation,
+            qr_code: doctor.qrCode,
+            qr_code_image_url: doctor.qrCodeImageUrl,
+            generatedAt: doctor.approvedAt
+        }));
+        
+        return res.json({
+            success: true,
+            count: qrList.length,
+            qrCodes: qrList
+        });
+    } catch (error) {
+        console.error('Error fetching QR codes list:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Error fetching QR codes list'
+        });
+    }
 });
 
 export { qrRequests, approvedDoctors };
