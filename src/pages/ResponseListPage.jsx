@@ -113,12 +113,12 @@ const ResponseListPage = ({ onClose, darkMode }) => {
           zIndex: 1000
         }}>
           <div style={{
-            background: darkMode ? '#1e293b' : 'white',
+            background: darkMode ? '#161b22' : 'white',
             borderRadius: '16px',
-            padding: '32px',
+            padding: '24px',
             maxWidth: '500px',
             width: '90%',
-            border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+            border: `1px solid ${darkMode ? '#30363d' : '#e2e8f0'}`,
             boxShadow: '0 20px 50px rgba(0, 0, 0, 0.3)'
           }}>
             <h2 style={{

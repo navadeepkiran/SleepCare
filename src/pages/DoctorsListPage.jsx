@@ -234,12 +234,12 @@ const DoctorsListPage = () => {
 
                     {/* Doctors List */}
                     <div style={{
-                        background: darkMode ? '#0f172a' : 'white',
-                        padding: '32px',
+                        background: darkMode ? '#161b22' : 'white',
+                        padding: '24px',
                         borderRadius: '16px',
-                        border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
+                        border: `1px solid ${darkMode ? '#30363d' : '#e2e8f0'}`
                     }}>
-                        {loading && <p style={{ color: darkMode ? '#94a3b8' : '#64748b' }}>Loading...</p>}
+                        {loading && <p style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '200px', color: darkMode ? '#94a3b8' : '#64748b' }}>Loading...</p>}
 
                         {!loading && doctors.length === 0 && (
                             <div style={{
@@ -437,12 +437,12 @@ const DoctorsListPage = () => {
                     zIndex: 1000
                 }}>
                     <div style={{
-                        background: darkMode ? '#1e293b' : 'white',
+                        background: darkMode ? '#161b22' : 'white',
                         borderRadius: '16px',
-                        padding: '32px',
+                        padding: '24px',
                         maxWidth: '500px',
                         width: '90%',
-                        border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+                        border: `1px solid ${darkMode ? '#30363d' : '#e2e8f0'}`,
                         boxShadow: '0 20px 50px rgba(0, 0, 0, 0.3)'
                     }}>
                         <h2 style={{

@@ -1,7 +1,7 @@
 .qr-display-container {
     background: white;
     border-radius: 16px;
-    padding: 32px;
+    padding: 24px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
     border: 1px solid #f1f5f9;
     margin: 24px 0;
@@ -44,8 +44,10 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    min-height: 200px;
     padding: 48px 24px;
     color: #64748b;
+    text-align: center;
 }
 
 .spinner {

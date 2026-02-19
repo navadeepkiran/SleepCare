@@ -27,21 +27,21 @@ const ResponseFeed = ({ visible, onClose, darkMode }) => {
 
   return (
     <div style={overlayStyle} onClick={onClose}>
-      <div style={{...dashboardModalStyle, background: darkMode ? '#1e293b' : '#fff', color: darkMode ? '#f1f5f9' : '#111'}} onClick={(e) => e.stopPropagation()}>
-        <div style={{...dashboardHeaderStyle, borderBottom: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`}}>
-          <h2 style={{ margin: 0, color: darkMode ? '#f1f5f9' : '#1e293b' }}>Response Feed</h2>
-          <button onClick={onClose} style={{...closeBtnStyle, background: darkMode ? '#334155' : '#eee', color: darkMode ? '#f1f5f9' : '#1e293b'}}>Close</button>
+      <div style={{...dashboardModalStyle, background: darkMode ? '#161b22' : '#fff', color: darkMode ? '#e6edf3' : '#111'}} onClick={(e) => e.stopPropagation()}>
+        <div style={{...dashboardHeaderStyle, borderBottom: `1px solid ${darkMode ? '#30363d' : '#e2e8f0'}`}}>
+          <h2 style={{ margin: 0, color: darkMode ? '#e6edf3' : '#1e293b' }}>Response Feed</h2>
+          <button onClick={onClose} style={{...closeBtnStyle, background: darkMode ? '#21262d' : '#eee', color: darkMode ? '#e6edf3' : '#1e293b'}}>Close</button>
         </div>
 
-        {loading && <div style={{ color: darkMode ? '#94a3b8' : '#666', padding: '1rem' }}>Loading...</div>}
+        {loading && <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '200px', color: darkMode ? '#8b949e' : '#666', padding: '1rem' }}>Loading...</div>}
         {error && <div style={{ color: '#ef4444', padding: '1rem' }}>{error}</div>}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
-          {responses.length === 0 && !loading && <div style={{ padding: 16, color: darkMode ? '#94a3b8' : '#666' }}>No responses found.</div>}
+          {responses.length === 0 && !loading && <div style={{ padding: 16, color: darkMode ? '#8b949e' : '#666' }}>No responses found.</div>}
           {responses.map((r, idx) => (
-            <div key={idx} style={{...dashboardItemStyle, background: darkMode ? '#0f172a' : '#fff', borderBottom: `1px solid ${darkMode ? '#334155' : '#eee'}`, color: darkMode ? '#f1f5f9' : '#111'}}>
-              <div style={{ fontSize: 20, fontWeight: 700, color: darkMode ? '#f1f5f9' : '#1e293b' }}>{r.patientName === 'Anonymous User' && r.email ? r.email : r.patientName}</div>
-              <div style={{ fontSize: 13, color: darkMode ? '#94a3b8' : '#666' }}>{new Date(r.date).toLocaleString()}</div>
+            <div key={idx} style={{...dashboardItemStyle, background: darkMode ? '#0d1117' : '#fff', borderBottom: `1px solid ${darkMode ? '#30363d' : '#eee'}`, color: darkMode ? '#e6edf3' : '#111'}}>
+              <div style={{ fontSize: 18, fontWeight: 700, color: darkMode ? '#e6edf3' : '#1e293b' }}>{r.patientName === 'Anonymous User' && r.email ? r.email : r.patientName}</div>
+              <div style={{ fontSize: 13, color: darkMode ? '#8b949e' : '#666' }}>{new Date(r.date).toLocaleString()}</div>
             </div>
           ))}
         </div>

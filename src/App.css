@@ -12,140 +12,140 @@
 /* ===== DARK MODE STYLES ===== */
 
 .app.dark {
-  background: #0f172a;
+  background: #0d1117;
 }
 
 .app.dark .main-content {
-  background: #0f172a;
+  background: #0d1117;
 }
 
 /* Dark mode - Sidebar */
 .app.dark .sidebar {
-  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-  border-right: 1px solid #334155;
+  background: linear-gradient(180deg, #161b22 0%, #0d1117 100%);
+  border-right: 1px solid #30363d;
 }
 
 .app.dark .profile-section {
-  border-bottom: 1px solid #334155;
+  border-bottom: 1px solid #30363d;
 }
 
 .app.dark .avatar {
-  border-color: #3b82f6;
+  border-color: #58a6ff;
 }
 
 .app.dark .doctor-name {
-  color: #f1f5f9;
+  color: #e6edf3;
 }
 
 .app.dark .doctor-specialty {
-  color: #94a3b8;
+  color: #8b949e;
 }
 
 .app.dark .nav-item {
-  color: #94a3b8;
+  color: #8b949e;
 }
 
 .app.dark .nav-item:hover {
-  background: #334155;
-  color: #f1f5f9;
+  background: #21262d;
+  color: #e6edf3;
 }
 
 .app.dark .nav-item.active {
-  background: linear-gradient(135deg, #1e3a5f 0%, #1e293b 100%);
-  color: #60a5fa;
+  background: linear-gradient(135deg, #1f6feb 0%, #388bfd 100%);
+  color: white;
 }
 
 .app.dark .sidebar-bottom {
-  border-top: 1px solid #334155;
+  border-top: 1px solid #30363d;
 }
 
 .app.dark .theme-toggle {
-  background: #334155;
+  background: #21262d;
 }
 
 .app.dark .theme-icon {
-  color: #64748b;
+  color: #8b949e;
 }
 
 .app.dark .theme-icon.active {
-  color: #60a5fa;
+  color: #58a6ff;
 }
 
 .app.dark .slider {
-  background: #475569;
+  background: #30363d;
 }
 
 .app.dark input:checked + .slider {
-  background: #3b82f6;
+  background: #1f6feb;
 }
 
 /* Dark mode - Header */
 .app.dark .header {
-  background: #1e293b;
-  border-bottom: 1px solid #334155;
+  background: #161b22;
+  border-bottom: 1px solid #30363d;
 }
 
 .app.dark .header-title {
-  color: #f1f5f9;
+  color: #e6edf3;
 }
 
 .app.dark .icon-btn {
-  background: #334155;
-  color: #94a3b8;
+  background: #21262d;
+  color: #8b949e;
 }
 
 .app.dark .icon-btn:hover {
-  background: #475569;
-  color: #f1f5f9;
+  background: #30363d;
+  color: #e6edf3;
 }
 
 .app.dark .search-box {
-  background: #334155;
-  border: 1px solid #475569;
+  background: #21262d;
+  border: 1px solid #30363d;
 }
 
 .app.dark .search-box input {
-  color: #f1f5f9;
+  color: #e6edf3;
 }
 
 .app.dark .search-box input::placeholder {
-  color: #64748b;
+  color: #8b949e;
 }
 
 .app.dark .search-icon {
-  color: #64748b;
+  color: #8b949e;
 }
 
 .app.dark .logout-btn {
-  background: #3b82f6;
+  background: #238636;
 }
 
 .app.dark .logout-btn:hover {
-  background: #2563eb;
+  background: #2ea043;
 }
 
 /* Dark mode - Dashboard */
 .app.dark .dashboard {
-  background: #0f172a;
+  background: #0d1117;
 }
 
 .app.dark .dashboard-content {
-  background: #0f172a;
+  background: #0d1117;
 }
 
 /* Dark mode - Stats Cards */
 .app.dark .stats-card {
-  background: #1e293b;
-  border: 1px solid #334155;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  background: #161b22;
+  border: 1px solid #30363d;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
 .app.dark .stats-title {
-  color: #94a3b8;
+  color: #8b949e;
 }
 
 .app.dark .stats-value {
-  color: #f1f5f9;
+  color: #e6edf3;
 }
 
 .app.dark .stats-subtitle {
@@ -154,29 +154,29 @@
 
 /* Dark mode - Charts */
 .app.dark .chart-container {
-  background: #1e293b;
-  border: 1px solid #334155;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  background: #161b22;
+  border: 1px solid #30363d;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
 .app.dark .chart-title {
-  color: #f1f5f9;
+  color: #e6edf3;
 }
 
 .app.dark .time-range-buttons {
-  background: #334155;
+  background: #21262d;
 }
 
 .app.dark .time-btn {
-  color: #94a3b8;
+  color: #8b949e;
 }
 
 .app.dark .time-btn:hover {
-  color: #f1f5f9;
+  color: #e6edf3;
 }
 
 .app.dark .time-btn.active {
-  background: #475569;
-  color: #60a5fa;
+  background: #30363d;
+  color: #58a6ff;
   box-shadow: none;
 }

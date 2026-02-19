@@ -238,12 +238,12 @@ const FormResponsesPage = () => {
 
                     {/* Responses List */}
                     <div style={{
-                        background: darkMode ? '#0f172a' : 'white',
-                        padding: '32px',
+                        background: darkMode ? '#161b22' : 'white',
+                        padding: '24px',
                         borderRadius: '16px',
-                        border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
+                        border: `1px solid ${darkMode ? '#30363d' : '#e2e8f0'}`
                     }}>
-                        {loading && <p style={{ color: darkMode ? '#94a3b8' : '#64748b' }}>Loading...</p>}
+                        {loading && <p style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '200px', color: darkMode ? '#94a3b8' : '#64748b' }}>Loading...</p>}
 
                         {!loading && filteredResponses.length === 0 && (
                             <div style={{
