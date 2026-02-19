@@ -101,12 +101,39 @@
     gap: 4px;
 }
 
+.qr-info-item-with-button {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.qr-copy-btn-wrapper {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+}
+
+code.qr-info-value-with-copy {
+    flex: 1;
+    padding: 10px 12px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    word-break: break-all;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: thin;
+}
+
 .qr-info-label {
     font-size: 12px;
     font-weight: 600;
     color: #64748b;
     text-transform: uppercase;
     letter-spacing: 0.5px;
+    margin-bottom: 4px;
 }
 
 .qr-info-value {
@@ -117,13 +144,24 @@
 
 code.qr-info-value {
     background: white;
-    padding: 8px 12px;
+    padding: 10px 12px;
     border-radius: 6px;
     border: 1px solid #e2e8f0;
     font-family: 'Courier New', monospace;
     font-size: 13px;
 }
 
+code.qr-info-value-with-copy {
+    flex: 1;
+    padding: 10px 12px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    word-break: break-all;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: thin;
+}
 .qr-actions {
     display: flex;
     gap: 12px;
@@ -222,4 +260,65 @@ code.qr-info-value {
 
 .app.dark .qr-btn-secondary:hover {
     background: #475569;
+}
+/* Copy button styles */
+.qr-copy-btn {
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid #e2e8f0;
+    background: white;
+    color: #1e293b;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.qr-copy-btn:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #1e293b;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(30, 41, 59, 0.08);
+}
+
+.qr-copy-btn.copied {
+    background: #10b981;
+    border-color: #10b981;
+    color: white;
+}
+
+.qr-copy-btn.copied:hover {
+    background: #059669;
+    border-color: #059669;
+    transform: translateY(0);
+}
+
+.qr-copy-btn svg {
+    font-size: 16px;
+}
+
+/* Dark mode for copy button */
+.app.dark .qr-copy-btn {
+    background: #1e293b;
+    border-color: #64748b;
+    color: #e2e8f0;
+}
+
+.app.dark .qr-copy-btn:hover {
+    background: #334155;
+    border-color: #94a3b8;
+    color: #f1f5f9;
+}
+
+.app.dark .qr-copy-btn.copied {
+    background: #10b981;
+    border-color: #10b981;
+    color: white;
 }

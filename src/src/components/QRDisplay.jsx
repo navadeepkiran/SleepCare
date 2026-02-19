@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { MdQrCode2, MdDownload, MdRefresh } from 'react-icons/md';
+import { MdQrCode2, MdDownload, MdRefresh, MdContentCopy, MdCheck } from 'react-icons/md';
 import { getUser } from '../utils/roleAuth';
 import './QRDisplay.css';
 
@@ -9,22 +9,14 @@ const QRDisplay = () => {
     const [error, setError] = useState('');
     const [requestStatus, setRequestStatus] = useState('no_request'); // no_request, pending, approved, generated, rejected
     const [imageLoaded, setImageLoaded] = useState(false);
+    const [copied, setCopied] = useState(false);
     const user = getUser();
     const doctorId = user?.id || localStorage.getItem('userId');
 
-    if (!doctorId) {
-        return (
-            <div className="qr-display-container">
-                <div className="qr-error">
-                    Please log in to access QR code features.
-                </div>
-            </div>
-        );
-    }
-
     const requestQR = async () => {
         setLoading(true);
-        setError(''); try {
+        setError('');
+        try {
             const response = await fetch('/api/qr/request', {
                 method: 'POST',
                 headers: {
@@ -107,6 +99,43 @@ const QRDisplay = () => {
             document.body.removeChild(link);
         }
     };
+
+    const handleCopyLink = async () => {
+        if (qrData?.qr_code) {
+            try {
+                await navigator.clipboard.writeText(qrData.qr_code);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+            } catch (err) {
+                console.error('Failed to copy:', err);
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = qrData.qr_code;
+                textArea.style.position = 'fixed';
+                textArea.style.left = '-999999px';
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                } catch (err) {
+                    console.error('Fallback copy failed:', err);
+                }
+                document.body.removeChild(textArea);
+            }
+        }
+    };
+
+    if (!doctorId) {
+        return (
+            <div className="qr-display-container">
+                <div className="qr-error">
+                    Please log in to access QR code features.
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="qr-display-container">
@@ -198,9 +227,19 @@ const QRDisplay = () => {
                     </div>
 
                     <div className="qr-info">
-                        <div className="qr-info-item">
+                        <div className="qr-info-item qr-info-item-with-button">
                             <span className="qr-info-label">Form URL:</span>
-                            <code className="qr-info-value">{qrData.qr_code}</code>
+                            <div className="qr-copy-btn-wrapper">
+                                <code className="qr-info-value qr-info-value-with-copy">{qrData.qr_code}</code>
+                                <button 
+                                    onClick={handleCopyLink} 
+                                    className={`qr-copy-btn ${copied ? 'copied' : ''}`}
+                                    title={copied ? "Copied!" : "Copy link"}
+                                >
+                                    {copied ? <MdCheck /> : <MdContentCopy />}
+                                    {copied ? 'Copied!' : 'Copy'}
+                                </button>
+                            </div>
                         </div>
                         <div className="qr-info-item">
                             <span className="qr-info-label">Doctor ID:</span>
