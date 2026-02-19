@@ -71,22 +71,25 @@
 
 .qr-image-container {
     background: white;
-    padding: 20px;
+    padding: 24px;
     border-radius: 12px;
     border: 2px solid #e2e8f0;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 24px;
 }
 
 .qr-image {
     display: block;
-    width: 300px;
-    height: 300px;
+    width: 320px;
+    height: 320px;
     object-fit: contain;
 }
 
 .qr-info {
     width: 100%;
-    max-width: 500px;
     background: #f8fafc;
     border-radius: 12px;
     padding: 20px;
@@ -322,4 +325,222 @@ code.qr-info-value-with-copy {
     background: #10b981;
     border-color: #10b981;
     color: white;
+}
+
+/* Multi-Clinic Styles */
+.clinics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+    gap: 32px;
+    margin-top: 24px;
+    justify-items: center;
+}
+
+.clinic-card {
+    background: white;
+    border-radius: 16px;
+    padding: 32px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    width: 100%;
+    max-width: 500px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.clinic-card:hover {
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12);
+    transform: translateY(-4px);
+}
+
+.clinic-card.pending {
+    border-color: #fbbf24;
+    background: rgba(251, 191, 36, 0.05);
+}
+
+.clinic-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    margin-bottom: 12px;
+    width: 100%;
+}
+
+.clinic-header h4,
+.clinic-header h5 {
+    margin: 0;
+    font-size: 18px;
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.clinic-location {
+    color: #64748b;
+    font-size: 14px;
+    margin: 0 0 24px 0;
+    width: 100%;
+    text-align: left;
+}
+
+.clinic-requested {
+    color: #94a3b8;
+    font-size: 12px;
+    margin: 8px 0 0 0;
+}
+
+.status-badge {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-badge.generated {
+    background: #d1f4e0;
+    color: #047857;
+}
+
+.status-badge.pending {
+    background: #fef3c7;
+    color: #f59e0b;
+}
+
+.default-badge {
+    padding: 2px 8px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #3b82f6;
+    color: white;
+}
+
+/* New Clinic Form */
+.new-clinic-form-container {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+    border: 2px solid #3b82f6;
+}
+
+.new-clinic-form-container h4 {
+    margin: 0 0 20px 0;
+    color: #1e293b;
+    font-size: 18px;
+}
+
+.new-clinic-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.form-group input {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.form-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.pending-clinics-section {
+    margin-bottom: 32px;
+}
+
+.pending-clinics-section h4 {
+    margin: 0 0 16px 0;
+    color: #1e293b;
+    font-size: 16px;
+}
+
+/* Dark Mode */
+.app.dark .clinic-card {
+    background: #1e293b;
+    border-color: #334155;
+}
+
+.app.dark .clinic-card.pending {
+    border-color: #fbbf24;
+    background: rgba(251, 191, 36, 0.1);
+}
+
+.app.dark .clinic-header h4,
+.app.dark .clinic-header h5 {
+    color: #f1f5f9;
+}
+
+.app.dark .clinic-location {
+    color: #94a3b8;
+}
+
+.app.dark .new-clinic-form-container {
+    background: #1e293b;
+    border-color: #3b82f6;
+}
+
+.app.dark .new-clinic-form-container h4,
+.app.dark .pending-clinics-section h4 {
+    color: #f1f5f9;
+}
+
+.app.dark .form-group label {
+    color: #cbd5e1;
+}
+
+.app.dark .form-group input {
+    background: #0f172a;
+    border-color: #334155;
+    color: #f1f5f9;
+}
+
+.app.dark .form-group input:focus {
+    border-color: #3b82f6;
+}
+
+/* Responsive Layout for Better Single or Multiple QR Display */
+@media (max-width: 1200px) {
+    .clinics-grid {
+        grid-template-columns: 1fr;
+        justify-items: center;
+    }
+}
+
+@media (min-width: 1201px) {
+    /* When there's only one clinic, center it better */
+    .clinics-grid:has(.clinic-card:only-child) {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+    }
 }

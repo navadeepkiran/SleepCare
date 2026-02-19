@@ -17,8 +17,26 @@ const Dashboard = ({ darkMode }) => {
     loading: true
   });
 
+  const [clinics, setClinics] = useState([]);
+  const [selectedClinicId, setSelectedClinicId] = useState('all');
+
   // Get doctor ID from localStorage (you'll need to set this during login)
   const doctorId = localStorage.getItem('userId');
+
+  // Fetch clinics
+  const fetchClinics = async () => {
+    if (!doctorId) return;
+
+    try {
+      const response = await fetch(`/api/qr/clinics/${doctorId}`);
+      if (response.ok) {
+        const data = await response.json();
+        setClinics(data.clinics || []);
+      }
+    } catch (error) {
+      console.error('Error fetching clinics:', error);
+    }
+  };
 
   // Fetch form responses
   const fetchFormResponses = async () => {
@@ -28,8 +46,13 @@ const Dashboard = ({ darkMode }) => {
       const response = await fetch(`/api/doctors/${doctorId}/responses`);
       if (response.ok) {
         const result = await response.json();
-        const data = result.responses || result; // Handle both formats
+        let data = result.responses || result; // Handle both formats
         
+        // Filter by clinic if selected
+        if (selectedClinicId !== 'all') {
+          data = data.filter(form => form.clinicId === selectedClinicId);
+        }
+
         // Count today's forms
         const today = new Date().toDateString();
         const todayForms = data.filter(form => 
@@ -53,7 +76,10 @@ const Dashboard = ({ darkMode }) => {
     if (!doctorId) return;
 
     try {
-      const response = await fetch(`/api/doctors/${doctorId}/chart-data`);
+      const url = selectedClinicId === 'all' 
+        ? `/api/doctors/${doctorId}/chart-data`
+        : `/api/doctors/${doctorId}/chart-data?clinicId=${selectedClinicId}`;
+      const response = await fetch(url);
       if (response.ok) {
         const data = await response.json();
         console.log('Chart data received:', data);
@@ -71,9 +97,16 @@ const Dashboard = ({ darkMode }) => {
 
   // Initial fetch
   useEffect(() => {
+    fetchClinics();
     fetchFormResponses();
     fetchChartData();
   }, [doctorId]);
+
+  // Refetch when clinic selection changes
+  useEffect(() => {
+    fetchFormResponses();
+    fetchChartData();
+  }, [selectedClinicId]);
 
   // Polling - fetch every 10 seconds for live updates
   useEffect(() => {
@@ -83,7 +116,7 @@ const Dashboard = ({ darkMode }) => {
     }, 10000); // 10 seconds
 
     return () => clearInterval(interval);
-  }, [doctorId]);
+  }, [doctorId, selectedClinicId]);
 
   return (
     <div className={`dashboard ${darkMode ? 'dark' : ''}`} style={{
@@ -93,6 +126,52 @@ const Dashboard = ({ darkMode }) => {
       <div className="dashboard-content" style={{
         background: darkMode ? '#0f172a' : '#f8fafc'
       }}>
+        {/* Clinic Filter */}
+        {clinics.length > 0 && (
+          <div className="clinic-filter" style={{
+            marginBottom: '24px',
+            padding: '16px',
+            background: darkMode ? '#1e293b' : 'white',
+            borderRadius: '12px',
+            border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
+          }}>
+            <label htmlFor="clinicFilter" style={{
+              display: 'block',
+              marginBottom: '8px',
+              fontWeight: 600,
+              fontSize: '14px',
+              color: darkMode ? '#e2e8f0' : '#1e293b'
+            }}>
+              Filter by Clinic:
+            </label>
+            <select 
+              id="clinicFilter"
+              value={selectedClinicId} 
+              onChange={(e) => setSelectedClinicId(e.target.value)}
+              style={{
+                width: '100%',
+                maxWidth: '400px',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+                background: darkMode ? '#0f172a' : 'white',
+                color: darkMode ? '#f1f5f9' : '#1e293b',
+                fontSize: '14px',
+                cursor: 'pointer'
+              }}
+            >
+              <option value="all">All Clinics</option>
+              {clinics
+                .filter(c => c.status === 'generated')
+                .map(clinic => (
+                  <option key={clinic.id} value={clinic.id}>
+                    {clinic.clinicName} - {clinic.location} {clinic.isDefault ? '(Default)' : ''}
+                  </option>
+                ))}
+            </select>
+          </div>
+        )}
+
         <div className="stats-row">
           <StatsCard
             title="Today's Form Submissions"

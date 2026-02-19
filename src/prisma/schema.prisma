@@ -49,7 +49,7 @@ model Doctor {
   // Access control
   allowAccess      Boolean  @default(false)
   
-  // QR code information
+  // QR code information (deprecated - moved to Clinic model)
   qrCode           String?  @map("qr_code")
   qrCodeImageUrl   String?  @map("qr_code_image_url")
   
@@ -62,7 +62,37 @@ model Doctor {
   specialty        String   @default("General Medicine")
   
   formResponses FormResponse[]
+  clinics       Clinic[]
   
+  @@index([status])
+}
+
+model Clinic {
+  id              String   @id @default(uuid())
+  doctorId        String
+  clinicName      String
+  location        String
+  isDefault       Boolean  @default(false)
+  
+  // QR code information
+  qrCode          String?  @map("qr_code")
+  qrCodeImageUrl  String?  @map("qr_code_image_url")
+  
+  // Request status
+  status          String   @default("pending") // pending, approved, rejected, generated
+  requestedAt     DateTime @default(now())
+  approvedAt      DateTime?
+  
+  // Statistics
+  totalScans      Int      @default(0) @map("total_scans")
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  doctor          Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  formResponses   FormResponse[]
+  
+  @@index([doctorId])
   @@index([status])
 }
 
@@ -79,13 +109,16 @@ model FormResponse {
   id              String   @id @default(uuid())
   patientId       String
   doctorId        String
+  clinicId        String?  
   formData        Json
   submittedAt     DateTime @default(now())
   
   patient Patient @relation(fields: [patientId], references: [id])
   doctor  Doctor  @relation(fields: [doctorId], references: [id])
+  clinic  Clinic? @relation(fields: [clinicId], references: [id])
   
   @@index([patientId])
   @@index([doctorId])
+  @@index([clinicId])
   @@index([submittedAt])
 }

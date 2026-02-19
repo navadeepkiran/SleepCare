@@ -4,6 +4,9 @@ import './ResponseListPage.css';
 
 const ResponseListPage = ({ onClose, darkMode }) => {
   const [responses, setResponses] = useState([]);
+  const [allResponses, setAllResponses] = useState([]);
+  const [clinics, setClinics] = useState([]);
+  const [selectedClinicId, setSelectedClinicId] = useState('all');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [doctorAllowAccess, setDoctorAllowAccess] = useState(false);
@@ -29,16 +32,40 @@ const ResponseListPage = ({ onClose, darkMode }) => {
       })
       .catch(err => console.error('Error fetching doctor info:', err));
 
+    // Fetch clinics
+    fetch(`/api/qr/clinics/${doctorId}`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          setClinics(data.clinics || []);
+        }
+      })
+      .catch(err => console.error('Error fetching clinics:', err));
+
     // Fetch responses
     fetch(`/api/doctors/${doctorId}/responses`)
       .then((r) => r.json())
       .then((data) => {
-        if (data && data.responses) setResponses(data.responses);
-        else setResponses([]);
+        if (data && data.responses) {
+          setAllResponses(data.responses);
+          setResponses(data.responses);
+        } else {
+          setAllResponses([]);
+          setResponses([]);
+        }
       })
       .catch(() => setError('Failed to load responses'))
       .finally(() => setLoading(false));
   }, []);
+
+  // Filter responses when clinic selection changes
+  useEffect(() => {
+    if (selectedClinicId === 'all') {
+      setResponses(allResponses);
+    } else {
+      setResponses(allResponses.filter(r => r.clinicId === selectedClinicId));
+    }
+  }, [selectedClinicId, allResponses]);
 
   const handlePatientClick = (patientId) => {
     if (!doctorAllowAccess) {
@@ -58,6 +85,52 @@ const ResponseListPage = ({ onClose, darkMode }) => {
       }}>
         <h1 style={{ color: darkMode ? '#f1f5f9' : '#0f172a' }}>Response Feed</h1>
       </header>
+
+      {/* Clinic Filter */}
+      {clinics.length > 0 && (
+        <div style={{
+          margin: '24px',
+          padding: '16px',
+          background: darkMode ? '#1e293b' : 'white',
+          borderRadius: '12px',
+          border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
+        }}>
+          <label htmlFor="clinicFilterResponsePage" style={{
+            display: 'block',
+            marginBottom: '8px',
+            fontWeight: 600,
+            fontSize: '14px',
+            color: darkMode ? '#e2e8f0' : '#1e293b'
+          }}>
+            Filter by Clinic:
+          </label>
+          <select 
+            id="clinicFilterResponsePage"
+            value={selectedClinicId} 
+            onChange={(e) => setSelectedClinicId(e.target.value)}
+            style={{
+              width: '100%',
+              maxWidth: '400px',
+              padding: '10px 12px',
+              borderRadius: '8px',
+              border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+              background: darkMode ? '#0f172a' : 'white',
+              color: darkMode ? '#f1f5f9' : '#1e293b',
+              fontSize: '14px',
+              cursor: 'pointer'
+            }}
+          >
+            <option value="all">All Clinics</option>
+            {clinics
+              .filter(c => c.status === 'generated')
+              .map(clinic => (
+                <option key={clinic.id} value={clinic.id}>
+                  {clinic.clinicName} - {clinic.location} {clinic.isDefault ? '(Default)' : ''}
+                </option>
+              ))}
+          </select>
+        </div>
+      )}
 
       {loading && <div className="response-loading" style={{ color: darkMode ? '#94a3b8' : '#64748b' }}>Loading…</div>}
       {error && <div className="response-error">{error}</div>}
@@ -92,10 +165,38 @@ const ResponseListPage = ({ onClose, darkMode }) => {
               <div className="response-submitted" style={{ color: darkMode ? '#94a3b8' : '#334155' }}>
                 submitted the form at <span className="response-date">{r.date ? new Date(r.date).toLocaleString() : ''}</span>
               </div>
+              {r.clinicId && (() => {
+                const clinic = clinics.find(c => c.id === r.clinicId);
+                return clinic ? (
+                  <div style={{ 
+                    fontSize: '12px', 
+                    color: darkMode ? '#94a3b8' : '#64748b',
+                    marginTop: '6px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px'
+                  }}>
+                    <span style={{ 
+                      padding: '2px 8px', 
+                      background: darkMode ? '#0f172a' : '#f1f5f9',
+                      borderRadius: '6px',
+                      fontWeight: 500
+                    }}>
+                      📍 {clinic.clinicName}
+                    </span>
+                  </div>
+                ) : null;
+              })()}
             </div>
           </div>
         ))}
-        {responses.length === 0 && !loading && <div className="no-responses" style={{ color: darkMode ? '#94a3b8' : '#666' }}>No responses found.</div>}
+        {responses.length === 0 && !loading && (
+          <div className="no-responses" style={{ color: darkMode ? '#94a3b8' : '#666', textAlign: 'center', padding: '2rem' }}>
+            {selectedClinicId === 'all' 
+              ? 'No responses found.' 
+              : 'No responses found for this clinic.'}
+          </div>
+        )}
       </div>
 
       {/* Permission Denied Modal */}

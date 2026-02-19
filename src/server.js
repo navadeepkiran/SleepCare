@@ -285,6 +285,7 @@ app.post('/api/form-response', async (req, res) => {
             data: {
                 patientId: patient.id,
                 doctorId,
+                clinicId: req.body.clinicId || null, // Store clinic ID if provided
                 formData: formData, // Store all form fields as JSON
             }
         });
@@ -331,7 +332,8 @@ app.get('/api/doctors/:doctorId/responses', async (req, res) => {
             patientName: r.patient ? `${r.patient.firstName || ''} ${r.patient.lastName || ''}`.trim() || 'Anonymous User' : 'Anonymous User',
             date: r.submittedAt,
             email: r.patient?.email,
-            phoneNumber: r.patient?.phoneNumber
+            phoneNumber: r.patient?.phoneNumber,
+            clinicId: r.clinicId // Include clinicId for filtering
         }));
 
         res.json({ success: true, responses: formattedResponses });
@@ -409,10 +411,17 @@ app.get('/api/doctors/:doctorId/patients/:patientId/responses', async (req, res)
 app.get('/api/doctors/:doctorId/chart-data', async (req, res) => {
     try {
         const { doctorId } = req.params;
+        const { clinicId } = req.query;
 
-        // Get all form responses for this doctor
+        // Build where clause
+        const whereClause = { doctorId };
+        if (clinicId) {
+            whereClause.clinicId = clinicId;
+        }
+
+        // Get all form responses for this doctor (filtered by clinic if provided)
         const responses = await prisma.formResponse.findMany({
-            where: { doctorId },
+            where: whereClause,
             select: {
                 submittedAt: true
             },
@@ -564,12 +573,11 @@ app.listen(PORT, () => {
     console.log('📍 Available routes:');
     console.log('   - POST /api/auth/login');
     console.log('   - GET  /api/auth/verify');
-    console.log('   - POST /api/qr/request (Doctor requests QR)');
-    console.log('   - POST /api/qr/generate (Generate after approval)');
-    console.log('   - GET  /api/qr/status/:doctorId');
-    console.log('   - GET  /api/qr/:doctorId');
-    console.log('   - GET  /api/admin/pending-requests');
-    console.log('   - POST /api/admin/approve-request');
-    console.log('   - POST /api/admin/reject-request');
+    console.log('   - GET  /api/qr/clinics/:doctorId (Get doctor clinics)');
+    console.log('   - POST /api/qr/request-clinic (Request new clinic)');
+    console.log('   - GET  /api/admin/pending-clinic-requests');
+    console.log('   - POST /api/admin/approve-clinic');
+    console.log('   - GET  /api/admin/pending-doctors');
+    console.log('   - POST /api/admin/approve-doctor');
 });
 

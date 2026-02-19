@@ -24,6 +24,12 @@ router.get('/', async (req, res) => {
             lastName: true,
             hospitalLocation: true
           }
+        },
+        clinic: {
+          select: {
+            clinicName: true,
+            location: true
+          }
         }
       },
       orderBy: { submittedAt: 'desc' },
@@ -35,6 +41,8 @@ router.get('/', async (req, res) => {
       patientName: r.patient ? `${r.patient.firstName || ''} ${r.patient.lastName || ''}`.trim() : 'Anonymous User',
       doctorName: r.doctor ? `Dr. ${r.doctor.firstName} ${r.doctor.lastName}` : 'Unknown',
       hospitalLocation: r.doctor?.hospitalLocation || 'Unknown',
+      clinicName: r.clinic?.clinicName || 'N/A',
+      clinicLocation: r.clinic?.location || 'N/A',
       date: r.submittedAt,
       formData: r.formData,
       phoneNumber: r.patient?.phoneNumber,

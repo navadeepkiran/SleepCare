@@ -6,8 +6,8 @@ import { logout } from '../utils/roleAuth';
 const AdminDashboard = () => {
     const [darkMode, setDarkMode] = useState(false);
     const [activeTab, setActiveTab] = useState('qr'); // 'qr' or 'doctors'
-    const [pendingRequests, setPendingRequests] = useState([]);
     const [pendingDoctors, setPendingDoctors] = useState([]);
+    const [pendingClinics, setPendingClinics] = useState([]);
     const [totalDoctors, setTotalDoctors] = useState(0);
     const [formResponses, setFormResponses] = useState([]);
     const [allDoctors, setAllDoctors] = useState([]);
@@ -16,17 +16,9 @@ const AdminDashboard = () => {
     const [showInputModal, setShowInputModal] = useState(false);
     const [inputModalConfig, setInputModalConfig] = useState({ title: '', message: '', onConfirm: null });
     const [inputValue, setInputValue] = useState('');
-    const navigate = useNavigate(); const fetchPendingRequests = async () => {
-        try {
-            const response = await fetch('/api/admin/pending-requests');
-            const data = await response.json();
-            if (data.success) {
-                setPendingRequests(data.requests);
-            }
-        } catch (error) {
-            console.error('Error fetching requests:', error);
-        }
-    }; const fetchPendingDoctors = async () => {
+    const navigate = useNavigate();
+
+    const fetchPendingDoctors = async () => {
         try {
             const response = await fetch('/api/admin/pending-doctors');
             const data = await response.json();
@@ -63,50 +55,40 @@ const AdminDashboard = () => {
         } catch (error) {
             console.error('Error fetching form responses:', error);
         }
-    }; const approveRequest = async (doctorId) => {
+    };
+
+    const fetchPendingClinics = async () => {
+        try {
+            const response = await fetch('/api/admin/pending-clinic-requests');
+            const data = await response.json();
+            if (data.success) {
+                setPendingClinics(data.requests);
+            }
+        } catch (error) {
+            console.error('Error fetching pending clinics:', error);
+        }
+    };
+
+    const approveClinic = async (clinicId) => {
         setLoading(true);
         try {
-            const response = await fetch('/api/admin/approve-request', {
+            const response = await fetch('/api/admin/approve-clinic', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ doctorId })
+                body: JSON.stringify({ clinicId })
             });
             const data = await response.json();
             if (data.success) {
-                fetchPendingRequests();
+                fetchPendingClinics();
             }
         } catch (error) {
-            console.error('Error approving request:', error);
+            console.error('Error approving clinic:', error);
         } finally {
             setLoading(false);
         }
-    }; const rejectRequest = async (doctorId) => {
-        setInputModalConfig({
-            title: 'Reject QR Request',
-            message: 'Enter rejection reason (optional):',
-            onConfirm: async (reason) => {
-                setLoading(true);
-                try {
-                    const response = await fetch('/api/admin/reject-request', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ doctorId, reason })
-                    });
-                    const data = await response.json();
-                    if (data.success) {
-                        fetchPendingRequests();
-                    }
-                } catch (error) {
-                    console.error('Error rejecting request:', error);
-                } finally {
-                    setLoading(false);
-                }
-                setShowInputModal(false);
-                setInputValue('');
-            }
-        });
-        setShowInputModal(true);
-    }; const approveDoctor = async (doctorId) => {
+    };
+
+    const approveDoctor = async (doctorId) => {
         setLoading(true);
         try {
             const response = await fetch('/api/admin/approve-doctor', {
@@ -152,14 +134,14 @@ const AdminDashboard = () => {
     };
 
     useEffect(() => {
-        fetchPendingRequests();
         fetchPendingDoctors();
+        fetchPendingClinics();
         fetchTotalDoctors();
         fetchFormResponses();
         // Poll every 5 seconds for new requests
         const interval = setInterval(() => {
-            fetchPendingRequests();
             fetchPendingDoctors();
+            fetchPendingClinics();
             fetchTotalDoctors();
             fetchFormResponses();
         }, 5000);
@@ -373,7 +355,7 @@ const AdminDashboard = () => {
                                 gap: '8px'
                             }}
                         >
-                            <MdQrCode2 size={20} /> Pending QR Requests ({pendingRequests.length})
+                            <MdQrCode2 size={20} /> Pending QR Requests ({pendingClinics.length})
                         </button>
                         <button
                             onClick={() => setActiveTab('doctors')}
@@ -407,7 +389,7 @@ const AdminDashboard = () => {
                             <div style={{
                                 display: 'flex',
                                 justifyContent: 'space-between',
-                                alignItems: 'center',
+                                alignments: 'center',
                                 marginBottom: '24px'
                             }}>
                                 <h2 style={{
@@ -418,7 +400,7 @@ const AdminDashboard = () => {
                                     Pending QR Requests
                                 </h2>
                                 <button
-                                    onClick={fetchPendingRequests}
+                                    onClick={fetchPendingClinics}
                                     style={{
                                         padding: '8px 16px',
                                         background: darkMode ? '#334155' : '#f1f5f9',
@@ -437,22 +419,22 @@ const AdminDashboard = () => {
 
                             {loading && <p style={{ color: darkMode ? '#94a3b8' : '#64748b' }}>Processing...</p>}
 
-                            {pendingRequests.length === 0 ? (
+                            {pendingClinics.length === 0 ? (
                                 <div style={{
                                     textAlign: 'center',
                                     padding: '48px 24px',
                                     color: darkMode ? '#94a3b8' : '#64748b'
                                 }}>
-                                    <p style={{ fontSize: '1.1rem' }}>No pending requests</p>
+                                    <p style={{ fontSize: '1.1rem' }}>No pending QR requests</p>
                                 </div>
                             ) : (
                                 <div style={{
                                     display: 'grid',
                                     gap: '16px'
                                 }}>
-                                    {pendingRequests.map((request) => (
+                                    {pendingClinics.map((clinic) => (
                                         <div
-                                            key={request.id}
+                                            key={clinic.clinicId}
                                             style={{
                                                 background: darkMode ? '#1e293b' : '#f8fafc',
                                                 padding: '20px',
@@ -469,26 +451,40 @@ const AdminDashboard = () => {
                                                     color: darkMode ? '#f1f5f9' : '#1e293b',
                                                     fontSize: '1.1rem'
                                                 }}>
-                                                    {request.doctorName}
+                                                    {clinic.clinicName}
                                                 </h3>
                                                 <p style={{
                                                     margin: '4px 0',
                                                     color: darkMode ? '#94a3b8' : '#64748b',
                                                     fontSize: '0.875rem'
                                                 }}>
-                                                    Doctor ID: <code>{request.doctorId}</code>
+                                                    📍 Location: {clinic.location}
                                                 </p>
                                                 <p style={{
                                                     margin: '4px 0',
                                                     color: darkMode ? '#94a3b8' : '#64748b',
                                                     fontSize: '0.875rem'
                                                 }}>
-                                                    Requested: {new Date(request.requestedAt).toLocaleString()}
+                                                    👨‍⚕️ Doctor: {clinic.doctor.name} ({clinic.doctor.email})
+                                                </p>
+                                                <p style={{
+                                                    margin: '4px 0',
+                                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                                    fontSize: '0.875rem'
+                                                }}>
+                                                    🏥 Primary Hospital: {clinic.doctor.hospitalLocation}
+                                                </p>
+                                                <p style={{
+                                                    margin: '4px 0',
+                                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                                    fontSize: '0.875rem'
+                                                }}>
+                                                    Requested: {new Date(clinic.requestedAt).toLocaleString()}
                                                 </p>
                                             </div>
                                             <div style={{ display: 'flex', gap: '12px' }}>
                                                 <button
-                                                    onClick={() => approveRequest(request.doctorId)}
+                                                    onClick={() => approveClinic(clinic.clinicId)}
                                                     disabled={loading}
                                                     style={{
                                                         padding: '10px 20px',
@@ -504,26 +500,7 @@ const AdminDashboard = () => {
                                                         opacity: loading ? 0.5 : 1
                                                     }}
                                                 >
-                                                    <MdCheck size={20} /> Approve
-                                                </button>
-                                                <button
-                                                    onClick={() => rejectRequest(request.doctorId)}
-                                                    disabled={loading}
-                                                    style={{
-                                                        padding: '10px 20px',
-                                                        background: '#ef4444',
-                                                        color: 'white',
-                                                        border: 'none',
-                                                        borderRadius: '8px',
-                                                        cursor: loading ? 'not-allowed' : 'pointer',
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        gap: '6px',
-                                                        fontWeight: '600',
-                                                        opacity: loading ? 0.5 : 1
-                                                    }}
-                                                >
-                                                    <MdClose size={20} /> Reject
+                                                    <MdCheck size={20} /> Approve & Generate QR
                                                 </button>
                                             </div>
                                         </div>

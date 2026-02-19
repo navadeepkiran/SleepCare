@@ -5,6 +5,7 @@ import './SleepForm.css';
 const SleepForm = () => {
   const [searchParams] = useSearchParams();
   const doctorId = searchParams.get('docId');
+  const clinicId = searchParams.get('clinicId');
 
   const [currentStep, setCurrentStep] = useState(0);
   const [formData, setFormData] = useState({
@@ -422,6 +423,7 @@ const SleepForm = () => {
           ...formData,
           sleepScore: calculatedScore,
           doctorId,
+          clinicId: clinicId || null,
         }),
       });
 
