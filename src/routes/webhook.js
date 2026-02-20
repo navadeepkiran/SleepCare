@@ -13,6 +13,10 @@ const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
+// Dedup cache: prevents duplicate submissions from YouForm retries
+const recentSubmissions = new Map();
+const DEDUP_TTL_MS = 60000; // 60 seconds
+
 /**
  * YouForm question text → internal field name mapping.
  * Keys are LOWERCASE versions of the YouForm question text (for fuzzy matching).
@@ -177,6 +181,23 @@ router.post('/youform', async (req, res) => {
                 message: 'Missing docId in submission'
             });
         }
+
+        // Dedup: build a fingerprint from docId + email/phone
+        const emailRaw = rawPayload['How can we get in touch?']?.email || '';
+        const phoneRaw = rawPayload['How can we get in touch?']?.phone_number || '';
+        const dedupKey = `${docId}|${emailRaw}|${phoneRaw}`;
+
+        if (recentSubmissions.has(dedupKey)) {
+            console.log('⚠️ Duplicate submission ignored (dedup cache):', dedupKey);
+            return res.status(200).json({
+                success: true,
+                message: 'Duplicate submission ignored'
+            });
+        }
+
+        // Mark as seen, auto-expire after 60s
+        recentSubmissions.set(dedupKey, Date.now());
+        setTimeout(() => recentSubmissions.delete(dedupKey), DEDUP_TTL_MS);
 
         // Verify doctor exists and is approved
         const doctor = await prisma.doctor.findUnique({
