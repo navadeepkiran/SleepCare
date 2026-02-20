@@ -3,13 +3,13 @@ import { MdMail, MdNotifications } from 'react-icons/md';
 import { getUser } from '../utils/roleAuth';
 import './Header.css';
 
-const Header = () => {
+const Header = ({ pageTitle }) => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [hasUnread, setHasUnread] = useState(false);
   const user = getUser();
   const doctorId = localStorage.getItem('userId');
-  
+
   const displayName = user?.firstName && user?.lastName
     ? `Dr. ${user.firstName} ${user.lastName}`
     : 'Doctor';
@@ -33,17 +33,17 @@ const Header = () => {
       if (response.ok) {
         const result = await response.json();
         const responses = result.responses || [];
-        
+
         // Get existing notification IDs to avoid duplicates
         const stored = localStorage.getItem(`notifications_${doctorId}`);
         const existingNotifs = stored ? JSON.parse(stored) : [];
         const existingResponseIds = new Set(existingNotifs.flatMap(n => n.responseIds || []));
-        
+
         // Group new responses by date
         const newResponses = responses.filter(r => !existingResponseIds.has(r.id));
-        
+
         if (newResponses.length === 0) return;
-        
+
         // Group by date
         const groupedByDate = {};
         newResponses.forEach(r => {
@@ -53,17 +53,17 @@ const Header = () => {
           }
           groupedByDate[dateKey].push(r);
         });
-        
+
         // Create notifications for each date group
         const newNotifications = Object.entries(groupedByDate).map(([dateKey, responses]) => {
           const date = new Date(dateKey);
           const today = new Date().toDateString();
           const isToday = dateKey === today;
-          
+
           let message;
           if (responses.length === 1) {
             const patientName = responses[0].patientName || 'Someone';
-            message = isToday 
+            message = isToday
               ? `${patientName} filled your form today`
               : `${patientName} filled your form on ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
           } else {
@@ -71,7 +71,7 @@ const Header = () => {
               ? `${responses.length} people filled your form today`
               : `${responses.length} people filled your form on ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
           }
-          
+
           return {
             id: Date.now() + Math.random(),
             message,
@@ -80,10 +80,10 @@ const Header = () => {
             responseIds: responses.map(r => r.id)
           };
         });
-        
+
         // Combine with existing, keep only latest 5
         const combined = [...newNotifications, ...existingNotifs].slice(0, 5);
-        
+
         // Save to localStorage
         localStorage.setItem(`notifications_${doctorId}`, JSON.stringify(combined));
         setNotifications(combined);
@@ -122,7 +122,7 @@ const Header = () => {
     const date = new Date(dateStr);
     const today = new Date().toDateString();
     const notifDate = date.toDateString();
-    
+
     if (notifDate === today) {
       return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
     } else {
@@ -132,7 +132,11 @@ const Header = () => {
 
   return (
     <header className="header">
-      <h1 className="header-title">Hey, {displayName}</h1>
+      {pageTitle ? (
+        <div className="page-title-box">{pageTitle}</div>
+      ) : (
+        <h1 className="header-title">Hey, {displayName}</h1>
+      )}
       <div className="header-actions">
         <button className="icon-btn" onClick={handleMailClick}>
           <MdMail />

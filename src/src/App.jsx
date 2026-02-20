@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 import Dashboard from './components/Dashboard'
 import DrRewards from './pages/DrRewards'
@@ -17,15 +17,28 @@ import SleepForm from './components/SleepForm'
 import './App.css'
 
 function DashboardLayout() {
+  const location = useLocation();
+  
   const [activeItem, setActiveItem] = useState(() => {
-    // Determine active item based on current path
-    const path = window.location.pathname;
+    // Always determine from URL path first
+    const path = location.pathname;
     if (path.includes('/rewards')) return 'rewards';
     if (path.includes('/qrcode')) return 'qrcode';
     if (path.includes('/responses')) return 'response_list';
     return 'dashboard';
   })
   const [darkMode, setDarkMode] = useState(false)
+
+  // Update activeItem when URL changes (for browser back/forward or reload)
+  useEffect(() => {
+    const path = location.pathname;
+    let newItem = 'dashboard';
+    if (path.includes('/rewards')) newItem = 'rewards';
+    else if (path.includes('/qrcode')) newItem = 'qrcode';
+    else if (path.includes('/responses')) newItem = 'response_list';
+    
+    setActiveItem(newItem);
+  }, [location.pathname]);
 
   return (
     <div className={`app ${darkMode ? 'dark' : ''}`}>
