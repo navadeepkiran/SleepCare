@@ -40,3 +40,6 @@ venv/
 # --- OS Specific ---
 .DS_Store
 Thumbs.db
+
+# .txt
+dummy.txt
