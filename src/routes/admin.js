@@ -602,5 +602,114 @@ router.post('/approve-clinic', async (req, res) => {
     }
 });
 
+/**
+ * Revoke QR code for a specific clinic (Admin only)
+ * POST /api/admin/clinics/:clinicId/revoke
+ */
+router.post('/clinics/:clinicId/revoke', async (req, res) => {
+    const { clinicId } = req.params;
+
+    if (!clinicId) {
+        return res.status(400).json({
+            success: false,
+            message: 'Clinic ID is required'
+        });
+    }
+
+    try {
+        const clinic = await prisma.clinic.findUnique({
+            where: { id: clinicId }
+        });
+
+        if (!clinic) {
+            return res.status(404).json({
+                success: false,
+                message: 'Clinic not found'
+            });
+        }
+
+        // Update clinic status to revoked and clear QR data
+        const updatedClinic = await prisma.clinic.update({
+            where: { id: clinicId },
+            data: {
+                status: 'revoked',
+                qrCode: null,
+                qrCodeImageUrl: null
+            }
+        });
+
+        return res.json({
+            success: true,
+            message: 'Clinic QR code revoked successfully',
+            clinicId
+        });
+    } catch (error) {
+        console.error('Error revoking clinic QR:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to revoke clinic QR code',
+            error: error.message
+        });
+    }
+});
+
+/**
+ * Delete a specific clinic (Admin only)
+ * DELETE /api/admin/clinics/:clinicId
+ */
+router.delete('/clinics/:clinicId', async (req, res) => {
+    const { clinicId } = req.params;
+
+    if (!clinicId) {
+        return res.status(400).json({
+            success: false,
+            message: 'Clinic ID is required'
+        });
+    }
+
+    try {
+        const clinic = await prisma.clinic.findUnique({
+            where: { id: clinicId },
+            select: { 
+                id: true, 
+                isDefault: true,
+                clinicName: true
+            }
+        });
+
+        if (!clinic) {
+            return res.status(404).json({
+                success: false,
+                message: 'Clinic not found'
+            });
+        }
+
+        if (clinic.isDefault) {
+            return res.status(400).json({
+                success: false,
+                message: 'Cannot delete default clinic'
+            });
+        }
+
+        // Delete the clinic
+        await prisma.clinic.delete({
+            where: { id: clinicId }
+        });
+
+        return res.json({
+            success: true,
+            message: 'Clinic deleted successfully',
+            clinicId
+        });
+    } catch (error) {
+        console.error('Error deleting clinic:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to delete clinic',
+            error: error.message
+        });
+    }
+});
+
 // Export the storage maps so QR routes can access them
 export default router;

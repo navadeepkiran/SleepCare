@@ -7,6 +7,8 @@ const FormResponsesPage = () => {
     const [formResponses, setFormResponses] = useState([]);
     const [allDoctors, setAllDoctors] = useState([]);
     const [selectedDoctorFilter, setSelectedDoctorFilter] = useState('all');
+    const [selectedClinicFilter, setSelectedClinicFilter] = useState('all');
+    const [availableClinics, setAvailableClinics] = useState([]);
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
@@ -42,24 +44,108 @@ const FormResponsesPage = () => {
         fetchAllDoctors();
     }, []);
 
+    // Update available clinics when responses or doctor filter changes
+    useEffect(() => {
+        updateAvailableClinics();
+    }, [formResponses, selectedDoctorFilter]);
+
+    const updateAvailableClinics = () => {
+        if (selectedDoctorFilter === 'all') {
+            // Get all unique clinics
+            const clinicsMap = new Map();
+            formResponses.forEach(response => {
+                if (response.clinicName && response.clinicName !== 'N/A') {
+                    const key = `${response.clinicName}|${response.clinicLocation || ''}`;
+                    if (!clinicsMap.has(key)) {
+                        clinicsMap.set(key, {
+                            name: response.clinicName,
+                            location: response.clinicLocation || '',
+                            count: 0
+                        });
+                    }
+                    clinicsMap.get(key).count++;
+                }
+            });
+            setAvailableClinics(Array.from(clinicsMap.values()));
+        } else {
+            // Get clinics for selected doctor
+            const selectedDoctor = allDoctors.find(d => d.id === selectedDoctorFilter);
+            if (selectedDoctor) {
+                const doctorName = `Dr. ${selectedDoctor.firstName} ${selectedDoctor.lastName}`;
+                const clinicsMap = new Map();
+                formResponses
+                    .filter(r => r.doctorName.includes(doctorName))
+                    .forEach(response => {
+                        if (response.clinicName && response.clinicName !== 'N/A') {
+                            const key = `${response.clinicName}|${response.clinicLocation || ''}`;
+                            if (!clinicsMap.has(key)) {
+                                clinicsMap.set(key, {
+                                    name: response.clinicName,
+                                    location: response.clinicLocation || '',
+                                    count: 0
+                                });
+                            }
+                            clinicsMap.get(key).count++;
+                        }
+                    });
+                setAvailableClinics(Array.from(clinicsMap.values()));
+            }
+        }
+        // Reset clinic filter when doctor changes
+        setSelectedClinicFilter('all');
+    };
+
     const filteredResponses = formResponses.filter(response => {
-        if (selectedDoctorFilter === 'all') return true;
-        const selectedDoctor = allDoctors.find(d => d.id === selectedDoctorFilter);
-        if (!selectedDoctor) return false;
-        return response.doctorName.includes(`${selectedDoctor.firstName} ${selectedDoctor.lastName}`);
+        // Filter by doctor
+        if (selectedDoctorFilter !== 'all') {
+            const selectedDoctor = allDoctors.find(d => d.id === selectedDoctorFilter);
+            if (!selectedDoctor) return false;
+            const doctorMatch = response.doctorName.includes(`${selectedDoctor.firstName} ${selectedDoctor.lastName}`);
+            if (!doctorMatch) return false;
+        }
+        
+        // Filter by clinic
+        if (selectedClinicFilter !== 'all') {
+            const [clinicName, clinicLocation] = selectedClinicFilter.split('|');
+            const clinicMatch = response.clinicName === clinicName && 
+                               (response.clinicLocation === clinicLocation || clinicLocation === '');
+            if (!clinicMatch) return false;
+        }
+        
+        return true;
     });
+
+    const formatDate = (dateString) => {
+        if (!dateString) return 'Invalid Date';
+        try {
+            const date = new Date(dateString);
+            if (isNaN(date.getTime())) return 'Invalid Date';
+            return date.toLocaleString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+            });
+        } catch (error) {
+            return 'Invalid Date';
+        }
+    };
 
     return (
         <div className={`app ${darkMode ? 'dark' : ''}`} style={{
             minHeight: '100vh',
-            width: '100vw',
-            background: darkMode ? '#0f172a' : '#f8fafc'
+            width: '100%',
+            background: darkMode ? '#0f172a' : '#f8fafc',
+            overflowX: 'hidden'
         }}>
             <div style={{
                 background: darkMode ? '#1e293b' : '#fff',
                 minHeight: '100vh',
                 width: '100%',
-                padding: '40px'
+                padding: '24px',
+                boxSizing: 'border-box'
             }}>
                 <div style={{
                     width: '100%',
@@ -133,7 +219,7 @@ const FormResponsesPage = () => {
                     {/* Stats and Filter */}
                     <div style={{
                         display: 'grid',
-                        gridTemplateColumns: '1fr 1fr',
+                        gridTemplateColumns: 'auto 1fr',
                         gap: '20px',
                         marginBottom: '30px'
                     }}>
@@ -182,17 +268,20 @@ const FormResponsesPage = () => {
                         <div style={{
                             background: darkMode ? '#0f172a' : 'white',
                             padding: '24px',
-                            borderRadius: '16px',
+                            borderRadius: '12px',
                             border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '12px'
+                            gap: '12px',
+                            flexWrap: 'wrap'
                         }}>
+                            {/* Doctor Filter */}
                             <select
                                 value={selectedDoctorFilter}
                                 onChange={(e) => setSelectedDoctorFilter(e.target.value)}
                                 style={{
-                                    flex: 1,
+                                    minWidth: '200px',
+                                    flex: '1',
                                     padding: '12px 16px',
                                     background: darkMode ? '#334155' : '#f8fafc',
                                     border: `1px solid ${darkMode ? '#475569' : '#e2e8f0'}`,
@@ -215,6 +304,40 @@ const FormResponsesPage = () => {
                                     );
                                 })}
                             </select>
+
+                            {/* Clinic Filter */}
+                            <select
+                                value={selectedClinicFilter}
+                                onChange={(e) => setSelectedClinicFilter(e.target.value)}
+                                style={{
+                                    minWidth: '200px',
+                                    flex: '1',
+                                    padding: '12px 16px',
+                                    background: darkMode ? '#334155' : '#f8fafc',
+                                    border: `1px solid ${darkMode ? '#475569' : '#e2e8f0'}`,
+                                    borderRadius: '8px',
+                                    color: darkMode ? '#e2e8f0' : '#64748b',
+                                    cursor: 'pointer',
+                                    fontSize: '0.875rem',
+                                    fontWeight: '500'
+                                }}
+                            >
+                                <option value="all">All Clinics ({formResponses.filter(r => {
+                                    if (selectedDoctorFilter === 'all') return true;
+                                    const selectedDoctor = allDoctors.find(d => d.id === selectedDoctorFilter);
+                                    if (!selectedDoctor) return false;
+                                    return r.doctorName.includes(`${selectedDoctor.firstName} ${selectedDoctor.lastName}`);
+                                }).length} responses)</option>
+                                {availableClinics.map((clinic, idx) => (
+                                    <option 
+                                        key={idx} 
+                                        value={`${clinic.name}|${clinic.location}`}
+                                    >
+                                        {clinic.name} - {clinic.location || 'No Location'} ({clinic.count} responses)
+                                    </option>
+                                ))}
+                            </select>
+
                             <button
                                 onClick={fetchFormResponses}
                                 style={{
@@ -228,7 +351,14 @@ const FormResponsesPage = () => {
                                     gap: '6px',
                                     color: darkMode ? '#e2e8f0' : '#64748b',
                                     fontWeight: '600',
-                                    fontSize: '0.875rem'
+                                    fontSize: '0.875rem',
+                                    transition: 'all 0.2s ease'
+                                }}
+                                onMouseEnter={(e) => {
+                                    e.target.style.background = darkMode ? '#475569' : '#e2e8f0';
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.target.style.background = darkMode ? '#334155' : '#f1f5f9';
                                 }}
                             >
                                 <MdRefresh size={18} /> Refresh
@@ -341,14 +471,7 @@ const FormResponsesPage = () => {
                                                     color: darkMode ? '#94a3b8' : '#64748b',
                                                     fontSize: '0.875rem'
                                                 }}>
-                                                    {new Date(response.submittedAt).toLocaleString('en-US', {
-                                                        month: 'short',
-                                                        day: 'numeric',
-                                                        year: 'numeric',
-                                                        hour: 'numeric',
-                                                        minute: '2-digit',
-                                                        hour12: true
-                                                    })}
+                                                    {formatDate(response.submittedAt || response.date)}
                                                 </td>
                                                 <td style={{
                                                     padding: '16px 12px',

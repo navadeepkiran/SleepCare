@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MdArrowBack, MdPeople, MdRefresh, MdToggleOn, MdToggleOff, MdBlock, MdDelete } from 'react-icons/md';
+import { MdArrowBack, MdPeople, MdRefresh, MdToggleOn, MdToggleOff, MdBlock, MdDelete, MdQrCode2, MdExpandMore, MdExpandLess } from 'react-icons/md';
 
 const DoctorsListPage = () => {
     const [darkMode, setDarkMode] = useState(false);
@@ -8,7 +8,37 @@ const DoctorsListPage = () => {
     const [loading, setLoading] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [modalConfig, setModalConfig] = useState({ title: '', message: '', onConfirm: null });
+    const [expandedDoctor, setExpandedDoctor] = useState(null);
+    const [doctorClinics, setDoctorClinics] = useState({});
+    const [loadingClinics, setLoadingClinics] = useState({});
     const navigate = useNavigate();
+
+    // Add animation keyframes to document
+    useEffect(() => {
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideDown {
+                from {
+                    opacity: 0;
+                    max-height: 0;
+                }
+                to {
+                    opacity: 1;
+                    max-height: 2000px;
+                }
+            }
+            @keyframes spin {
+                from {
+                    transform: rotate(0deg);
+                }
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+        `;
+        document.head.appendChild(style);
+        return () => document.head.removeChild(style);
+    }, []);
 
     const fetchDoctors = async () => {
         setLoading(true);
@@ -91,6 +121,83 @@ const DoctorsListPage = () => {
         setShowModal(true);
     };
 
+    const fetchDoctorClinics = async (doctorId) => {
+        if (doctorClinics[doctorId]) {
+            // Already fetched, just toggle
+            setExpandedDoctor(expandedDoctor === doctorId ? null : doctorId);
+            return;
+        }
+
+        setLoadingClinics(prev => ({ ...prev, [doctorId]: true }));
+        try {
+            const response = await fetch(`/api/qr/clinics/${doctorId}`);
+            const data = await response.json();
+            if (data.success) {
+                setDoctorClinics(prev => ({ ...prev, [doctorId]: data.clinics }));
+                setExpandedDoctor(doctorId);
+            }
+        } catch (error) {
+            console.error('Error fetching clinics:', error);
+        } finally {
+            setLoadingClinics(prev => ({ ...prev, [doctorId]: false }));
+        }
+    };
+
+    const revokeClinicQR = async (clinicId, clinicName, doctorId) => {
+        setModalConfig({
+            title: 'Revoke Clinic QR Code',
+            message: `Are you sure you want to revoke the QR code for "${clinicName}"? The clinic will need to request a new QR code.`,
+            onConfirm: async () => {
+                try {
+                    const response = await fetch(`/api/admin/clinics/${clinicId}/revoke`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        // Refresh the clinic list for this doctor
+                        setDoctorClinics(prev => ({ ...prev, [doctorId]: undefined }));
+                        fetchDoctorClinics(doctorId);
+                    }
+                } catch (error) {
+                    console.error('Error revoking clinic QR:', error);
+                }
+                setShowModal(false);
+            }
+        });
+        setShowModal(true);
+    };
+
+    const deleteClinic = async (clinicId, clinicName, isDefault, doctorId) => {
+        if (isDefault) {
+            alert('Cannot delete default clinic');
+            return;
+        }
+
+        setModalConfig({
+            title: 'Delete Clinic',
+            message: `Are you sure you want to permanently delete "${clinicName}"? This action cannot be undone and all associated data will be lost.`,
+            onConfirm: async () => {
+                try {
+                    const response = await fetch(`/api/admin/clinics/${clinicId}`, {
+                        method: 'DELETE',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        // Refresh the clinic list for this doctor
+                        setDoctorClinics(prev => ({ ...prev, [doctorId]: undefined }));
+                        fetchDoctorClinics(doctorId);
+                    }
+                } catch (error) {
+                    console.error('Error deleting clinic:', error);
+                }
+                setShowModal(false);
+            }
+        });
+        setShowModal(true);
+    };
+
     useEffect(() => {
         fetchDoctors();
     }, []);
@@ -98,14 +205,16 @@ const DoctorsListPage = () => {
     return (
         <div className={`app ${darkMode ? 'dark' : ''}`} style={{
             minHeight: '100vh',
-            width: '100vw',
-            background: darkMode ? '#0f172a' : '#f8fafc'
+            width: '100%',
+            background: darkMode ? '#0f172a' : '#f8fafc',
+            overflowX: 'hidden'
         }}>
             <div style={{
                 background: darkMode ? '#1e293b' : '#fff',
                 minHeight: '100vh',
                 width: '100%',
-                padding: '40px'
+                padding: '24px',
+                boxSizing: 'border-box'
             }}>
                 <div style={{
                     width: '100%',
@@ -301,9 +410,10 @@ const DoctorsListPage = () => {
                                     </thead>
                                     <tbody>
                                         {doctors.map((doctor) => (
-                                            <tr key={doctor.id} style={{
-                                                borderBottom: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
-                                            }}>
+                                            <>
+                                                <tr key={doctor.id} style={{
+                                                    borderBottom: expandedDoctor === doctor.id ? 'none' : `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
+                                                }}>
                                                 <td style={{
                                                     padding: '16px 12px',
                                                     color: darkMode ? '#f1f5f9' : '#1e293b'
@@ -368,51 +478,239 @@ const DoctorsListPage = () => {
                                                     padding: '16px 12px',
                                                     textAlign: 'center'
                                                 }}>
-                                                    <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
-                                                        <button
-                                                            onClick={() => revokeQR(doctor.id, `Dr. ${doctor.firstName} ${doctor.lastName}`)}
-                                                            disabled={!doctor.qrCodeImageUrl}
-                                                            style={{
-                                                                padding: '8px 16px',
-                                                                background: doctor.qrCodeImageUrl ? '#f59e0b' : darkMode ? '#334155' : '#e2e8f0',
-                                                                color: doctor.qrCodeImageUrl ? 'white' : darkMode ? '#64748b' : '#94a3b8',
-                                                                border: 'none',
-                                                                borderRadius: '8px',
-                                                                cursor: doctor.qrCodeImageUrl ? 'pointer' : 'not-allowed',
-                                                                display: 'inline-flex',
-                                                                alignItems: 'center',
-                                                                gap: '6px',
-                                                                fontSize: '0.875rem',
-                                                                fontWeight: '600',
-                                                                transition: 'all 0.2s'
-                                                            }}
-                                                            title={!doctor.qrCodeImageUrl ? 'No QR code to revoke' : 'Revoke QR code'}
-                                                        >
-                                                            <MdBlock size={16} /> Revoke QR
-                                                        </button>
-                                                        <button
-                                                            onClick={() => deleteDoctor(doctor.id, `Dr. ${doctor.firstName} ${doctor.lastName}`)}
-                                                            style={{
-                                                                padding: '8px 16px',
-                                                                background: '#ef4444',
-                                                                color: 'white',
-                                                                border: 'none',
-                                                                borderRadius: '8px',
-                                                                cursor: 'pointer',
-                                                                display: 'inline-flex',
-                                                                alignItems: 'center',
-                                                                gap: '6px',
-                                                                fontSize: '0.875rem',
-                                                                fontWeight: '600',
-                                                                transition: 'all 0.2s'
-                                                            }}
-                                                            title="Delete doctor permanently"
-                                                        >
-                                                            <MdDelete size={16} /> Delete
-                                                        </button>
-                                                    </div>
+                                                    <button
+                                                        onClick={() => fetchDoctorClinics(doctor.id)}
+                                                        style={{
+                                                            padding: '10px 20px',
+                                                            background: expandedDoctor === doctor.id 
+                                                                ? 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)' 
+                                                                : 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+                                                            color: 'white',
+                                                            border: 'none',
+                                                            borderRadius: '10px',
+                                                            cursor: 'pointer',
+                                                            display: 'inline-flex',
+                                                            alignItems: 'center',
+                                                            gap: '8px',
+                                                            fontSize: '0.875rem',
+                                                            fontWeight: '600',
+                                                            transition: 'all 0.2s ease',
+                                                            boxShadow: expandedDoctor === doctor.id 
+                                                                ? '0 4px 12px rgba(139, 92, 246, 0.4)' 
+                                                                : '0 2px 8px rgba(99, 102, 241, 0.3)'
+                                                        }}
+                                                        onMouseEnter={(e) => {
+                                                            e.currentTarget.style.transform = 'translateY(-2px)';
+                                                            e.currentTarget.style.boxShadow = expandedDoctor === doctor.id 
+                                                                ? '0 6px 16px rgba(139, 92, 246, 0.5)' 
+                                                                : '0 4px 12px rgba(99, 102, 241, 0.4)';
+                                                        }}
+                                                        onMouseLeave={(e) => {
+                                                            e.currentTarget.style.transform = 'translateY(0)';
+                                                            e.currentTarget.style.boxShadow = expandedDoctor === doctor.id 
+                                                                ? '0 4px 12px rgba(139, 92, 246, 0.4)' 
+                                                                : '0 2px 8px rgba(99, 102, 241, 0.3)';
+                                                        }}
+                                                        title="Manage all clinic QR codes"
+                                                    >
+                                                        {loadingClinics[doctor.id] ? (
+                                                            <>
+                                                                <div style={{
+                                                                    width: '16px',
+                                                                    height: '16px',
+                                                                    border: '2px solid rgba(255,255,255,0.3)',
+                                                                    borderTop: '2px solid white',
+                                                                    borderRadius: '50%',
+                                                                    animation: 'spin 0.8s linear infinite'
+                                                                }}></div>
+                                                                Loading...
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <MdQrCode2 size={18} /> 
+                                                                Manage Clinics
+                                                                {expandedDoctor === doctor.id ? <MdExpandLess size={18} /> : <MdExpandMore size={18} />}
+                                                            </>
+                                                        )}
+                                                    </button>
                                                 </td>
                                             </tr>
+                                            
+                                            {/* Expanded QR Codes Row */}
+                                            {expandedDoctor === doctor.id && doctorClinics[doctor.id] && (
+                                                <tr key={`${doctor.id}-expanded`} style={{
+                                                    borderBottom: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
+                                                }}>
+                                                    <td colSpan="6" style={{
+                                                        padding: '0',
+                                                        background: darkMode ? '#0f1729' : '#f8fafc'
+                                                    }}>
+                                                        <div style={{
+                                                            padding: '24px',
+                                                            animation: 'slideDown 0.3s ease-out'
+                                                        }}>
+                                                            <h3 style={{
+                                                                margin: '0 0 16px 0',
+                                                                color: darkMode ? '#f1f5f9' : '#1e293b',
+                                                                fontSize: '1.125rem',
+                                                                fontWeight: '600',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                gap: '8px'
+                                                            }}>
+                                                                <MdQrCode2 size={24} /> Manage Clinic QR Codes ({doctorClinics[doctor.id].length})
+                                                            </h3>
+                                                            
+                                                            {doctorClinics[doctor.id].length === 0 ? (
+                                                                <p style={{
+                                                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                                                    fontSize: '0.875rem',
+                                                                    margin: 0
+                                                                }}>No clinics found for this doctor</p>
+                                                            ) : (
+                                                                <div style={{
+                                                                    display: 'flex',
+                                                                    flexDirection: 'column',
+                                                                    gap: '12px'
+                                                                }}>
+                                                                    {doctorClinics[doctor.id].map((clinic) => (
+                                                                        <div
+                                                                            key={clinic.id}
+                                                                            style={{
+                                                                                background: darkMode ? '#1e293b' : 'white',
+                                                                                border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+                                                                                borderRadius: '12px',
+                                                                                padding: '16px',
+                                                                                display: 'flex',
+                                                                                justifyContent: 'space-between',
+                                                                                alignItems: 'center',
+                                                                                flexWrap: 'wrap',
+                                                                                gap: '12px'
+                                                                            }}
+                                                                        >
+                                                                            {/* Clinic Info */}
+                                                                            <div style={{ flex: '1', minWidth: '250px' }}>
+                                                                                <div style={{
+                                                                                    display: 'flex',
+                                                                                    alignItems: 'center',
+                                                                                    gap: '8px',
+                                                                                    marginBottom: '8px'
+                                                                                }}>
+                                                                                    <h4 style={{
+                                                                                        margin: 0,
+                                                                                        fontSize: '1rem',
+                                                                                        fontWeight: '600',
+                                                                                        color: darkMode ? '#f1f5f9' : '#1e293b'
+                                                                                    }}>
+                                                                                        {clinic.clinicName}
+                                                                                    </h4>
+                                                                                    {clinic.isDefault && (
+                                                                                        <span style={{
+                                                                                            padding: '2px 8px',
+                                                                                            borderRadius: '6px',
+                                                                                            fontSize: '0.7rem',
+                                                                                            fontWeight: '600',
+                                                                                            background: '#3b82f6',
+                                                                                            color: 'white'
+                                                                                        }}>Default</span>
+                                                                                    )}
+                                                                                </div>
+                                                                                <p style={{
+                                                                                    margin: '0 0 8px 0',
+                                                                                    fontSize: '0.875rem',
+                                                                                    color: darkMode ? '#94a3b8' : '#64748b'
+                                                                                }}>
+                                                                                    📍 {clinic.location}
+                                                                                </p>
+                                                                                <div style={{
+                                                                                    display: 'flex',
+                                                                                    alignItems: 'center',
+                                                                                    gap: '8px',
+                                                                                    flexWrap: 'wrap'
+                                                                                }}>
+                                                                                    <span style={{
+                                                                                        padding: '4px 10px',
+                                                                                        borderRadius: '8px',
+                                                                                        fontSize: '0.75rem',
+                                                                                        fontWeight: '600',
+                                                                                        background: clinic.status === 'active' ? '#d1fae5' :
+                                                                                                  clinic.status === 'pending' ? '#fef3c7' : 
+                                                                                                  clinic.status === 'generated' ? '#d1fae5' : '#fee2e2',
+                                                                                        color: clinic.status === 'active' ? '#065f46' :
+                                                                                              clinic.status === 'pending' ? '#92400e' : 
+                                                                                              clinic.status === 'generated' ? '#065f46' : '#991b1b'
+                                                                                    }}>
+                                                                                        {clinic.status}
+                                                                                    </span>
+                                                                                    {clinic.totalScans !== undefined && (
+                                                                                        <span style={{
+                                                                                            fontSize: '0.75rem',
+                                                                                            color: darkMode ? '#94a3b8' : '#64748b'
+                                                                                        }}>
+                                                                                            📊 {clinic.totalScans} scans
+                                                                                        </span>
+                                                                                    )}
+                                                                                </div>
+                                                                            </div>
+
+                                                                            {/* Action Buttons */}
+                                                                            <div style={{
+                                                                                display: 'flex',
+                                                                                gap: '8px',
+                                                                                flexWrap: 'wrap'
+                                                                            }}>
+                                                                                <button
+                                                                                    onClick={() => revokeClinicQR(clinic.id, clinic.clinicName, doctor.id)}
+                                                                                    disabled={!clinic.qrCodeImageUrl || clinic.status === 'revoked'}
+                                                                                    style={{
+                                                                                        padding: '8px 16px',
+                                                                                        background: (clinic.qrCodeImageUrl && clinic.status !== 'revoked') ? '#f59e0b' : darkMode ? '#334155' : '#e2e8f0',
+                                                                                        color: (clinic.qrCodeImageUrl && clinic.status !== 'revoked') ? 'white' : darkMode ? '#64748b' : '#94a3b8',
+                                                                                        border: 'none',
+                                                                                        borderRadius: '8px',
+                                                                                        cursor: (clinic.qrCodeImageUrl && clinic.status !== 'revoked') ? 'pointer' : 'not-allowed',
+                                                                                        display: 'inline-flex',
+                                                                                        alignItems: 'center',
+                                                                                        gap: '6px',
+                                                                                        fontSize: '0.875rem',
+                                                                                        fontWeight: '600',
+                                                                                        transition: 'all 0.2s'
+                                                                                    }}
+                                                                                    title={!clinic.qrCodeImageUrl ? 'No QR code to revoke' : 'Revoke this clinic\'s QR code'}
+                                                                                >
+                                                                                    <MdBlock size={16} /> Revoke
+                                                                                </button>
+                                                                                <button
+                                                                                    onClick={() => deleteClinic(clinic.id, clinic.clinicName, clinic.isDefault, doctor.id)}
+                                                                                    disabled={clinic.isDefault}
+                                                                                    style={{
+                                                                                        padding: '8px 16px',
+                                                                                        background: clinic.isDefault ? (darkMode ? '#334155' : '#e2e8f0') : '#ef4444',
+                                                                                        color: clinic.isDefault ? (darkMode ? '#64748b' : '#94a3b8') : 'white',
+                                                                                        border: 'none',
+                                                                                        borderRadius: '8px',
+                                                                                        cursor: clinic.isDefault ? 'not-allowed' : 'pointer',
+                                                                                        display: 'inline-flex',
+                                                                                        alignItems: 'center',
+                                                                                        gap: '6px',
+                                                                                        fontSize: '0.875rem',
+                                                                                        fontWeight: '600',
+                                                                                        transition: 'all 0.2s'
+                                                                                    }}
+                                                                                    title={clinic.isDefault ? 'Cannot delete default clinic' : 'Delete this clinic permanently'}
+                                                                                >
+                                                                                    <MdDelete size={16} /> Delete
+                                                                                </button>
+                                                                            </div>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            )}
+                                            </>
                                         ))}
                                     </tbody>
                                 </table>
