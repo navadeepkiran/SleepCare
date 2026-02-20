@@ -48,20 +48,23 @@ const PatientResponsesPage = () => {
                 {Object.entries(formData).map(([key, value]) => (
                     <div key={key} style={{
                         display: 'flex',
-                        padding: '8px 12px',
+                        flexDirection: 'column',
+                        gap: '6px',
+                        padding: '12px 16px',
                         background: darkMode ? '#1e293b' : '#f8fafc',
                         borderRadius: '8px'
                     }}>
                         <span style={{
                             fontWeight: '600',
                             color: darkMode ? '#94a3b8' : '#64748b',
-                            marginRight: '12px',
-                            minWidth: '150px'
+                            fontSize: '0.875rem',
+                            textTransform: 'capitalize'
                         }}>
                             {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}:
                         </span>
                         <span style={{
-                            color: darkMode ? '#f1f5f9' : '#1e293b'
+                            color: darkMode ? '#f1f5f9' : '#1e293b',
+                            wordBreak: 'break-word'
                         }}>
                             {typeof value === 'object' ? JSON.stringify(value) : String(value)}
                         </span>
@@ -74,14 +77,16 @@ const PatientResponsesPage = () => {
     return (
         <div className={`app ${darkMode ? 'dark' : ''}`} style={{
             minHeight: '100vh',
-            width: '100vw',
-            background: darkMode ? '#0f172a' : '#f8fafc'
+            width: '100%',
+            background: darkMode ? '#0f172a' : '#f8fafc',
+            overflowX: 'hidden'
         }}>
             <div style={{
                 background: darkMode ? '#1e293b' : '#fff',
                 minHeight: '100vh',
                 width: '100%',
-                padding: '40px'
+                padding: '24px',
+                boxSizing: 'border-box'
             }}>
                 <div style={{
                     width: '100%',
@@ -93,10 +98,11 @@ const PatientResponsesPage = () => {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '16px',
-                        marginBottom: '40px',
+                        marginBottom: '32px',
                         padding: '20px',
                         background: darkMode ? '#0f172a' : '#f8fafc',
-                        borderRadius: '16px'
+                        borderRadius: '12px',
+                        boxShadow: darkMode ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.08)'
                     }}>
                         <button
                             onClick={() => navigate('/doctor/responses')}
@@ -108,7 +114,14 @@ const PatientResponsesPage = () => {
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
-                                color: darkMode ? '#e2e8f0' : '#1e293b'
+                                color: darkMode ? '#e2e8f0' : '#1e293b',
+                                transition: 'all 0.2s ease'
+                            }}
+                            onMouseEnter={(e) => {
+                                e.target.style.background = darkMode ? '#475569' : '#cbd5e1';
+                            }}
+                            onMouseLeave={(e) => {
+                                e.target.style.background = darkMode ? '#334155' : '#e2e8f0';
                             }}
                         >
                             <MdArrowBack size={24} />
@@ -164,9 +177,10 @@ const PatientResponsesPage = () => {
                         <div style={{
                             background: darkMode ? '#0f172a' : 'white',
                             padding: '24px',
-                            borderRadius: '16px',
+                            borderRadius: '12px',
                             border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
-                            marginBottom: '24px'
+                            marginBottom: '24px',
+                            boxShadow: darkMode ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.08)'
                         }}>
                             <h2 style={{
                                 fontSize: '1.25rem',
@@ -214,11 +228,12 @@ const PatientResponsesPage = () => {
                             textAlign: 'center',
                             padding: '48px',
                             background: darkMode ? '#0f172a' : 'white',
-                            borderRadius: '16px',
+                            borderRadius: '12px',
                             border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
-                            color: darkMode ? '#94a3b8' : '#64748b'
+                            color: darkMode ? '#94a3b8' : '#64748b',
+                            boxShadow: darkMode ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.08)'
                         }}>
-                            <p style={{ fontSize: '1.1rem' }}>No responses found for this patient</p>
+                            <p style={{ fontSize: '1.1rem', margin: 0 }}>No responses found for this patient</p>
                         </div>
                     )}
 
@@ -240,8 +255,9 @@ const PatientResponsesPage = () => {
                                     style={{
                                         background: darkMode ? '#0f172a' : 'white',
                                         padding: '24px',
-                                        borderRadius: '16px',
-                                        border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
+                                        borderRadius: '12px',
+                                        border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+                                        boxShadow: darkMode ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.08)'
                                     }}
                                 >
                                     <div style={{
@@ -274,18 +290,27 @@ const PatientResponsesPage = () => {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             style={{
-                                                display: 'flex',
+                                                display: 'inline-flex',
                                                 alignItems: 'center',
                                                 gap: '8px',
-                                                padding: '8px 16px',
-                                                background: darkMode ? '#0f172a' : '#f0fdf4',
-                                                color: '#10b981',
+                                                padding: '10px 20px',
+                                                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                                                color: 'white',
                                                 textDecoration: 'none',
                                                 borderRadius: '8px',
                                                 fontSize: '0.875rem',
                                                 fontWeight: '600',
-                                                border: `1px solid ${darkMode ? '#1e293b' : '#bbf7d0'}`,
-                                                transition: 'all 0.2s ease'
+                                                border: 'none',
+                                                transition: 'all 0.2s ease',
+                                                boxShadow: '0 2px 8px rgba(16, 185, 129, 0.3)'
+                                            }}
+                                            onMouseEnter={(e) => {
+                                                e.target.style.transform = 'translateY(-2px)';
+                                                e.target.style.boxShadow = '0 4px 12px rgba(16, 185, 129, 0.4)';
+                                            }}
+                                            onMouseLeave={(e) => {
+                                                e.target.style.transform = 'translateY(0)';
+                                                e.target.style.boxShadow = '0 2px 8px rgba(16, 185, 129, 0.3)';
                                             }}
                                         >
                                             <span style={{ fontSize: '1.25rem' }}>📄</span> Download Report

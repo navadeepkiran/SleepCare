@@ -148,17 +148,6 @@ const QRDisplay = () => {
                 </div>
             )}
 
-            {/* Add New Clinic Button */}
-            {!showNewClinicForm && (
-                <button 
-                    onClick={() => setShowNewClinicForm(true)} 
-                    className="qr-btn qr-btn-primary"
-                    style={{ marginBottom: '24px' }}
-                >
-                    <MdAdd /> Request QR for New Clinic
-                </button>
-            )}
-
             {/* New Clinic Request Form */}
             {showNewClinicForm && (
                 <div className="new-clinic-form-container">
@@ -225,28 +214,7 @@ const QRDisplay = () => {
             {/* Generated Clinic QR Codes */}
             {generatedClinics.length > 0 ? (
                 <>
-                    <div style={{
-                        marginTop: '32px',
-                        marginBottom: '16px',
-                        textAlign: 'center'
-                    }}>
-                        <h3 style={{
-                            fontSize: '1.5rem',
-                            color: 'var(--text-primary, #1e293b)',
-                            margin: '0 0 8px 0',
-                            fontWeight: '600'
-                        }}>
-                            {generatedClinics.length === 1 ? 'Your QR Code' : `Your QR Codes (${generatedClinics.length})`}
-                        </h3>
-                        <p style={{
-                            color: 'var(--text-secondary, #64748b)',
-                            fontSize: '0.9rem',
-                            margin: 0
-                        }}>
-                            Print or share these QR codes at your clinic{generatedClinics.length > 1 ? 's' : ''}
-                        </p>
-                    </div>
-                    <div className="clinics-grid">
+                    <div className="clinics-grid" style={{ marginTop: '24px' }}>
                    {generatedClinics.map((clinic) => (
                         <div key={clinic.id} className="clinic-card">
                             <div className="clinic-header">
@@ -299,6 +267,17 @@ const QRDisplay = () => {
                     </p>
                 </div>
             ) : null}
+
+            {/* Add New Clinic Button - Moved to bottom */}
+            {!showNewClinicForm && (
+                <button 
+                    onClick={() => setShowNewClinicForm(true)} 
+                    className="qr-btn qr-btn-primary"
+                    style={{ marginTop: '32px', width: '100%', maxWidth: '400px', margin: '32px auto 0', display: 'block' }}
+                >
+                    <MdAdd /> Request QR for New Clinic
+                </button>
+            )}
         </div>
     );
 };

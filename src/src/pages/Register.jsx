@@ -23,9 +23,23 @@ const Register = () => {
     const navigate = useNavigate();
 
     const handleChange = (e) => {
+        const { name, value } = e.target;
+        
+        // Restrict phone number to 10 digits only
+        if (name === 'phoneNumber') {
+            const digitsOnly = value.replace(/\D/g, '');
+            if (digitsOnly.length <= 10) {
+                setFormData({
+                    ...formData,
+                    [name]: digitsOnly
+                });
+            }
+            return;
+        }
+        
         setFormData({
             ...formData,
-            [e.target.name]: e.target.value
+            [name]: value
         });
     };
 
@@ -41,6 +55,19 @@ const Register = () => {
 
         if (formData.password.length < 6) {
             setError('Password must be at least 6 characters');
+            return;
+        }
+
+        // Phone number validation
+        if (formData.phoneNumber.length !== 10) {
+            setError('Phone number must be exactly 10 digits');
+            return;
+        }
+
+        // Age validation
+        const age = parseInt(formData.age);
+        if (age < 18 || age > 120) {
+            setError('Age must be between 18 and 120');
             return;
         }
 
@@ -88,7 +115,7 @@ const Register = () => {
                 justifyContent: 'center',
                 alignItems: 'center',
                 height: '100vh',
-                width: '100vw',
+                width: '100%',
                 background: '#020617',
                 color: '#fff',
                 fontFamily: "'Bricolage Grotesque', sans-serif",
@@ -121,13 +148,104 @@ const Register = () => {
     }
 
     return (
+        <>
+        <style>{`
+            /* Hide scrollbar completely */
+            ::-webkit-scrollbar {
+                display: none;
+            }
+            
+            /* For Firefox */
+            * {
+                scrollbar-width: none;
+            }
+            
+            /* For IE and Edge */
+            * {
+                -ms-overflow-style: none;
+            }
+            
+            /* Fix autofill color - more aggressive overrides */
+            input:-webkit-autofill,
+            input:-webkit-autofill:hover,
+            input:-webkit-autofill:focus,
+            input:-webkit-autofill:active {
+                -webkit-box-shadow: 0 0 0 50px rgba(0, 0, 0, 0.2) inset !important;
+                -webkit-text-fill-color: #fff !important;
+                caret-color: #fff !important;
+                transition: background-color 5000s ease-in-out 0s !important;
+                border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            }
+            
+            /* Style select dropdown with curved borders and better options */
+            select {
+                border-radius: 12px !important;
+            }
+            
+            /* Make the dropdown list container curved - this is the key! */
+            select:focus,
+            select:active {
+                border-radius: 12px !important;
+                overflow: hidden;
+            }
+            
+            /* Style for dropdown options list */
+            select option {
+                background: #1e293b;
+                color: #fff;
+                padding: 14px 16px;
+                margin: 0;
+                border: none;
+                font-size: 14px;
+                transition: all 0.2s ease;
+            }
+            
+            /* First option - curved top */
+            select option:first-child {
+                border-radius: 12px 12px 0 0;
+            }
+            
+            /* Last option - curved bottom */
+            select option:last-child {
+                border-radius: 0 0 12px 12px;
+            }
+            
+            /* Single option - all corners curved */
+            select option:only-child {
+                border-radius: 12px;
+            }
+            
+            select option:hover {
+                background: #334155;
+                cursor: pointer;
+            }
+            
+            select option:checked,
+            select option:focus {
+                background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+                color: #fff;
+                font-weight: 500;
+            }
+            
+            /* Make the dropdown list itself curved */
+            select:focus {
+                border-color: rgba(16, 185, 129, 0.5) !important;
+                box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1) !important;
+            }
+            
+            /* Input focus states */
+            input:focus {
+                border-color: rgba(16, 185, 129, 0.5) !important;
+                box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1) !important;
+            }
+        `}</style>
         <div style={{
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
             alignItems: 'center',
             minHeight: '100vh',
-            width: '100vw',
+            width: '100%',
             background: '#020617',
             backgroundImage: `
                 radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
@@ -137,7 +255,8 @@ const Register = () => {
             color: '#fff',
             fontFamily: "'Bricolage Grotesque', sans-serif",
             padding: '2rem 1rem',
-            overflowY: 'auto'
+            overflowY: 'auto',
+            overflowX: 'hidden'
         }}>
             <div style={{
                 background: 'rgba(15, 23, 42, 0.6)',
@@ -221,6 +340,7 @@ const Register = () => {
                                     color: '#fff',
                                     fontSize: '1rem',
                                     outline: 'none',
+                                    transition: 'all 0.2s ease'
                                 }}
                             />
                         </div>
@@ -243,6 +363,7 @@ const Register = () => {
                                     color: '#fff',
                                     fontSize: '1rem',
                                     outline: 'none',
+                                    transition: 'all 0.2s ease'
                                 }}
                             />
                         </div>
@@ -266,6 +387,7 @@ const Register = () => {
                                 color: '#fff',
                                 fontSize: '1rem',
                                 outline: 'none',
+                                transition: 'all 0.2s ease'
                             }}
                         />
                     </div>
@@ -290,6 +412,7 @@ const Register = () => {
                                     color: '#fff',
                                     fontSize: '1rem',
                                     outline: 'none',
+                                    transition: 'all 0.2s ease'
                                 }}
                             />
                         </div>
@@ -303,7 +426,11 @@ const Register = () => {
                                 value={formData.phoneNumber}
                                 onChange={handleChange}
                                 required
-                                placeholder="+91XXXXXXXXXX"
+                                placeholder="10 digits"
+                                minLength="10"
+                                maxLength="10"
+                                pattern="[0-9]{10}"
+                                title="Please enter exactly 10 digits"
                                 style={{
                                     width: '100%',
                                     padding: '0.75rem 1rem',
@@ -313,6 +440,7 @@ const Register = () => {
                                     color: '#fff',
                                     fontSize: '1rem',
                                     outline: 'none',
+                                    transition: 'all 0.2s ease'
                                 }}
                             />
                         </div>
@@ -330,7 +458,8 @@ const Register = () => {
                                 onChange={handleChange}
                                 required
                                 min="18"
-                                max="100"
+                                max="120"
+                                title="Age must be between 18 and 120"
                                 style={{
                                     width: '100%',
                                     padding: '0.75rem 1rem',
@@ -340,6 +469,7 @@ const Register = () => {
                                     color: '#fff',
                                     fontSize: '1rem',
                                     outline: 'none',
+                                    transition: 'all 0.2s ease'
                                 }}
                             />
                         </div>
@@ -355,12 +485,22 @@ const Register = () => {
                                 style={{
                                     width: '100%',
                                     padding: '0.75rem 1rem',
+                                    paddingRight: '2.5rem',
                                     borderRadius: '12px',
                                     border: '1px solid rgba(255, 255, 255, 0.2)',
                                     background: 'rgba(0, 0, 0, 0.2)',
                                     color: '#fff',
                                     fontSize: '1rem',
                                     outline: 'none',
+                                    appearance: 'none',
+                                    WebkitAppearance: 'none',
+                                    MozAppearance: 'none',
+                                    backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.6)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")`,
+                                    backgroundRepeat: 'no-repeat',
+                                    backgroundPosition: 'right 0.75rem center',
+                                    backgroundSize: '1.25rem',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s ease'
                                 }}
                             >
                                 <option value="Male">Male</option>
@@ -380,6 +520,7 @@ const Register = () => {
                             value={formData.hospitalLocation}
                             onChange={handleChange}
                             required
+                            autoComplete="off"
                             placeholder="e.g., Apollo Hospital, Mumbai"
                             style={{
                                 width: '100%',
@@ -390,6 +531,7 @@ const Register = () => {
                                 color: '#fff',
                                 fontSize: '1rem',
                                 outline: 'none',
+                                transition: 'all 0.2s ease'
                             }}
                         />
                     </div>
@@ -404,6 +546,7 @@ const Register = () => {
                             value={formData.username}
                             onChange={handleChange}
                             required
+                            autoComplete="off"
                             placeholder="Choose a unique username"
                             style={{
                                 width: '100%',
@@ -414,6 +557,7 @@ const Register = () => {
                                 color: '#fff',
                                 fontSize: '1rem',
                                 outline: 'none',
+                                transition: 'all 0.2s ease'
                             }}
                         />
                     </div>
@@ -439,7 +583,8 @@ const Register = () => {
                                     color: '#fff',
                                     fontSize: '1rem',
                                     outline: 'none',
-                                    paddingRight: '2.5rem'
+                                    paddingRight: '2.5rem',
+                                    transition: 'all 0.2s ease'
                                 }}
                             />
                             <button
@@ -484,7 +629,8 @@ const Register = () => {
                                     color: '#fff',
                                     fontSize: '1rem',
                                     outline: 'none',
-                                    paddingRight: '2.5rem'
+                                    paddingRight: '2.5rem',
+                                    transition: 'all 0.2s ease'
                                 }}
                             />
                             <button
@@ -512,7 +658,7 @@ const Register = () => {
                         type="submit"
                         style={{
                             padding: '0.875rem',
-                            background: '#10b981',
+                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                             color: '#fff',
                             border: 'none',
                             borderRadius: '12px',
@@ -520,11 +666,18 @@ const Register = () => {
                             fontSize: '1rem',
                             cursor: 'pointer',
                             marginTop: '1rem',
-                            transition: 'transform 0.2s',
+                            transition: 'all 0.3s ease',
                             fontFamily: "'Bricolage Grotesque', sans-serif",
+                            boxShadow: '0 4px 15px rgba(102, 126, 234, 0.4)'
                         }}
-                        onMouseOver={(e) => e.target.style.transform = 'scale(1.02)'}
-                        onMouseOut={(e) => e.target.style.transform = 'scale(1)'}
+                        onMouseOver={(e) => {
+                            e.target.style.transform = 'scale(1.02)';
+                            e.target.style.boxShadow = '0 6px 20px rgba(102, 126, 234, 0.6)';
+                        }}
+                        onMouseOut={(e) => {
+                            e.target.style.transform = 'scale(1)';
+                            e.target.style.boxShadow = '0 4px 15px rgba(102, 126, 234, 0.4)';
+                        }}
                     >
                         Register
                     </button>
@@ -534,7 +687,7 @@ const Register = () => {
                         <span
                             onClick={() => navigate('/login')}
                             style={{
-                                color: '#10b981',
+                                color: '#a78bfa',
                                 cursor: 'pointer',
                                 textDecoration: 'underline'
                             }}
@@ -545,6 +698,7 @@ const Register = () => {
                 </form>
             </div>
         </div>
+        </>
     );
 };
 

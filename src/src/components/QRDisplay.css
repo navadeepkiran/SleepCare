@@ -1,14 +1,15 @@
 .qr-display-container {
     background: white;
     border-radius: 16px;
-    padding: 32px;
+    padding: 0 32px 32px 32px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
     border: 1px solid #f1f5f9;
-    margin: 24px 0;
+    margin: 0 0 24px 0;
 }
 
 .qr-display-header {
-    margin-bottom: 24px;
+    margin-bottom: 8px;
+    margin-top: 8px;
     text-align: center;
 }
 
