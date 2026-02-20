@@ -110,6 +110,7 @@ model FormResponse {
   patientId       String
   doctorId        String
   clinicId        String?  
+  youformId       String?  @unique  // YouForm submission ID for dedup
   formData        Json
   submittedAt     DateTime @default(now())
   

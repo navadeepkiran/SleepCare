@@ -18,6 +18,7 @@ const prisma = new PrismaClient({ adapter });
 
 const BUCKET_NAME = 'qr_codes';
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
+const YOUFORM_FORM_ID = process.env.YOUFORM_FORM_ID;
 
 /**
  * Get all doctors and their status
@@ -188,8 +189,10 @@ router.post('/approve-doctor', async (req, res) => {
 
         // Auto-generate QR code for default clinic
         const clinicId = crypto.randomUUID();
-        const formUrl = `${FRONTEND_URL}/form?docId=${doctorId}&clinicId=${clinicId}`;
-        
+        const formUrl = YOUFORM_FORM_ID
+            ? `https://app.youform.com/forms/${YOUFORM_FORM_ID}?docId=${doctorId}&clinicId=${clinicId}`
+            : `${FRONTEND_URL}/form?docId=${doctorId}&clinicId=${clinicId}`;
+
         // Generate QR code as buffer
         const qrCodeBuffer = await QRCode.toBuffer(formUrl, {
             errorCorrectionLevel: 'H',
@@ -523,8 +526,10 @@ router.post('/approve-clinic', async (req, res) => {
         }
 
         // Generate form URL with clinicId
-        const formUrl = `${FRONTEND_URL}/form?docId=${clinic.doctorId}&clinicId=${clinicId}`;
-        
+        const formUrl = YOUFORM_FORM_ID
+            ? `https://app.youform.com/forms/${YOUFORM_FORM_ID}?docId=${clinic.doctorId}&clinicId=${clinicId}`
+            : `${FRONTEND_URL}/form?docId=${clinic.doctorId}&clinicId=${clinicId}`;
+
         // Generate QR code as buffer
         const qrCodeBuffer = await QRCode.toBuffer(formUrl, {
             errorCorrectionLevel: 'H',

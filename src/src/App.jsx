@@ -13,7 +13,6 @@ import DoctorsListPage from './pages/DoctorsListPage'
 import FormResponsesPage from './pages/FormResponsesPage'
 import PatientResponsesPage from './pages/PatientResponsesPage'
 import ProtectedRoute from './components/ProtectedRoute'
-import SleepForm from './components/SleepForm'
 import './App.css'
 
 function DashboardLayout() {
@@ -54,7 +53,6 @@ function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/form" element={<SleepForm />} />
         <Route
           path="/doctor/*"
           element={

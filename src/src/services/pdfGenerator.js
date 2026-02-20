@@ -82,14 +82,16 @@ const calculateScore = (formData) => {
     const scoreFields = [
         'fallAsleepTime', 'sleepDuration', 'wakeUpRefreshed',
         'snore', 'stopBreathing', 'daytimeTiredness',
-        'sleepMeds', 'screenTime',
+        'sleepMeds', 'screenTime', 'screenUsage',
         'physicalConditions', 'mentalConditions',
         'troubleFallingAsleep', 'racingThoughts', 'wakeUpEarly', 'nightAwakenings'
     ];
 
     scoreFields.forEach(field => {
         if (formData[field]) {
-            totalPenalty += getPoints(field, formData[field]);
+            // Map screenUsage to screenTime scoring
+            const scoreField = field === 'screenUsage' ? 'screenTime' : field;
+            totalPenalty += getPoints(scoreField, formData[field]);
         }
     });
 
@@ -127,8 +129,9 @@ const evaluateRules = (formData) => {
     }
 
     // Rule 1.2: Overstimulated Onset Insomnia
+    const screenVal = formData.screenTime || formData.screenUsage;
     if (formData.racingThoughts === 'Yes' &&
-        (formData.screenTime === 'Every night' || formData.screenTime === '3-5 days/week') &&
+        (screenVal === 'Every night' || screenVal === '3-5 days/week') &&
         (formData.fallAsleepTime === '31-60 minutes' || formData.fallAsleepTime === 'More than 60 minutes' || formData.troubleFallingAsleep === 'Yes')) {
         rules.push({
             id: '1.2',
@@ -195,7 +198,8 @@ const evaluateRules = (formData) => {
     // --- LEVEL 2: Moderate Isolated Issues ---
 
     // Rule 2.1: Isolated High Screen Time
-    if (formData.screenTime === 'Every night' || formData.screenTime === '3-5 days/week') {
+    const screenVal2 = formData.screenTime || formData.screenUsage;
+    if (screenVal2 === 'Every night' || screenVal2 === '3-5 days/week') {
         rules.push({
             id: '2.1',
             category: 'Digital Habits',

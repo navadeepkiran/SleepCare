@@ -8,7 +8,7 @@ import pg from 'pg';
 import dotenv from 'dotenv';
 import authRoutes from './routes/auth.js';
 import responsesRoutes from './routes/responses.js';
-
+import webhookRoutes from './routes/webhook.js';
 
 import qrRoutes from './routes/qr.js';
 import adminRoutes from './routes/admin.js';
@@ -516,6 +516,7 @@ app.get('/api/doctors', async (req, res) => {
 });
 app.use('/api/qr', qrRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/webhook', webhookRoutes);
 
 // Generate PDF Report
 app.get('/api/responses/:responseId/pdf', async (req, res) => {
@@ -575,6 +576,7 @@ app.listen(PORT, () => {
     console.log('   - GET  /api/auth/verify');
     console.log('   - GET  /api/qr/clinics/:doctorId (Get doctor clinics)');
     console.log('   - POST /api/qr/request-clinic (Request new clinic)');
+    console.log('   - POST /api/webhook/youform (YouForm webhook)');
     console.log('   - GET  /api/admin/pending-clinic-requests');
     console.log('   - POST /api/admin/approve-clinic');
     console.log('   - GET  /api/admin/pending-doctors');
