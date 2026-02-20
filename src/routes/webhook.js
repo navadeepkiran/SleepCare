@@ -169,7 +169,6 @@ router.post('/youform', async (req, res) => {
         // Extract hidden fields
         const docId = rawPayload.docId || rawPayload.doc_id || rawPayload.doctorId;
         const clinicId = rawPayload.clinicId || rawPayload.clinic_id;
-        const submissionId = rawPayload.submissionId || rawPayload.submission_id || rawPayload.id;
 
         if (!docId) {
             console.error('❌ YouForm webhook: missing docId');
@@ -177,21 +176,6 @@ router.post('/youform', async (req, res) => {
                 success: false,
                 message: 'Missing docId in submission'
             });
-        }
-
-        // Check for duplicate submission
-        if (submissionId) {
-            const existing = await prisma.formResponse.findUnique({
-                where: { youformId: submissionId }
-            });
-            if (existing) {
-                console.log('⚠️ Duplicate submission ignored:', submissionId);
-                return res.status(200).json({
-                    success: true,
-                    message: 'Duplicate submission ignored',
-                    responseId: existing.id
-                });
-            }
         }
 
         // Verify doctor exists and is approved
@@ -294,7 +278,6 @@ router.post('/youform', async (req, res) => {
                 patientId: patient.id,
                 doctorId: docId,
                 clinicId: clinicId || null,
-                youformId: submissionId || null,
                 formData: formData,
             }
         });
@@ -304,7 +287,6 @@ router.post('/youform', async (req, res) => {
             doctorId: docId,
             clinicId,
             patientId: patient.id,
-            youformId: submissionId
         });
 
         return res.status(200).json({
