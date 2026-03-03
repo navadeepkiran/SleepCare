@@ -61,15 +61,32 @@ const QRDisplay = () => {
         }
     };
 
-    const handleDownload = (clinic) => {
+    const handleDownload = async (clinic) => {
         if (!clinic?.qrCodeImageUrl) return;
         
-        const link = document.createElement('a');
-        link.href = clinic.qrCodeImageUrl;
-        link.download = `QR_${clinic.clinicName.replace(/\s+/g, '_')}_${clinic.id}.png`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        try {
+            // Fetch the image as a blob to handle cross-origin download
+            const response = await fetch(clinic.qrCodeImageUrl);
+            const blob = await response.blob();
+            
+            // Create a blob URL
+            const blobUrl = window.URL.createObjectURL(blob);
+            
+            // Create download link
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = `QR_${clinic.clinicName.replace(/\s+/g, '_')}_${clinic.id}.png`;
+            document.body.appendChild(link);
+            link.click();
+            
+            // Cleanup
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(blobUrl);
+        } catch (err) {
+            console.error('Download failed:', err);
+            // Fallback: open in new tab
+            window.open(clinic.qrCodeImageUrl, '_blank');
+        }
     };
 
     const handleCopyLink = (clinic) => {
