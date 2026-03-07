@@ -159,11 +159,7 @@ const QRDisplay = () => {
                 </p>
             </div>
 
-            {error && (
-                <div className="qr-error">
-                    {error}
-                </div>
-            )}
+            {error && <div className="qr-error">{error}</div>}
 
             {/* New Clinic Request Form */}
             {showNewClinicForm && (
@@ -176,7 +172,7 @@ const QRDisplay = () => {
                                 type="text"
                                 id="clinicName"
                                 value={newClinicData.clinicName}
-                                onChange={(e) => setNewClinicData({...newClinicData, clinicName: e.target.value})}
+                                onChange={(e) => setNewClinicData({ ...newClinicData, clinicName: e.target.value })}
                                 required
                                 placeholder="Enter clinic name"
                             />
@@ -187,7 +183,7 @@ const QRDisplay = () => {
                                 type="text"
                                 id="location"
                                 value={newClinicData.location}
-                                onChange={(e) => setNewClinicData({...newClinicData, location: e.target.value})}
+                                onChange={(e) => setNewClinicData({ ...newClinicData, location: e.target.value })}
                                 required
                                 placeholder="Enter clinic location"
                             />
@@ -196,9 +192,9 @@ const QRDisplay = () => {
                             <button type="submit" className="qr-btn qr-btn-primary" disabled={loading}>
                                 {loading ? 'Submitting...' : 'Submit Request'}
                             </button>
-                            <button 
-                                type="button" 
-                                className="qr-btn qr-btn-secondary" 
+                            <button
+                                type="button"
+                                className="qr-btn qr-btn-secondary"
                                 onClick={() => {
                                     setShowNewClinicForm(false);
                                     setNewClinicData({ clinicName: '', location: '' });
@@ -215,31 +211,40 @@ const QRDisplay = () => {
             {pendingClinics.length > 0 && (
                 <div className="pending-clinics-section">
                     <h4>Pending Clinic Requests</h4>
-                    {pendingClinics.map(clinic => (
-                        <div key={clinic.id} className="clinic-card pending">
-                            <div className="clinic-header">
-                                <h5>{clinic.clinicName} {clinic.isDefault && <span className="default-badge">Default</span>}</h5>
-                                <span className="status-badge pending">Pending Approval</span>
+                    <div className="clinics-grid">
+                        {pendingClinics.map((clinic) => (
+                            <div key={clinic.id} className="clinic-card pending">
+                                <div className="clinic-header">
+                                    <h5>
+                                        {clinic.clinicName}
+                                        {clinic.isDefault && <span className="default-badge">Default</span>}
+                                    </h5>
+                                    <span className="status-badge pending">Pending Approval</span>
+                                </div>
+                                <p className="clinic-location">{clinic.location}</p>
+                                <p className="clinic-requested">
+                                    Requested: {new Date(clinic.requestedAt).toLocaleString()}
+                                </p>
                             </div>
-                            <p className="clinic-location">{clinic.location}</p>
-                            <p className="clinic-requested">Requested: {new Date(clinic.requestedAt).toLocaleString()}</p>
-                        </div>
-                    ))}
+                        ))}
+                    </div>
                 </div>
             )}
 
             {/* Generated Clinic QR Codes */}
             {generatedClinics.length > 0 ? (
-                <>
-                    <div className="clinics-grid" style={{ marginTop: '24px' }}>
-                   {generatedClinics.map((clinic) => (
+                <div className="clinics-grid">
+                    {generatedClinics.map((clinic) => (
                         <div key={clinic.id} className="clinic-card">
                             <div className="clinic-header">
-                                <h4>{clinic.clinicName} {clinic.isDefault && <span className="default-badge">Default</span>}</h4>
+                                <h4>
+                                    {clinic.clinicName}
+                                    {clinic.isDefault && <span className="default-badge">Default</span>}
+                                </h4>
                                 <span className="status-badge generated">Active</span>
                             </div>
                             <p className="clinic-location">{clinic.location}</p>
-                            
+
                             <div className="qr-image-container">
                                 <img
                                     src={clinic.qrCodeImageUrl}
@@ -253,11 +258,13 @@ const QRDisplay = () => {
                                 <div className="qr-info-item qr-info-item-with-button">
                                     <span className="qr-info-label">Form URL:</span>
                                     <div className="qr-copy-btn-wrapper">
-                                        <code className="qr-info-value qr-info-value-with-copy">{clinic.qrCode}</code>
-                                        <button 
-                                            onClick={() => handleCopyLink(clinic)} 
+                                        <code className="qr-info-value qr-info-value-with-copy">
+                                            {clinic.qrCode}
+                                        </code>
+                                        <button
+                                            onClick={() => handleCopyLink(clinic)}
                                             className={`qr-copy-btn ${copiedClinicId === clinic.id ? 'copied' : ''}`}
-                                            title={copiedClinicId === clinic.id ? "Copied!" : "Copy link"}
+                                            title={copiedClinicId === clinic.id ? 'Copied!' : 'Copy link'}
                                         >
                                             {copiedClinicId === clinic.id ? <MdCheck /> : <MdContentCopy />}
                                             {copiedClinicId === clinic.id ? 'Copied!' : 'Copy'}
@@ -267,14 +274,13 @@ const QRDisplay = () => {
                             </div>
 
                             <div className="qr-actions">
-                                <button onClick={() => handleDownload(clinic)} className="qr-btn qr-btn-primary">
+                                <button onClick={() => handleDownload(clinic)} className="qr-btn qr-btn-primary qr-btn-full">
                                     <MdDownload /> Download QR
                                 </button>
                             </div>
                         </div>
                     ))}
                 </div>
-                </>
             ) : pendingClinics.length === 0 ? (
                 <div className="qr-empty">
                     <MdQrCode2 size={64} style={{ opacity: 0.3 }} />
@@ -285,15 +291,13 @@ const QRDisplay = () => {
                 </div>
             ) : null}
 
-            {/* Add New Clinic Button - Moved to bottom */}
+            {/* Add New Clinic Button */}
             {!showNewClinicForm && (
-                <button 
-                    onClick={() => setShowNewClinicForm(true)} 
-                    className="qr-btn qr-btn-primary"
-                    style={{ marginTop: '32px', width: '100%', maxWidth: '400px', margin: '32px auto 0', display: 'block' }}
-                >
-                    <MdAdd /> Request QR for New Clinic
-                </button>
+                <div className="new-clinic-cta">
+                    <button onClick={() => setShowNewClinicForm(true)} className="qr-btn qr-btn-primary">
+                        <MdAdd /> Request QR for New Clinic
+                    </button>
+                </div>
             )}
         </div>
     );

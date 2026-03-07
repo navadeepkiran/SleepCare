@@ -1,69 +1,9 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider  = "postgresql"
-}
-
-model Patient {
-  id          String   @id @default(uuid())
-  firstName   String
-  middleName  String?
-  lastName    String
-  phoneNumber String   @unique
-  email       String   @unique
-  age         Int
-  gender      String
-  username    String   @unique
-  password    String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  
-  formResponses FormResponse[]
-}
-
-model Doctor {
-  id               String   @id @default(uuid())
-  firstName        String
-  middleName       String?
-  lastName         String
-  phoneNumber      String   @unique
-  email            String   @unique
-  age              Int
-  gender           String
-  hospitalLocation String
-  username         String   @unique
-  password         String
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-  
-  // Approval status
-  status           String   @default("pending")
-  approvedAt       DateTime?
-  approvedBy       String?
-  
-  // Access control
-  allowAccess      Boolean  @default(false)
-  
-  // QR code information
-  qrCode           String?  @map("qr_code")
-  qrCodeImageUrl   String?  @map("qr_code_image_url")
-  
-  // Statistics
-  points           Int      @default(0)
-  totalScans       Int      @default(0) @map("total_scans")
-  todayScans       Int      @default(0) @map("today_scans")
-  
-  // Specialty
-  specialty        String   @default("General Medicine")
-  
-  formResponses FormResponse[]
-  
-  @@index([status])
+  provider = "postgresql"
 }
 
 model Admin {
@@ -75,17 +15,90 @@ model Admin {
   updatedAt DateTime @updatedAt
 }
 
-model FormResponse {
-  id              String   @id @default(uuid())
-  patientId       String
+model Clinic {
+  id              String         @id @default(uuid())
   doctorId        String
-  formData        Json
-  submittedAt     DateTime @default(now())
-  
-  patient Patient @relation(fields: [patientId], references: [id])
-  doctor  Doctor  @relation(fields: [doctorId], references: [id])
-  
-  @@index([patientId])
+  clinicName      String
+  location        String
+  isDefault       Boolean        @default(false)
+  qrCode          String?        @map("qr_code")
+  qrCodeImageUrl  String?        @map("qr_code_image_url")
+  status          String         @default("pending")
+  requestedAt     DateTime       @default(now())
+  approvedAt      DateTime?
+  totalScans      Int            @default(0) @map("total_scans")
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  doctor          Doctor         @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  formResponses   FormResponse[]
+
   @@index([doctorId])
+  @@index([status])
+}
+
+model Doctor {
+  id               String         @id @default(uuid())
+  firstName        String
+  middleName       String?
+  lastName         String
+  phoneNumber      String         @unique
+  email            String         @unique
+  age              Int
+  gender           String
+  hospitalLocation String
+  username         String         @unique
+  password         String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  status           String         @default("pending")
+  approvedAt       DateTime?
+  approvedBy       String?
+  qrCode           String?        @map("qr_code")
+  qrCodeImageUrl   String?        @map("qr_code_image_url")
+  points           Int            @default(0)
+  totalScans       Int            @default(0) @map("total_scans")
+  todayScans       Int            @default(0) @map("today_scans")
+  specialty        String         @default("General Medicine")
+  allowAccess      Boolean        @default(false)
+
+  clinics          Clinic[]
+  formResponses    FormResponse[]
+
+  @@index([status])
+}
+
+model FormResponse {
+  id          String   @id @default(uuid())
+  patientId   String
+  doctorId    String
+  clinicId    String?
+  formData    Json
+  submittedAt DateTime @default(now())
+
+  clinic  Clinic?  @relation(fields: [clinicId], references: [id])
+  doctor  Doctor   @relation(fields: [doctorId], references: [id])
+  patient Patient  @relation(fields: [patientId], references: [id])
+
+  @@index([clinicId])
+  @@index([doctorId])
+  @@index([patientId])
   @@index([submittedAt])
+}
+
+model Patient {
+  id           String         @id @default(uuid())
+  firstName    String
+  middleName   String?
+  lastName     String
+  phoneNumber  String         @unique
+  email        String         @unique
+  age          Int
+  gender       String
+  username     String         @unique
+  password     String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  formResponses FormResponse[]
 }

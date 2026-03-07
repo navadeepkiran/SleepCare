@@ -195,7 +195,120 @@ router.get('/status/:doctorId', async (req, res) => {
 });
 
 /**
- * Get QR code for a doctor
+ * List all generated QR codes
+ * GET /api/qr/list/all
+ */
+router.get('/list/all', (req, res) => {
+    const qrList = Array.from(doctorQRCodes.entries()).map(([doctorId, data]) => ({
+        doctorId,
+        ...data
+    }));
+    
+    return res.json({
+        success: true,
+        count: qrList.length,
+        qrCodes: qrList
+    });
+});
+
+/**
+ * Get all clinics for a doctor (multi-clinic support)
+ * GET /api/qr/clinics/:doctorId
+ */
+router.get('/clinics/:doctorId', async (req, res) => {
+    const { doctorId } = req.params;
+
+    try {
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId },
+            select: { id: true, status: true }
+        });
+
+        if (!doctor) {
+            return res.status(404).json({ success: false, message: 'Doctor not found' });
+        }
+
+        // Fetch clinics from database
+        const clinics = await prisma.clinic.findMany({
+            where: { doctorId },
+            orderBy: [{ isDefault: 'desc' }, { requestedAt: 'desc' }]
+        });
+
+        return res.json({ success: true, clinics });
+    } catch (error) {
+        console.error('Error fetching clinics:', error);
+        return res.status(500).json({ success: false, message: 'Failed to fetch clinics' });
+    }
+});
+
+/**
+ * Request QR code for a new clinic
+ * POST /api/qr/request-clinic
+ * Body: { doctorId, clinicName, location }
+ */
+router.post('/request-clinic', async (req, res) => {
+    const { doctorId, clinicName, location } = req.body;
+
+    if (!doctorId || !clinicName || !location) {
+        return res.status(400).json({
+            success: false,
+            message: 'Doctor ID, clinic name, and location are required'
+        });
+    }
+
+    try {
+        // Verify doctor exists and is approved
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId },
+            select: { id: true, status: true, firstName: true, lastName: true }
+        });
+
+        if (!doctor) {
+            return res.status(404).json({ success: false, message: 'Doctor not found' });
+        }
+
+        if (doctor.status !== 'approved') {
+            return res.status(403).json({
+                success: false,
+                message: 'Your doctor account must be approved before requesting a QR code'
+            });
+        }
+
+        // Create a pending clinic request in the database
+        const clinic = await prisma.clinic.create({
+            data: {
+                doctorId,
+                clinicName,
+                location,
+                status: 'pending'
+            }
+        });
+
+        // Also add to in-memory qrRequests so admin pending-requests picks it up
+        qrRequests.set(`clinic_${clinic.id}`, {
+            doctorId,
+            doctorName: `${doctor.firstName || ''} ${doctor.lastName || ''}`.trim(),
+            clinicId: clinic.id,
+            clinicName,
+            location,
+            status: 'pending',
+            requestedAt: clinic.requestedAt.toISOString(),
+            type: 'clinic'
+        });
+
+        return res.json({
+            success: true,
+            message: 'Clinic QR request submitted. Waiting for admin approval.',
+            clinic
+        });
+    } catch (error) {
+        console.error('Error requesting clinic QR:', error);
+        return res.status(500).json({ success: false, message: 'Failed to submit clinic request' });
+    }
+});
+
+/**
+ * Get QR code for a doctor (catch-all - must be LAST)
  * GET /api/qr/:doctorId
  */
 router.get('/:doctorId', (req, res) => {
@@ -217,23 +330,6 @@ router.get('/:doctorId', (req, res) => {
         qr_code_image_url: request.qr_code_image_url,
         filename: request.filename,
         generatedAt: request.generatedAt
-    });
-});
-
-/**
- * List all generated QR codes
- * GET /api/qr/list
- */
-router.get('/list/all', (req, res) => {
-    const qrList = Array.from(doctorQRCodes.entries()).map(([doctorId, data]) => ({
-        doctorId,
-        ...data
-    }));
-    
-    return res.json({
-        success: true,
-        count: qrList.length,
-        qrCodes: qrList
     });
 });
 

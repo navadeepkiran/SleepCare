@@ -22,29 +22,61 @@ const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 /**
  * Get all pending QR requests (Admin only)
  * GET /api/admin/pending-requests
+ * Returns both legacy doctor-level QR requests and clinic QR requests
  */
-router.get('/pending-requests', (req, res) => {
-    const pending = Array.from(qrRequests.entries())
-        .filter(([id, request]) => request.status === 'pending')
-        .map(([id, request]) => ({
-            id,
-            ...request
+router.get('/pending-requests', async (req, res) => {
+    try {
+        // Legacy in-memory doctor-level requests
+        const inMemoryPending = Array.from(qrRequests.entries())
+            .filter(([id, request]) => request.status === 'pending' && !request.type)
+            .map(([id, request]) => ({
+                id,
+                ...request
+            }));
+
+        // DB-backed clinic requests
+        const pendingClinics = await prisma.clinic.findMany({
+            where: { status: 'pending' },
+            include: {
+                doctor: {
+                    select: { firstName: true, lastName: true }
+                }
+            },
+            orderBy: { requestedAt: 'desc' }
+        });
+
+        const clinicRequests = pendingClinics.map(c => ({
+            id: `clinic_${c.id}`,
+            doctorId: c.doctorId,
+            doctorName: `${c.doctor.firstName} ${c.doctor.lastName}`.trim(),
+            clinicId: c.id,
+            clinicName: c.clinicName,
+            location: c.location,
+            status: 'pending',
+            requestedAt: c.requestedAt.toISOString(),
+            type: 'clinic'
         }));
 
-    return res.json({
-        success: true,
-        count: pending.length,
-        requests: pending
-    });
+        const allPending = [...inMemoryPending, ...clinicRequests];
+
+        return res.json({
+            success: true,
+            count: allPending.length,
+            requests: allPending
+        });
+    } catch (error) {
+        console.error('Error fetching pending requests:', error);
+        return res.status(500).json({ success: false, message: 'Failed to fetch pending requests' });
+    }
 });
 
 /**
  * Approve a QR request (Admin only)
  * POST /api/admin/approve-request
- * Body: { doctorId }
+ * Body: { doctorId } for legacy requests, or { doctorId, clinicId } for clinic requests
  */
 router.post('/approve-request', async (req, res) => {
-    const { doctorId } = req.body;
+    const { doctorId, clinicId } = req.body;
 
     if (!doctorId) {
         return res.status(400).json({
@@ -53,6 +85,81 @@ router.post('/approve-request', async (req, res) => {
         });
     }
 
+    // --- Clinic QR approval flow ---
+    if (clinicId) {
+        try {
+            const clinic = await prisma.clinic.findUnique({
+                where: { id: clinicId },
+                include: { doctor: { select: { id: true, firstName: true, lastName: true, status: true } } }
+            });
+
+            if (!clinic) {
+                return res.status(404).json({ success: false, message: 'Clinic request not found' });
+            }
+
+            if (clinic.doctor.status !== 'approved') {
+                return res.status(403).json({ success: false, message: 'Doctor must be approved first' });
+            }
+
+            // Generate QR code for this clinic
+            const formUrl = `${FRONTEND_URL}/form?docId=${doctorId}&clinicId=${clinicId}`;
+
+            const qrCodeBuffer = await QRCode.toBuffer(formUrl, {
+                errorCorrectionLevel: 'H',
+                type: 'png',
+                quality: 0.95,
+                margin: 4,
+                width: 500,
+                color: { dark: '#000000', light: '#FFFFFF' }
+            });
+
+            const timestamp = Date.now();
+            const safeClinicName = clinic.clinicName.replace(/[^a-zA-Z0-9_]/g, '_');
+            const filename = `qr_clinic_${clinicId}_${safeClinicName}_${timestamp}.png`;
+            const filePath = `${doctorId}/clinics/${filename}`;
+
+            const { data: uploadData, error: uploadError } = await supabase.storage
+                .from(BUCKET_NAME)
+                .upload(filePath, qrCodeBuffer, {
+                    contentType: 'image/png',
+                    cacheControl: '3600',
+                    upsert: false
+                });
+
+            if (uploadError) {
+                throw new Error(`Supabase upload failed: ${uploadError.message}`);
+            }
+
+            const { data: publicUrlData } = supabase.storage
+                .from(BUCKET_NAME)
+                .getPublicUrl(filePath);
+
+            // Update clinic in DB
+            const updatedClinic = await prisma.clinic.update({
+                where: { id: clinicId },
+                data: {
+                    qrCode: formUrl,
+                    qrCodeImageUrl: publicUrlData.publicUrl,
+                    status: 'generated',
+                    approvedAt: new Date()
+                }
+            });
+
+            // Remove from in-memory map
+            qrRequests.delete(`clinic_${clinicId}`);
+
+            return res.json({
+                success: true,
+                message: 'Clinic QR code approved and generated',
+                clinic: updatedClinic
+            });
+        } catch (error) {
+            console.error('Error approving clinic QR:', error);
+            return res.status(500).json({ success: false, message: 'Failed to approve clinic QR', error: error.message });
+        }
+    }
+
+    // --- Legacy single-doctor QR approval flow ---
     const request = qrRequests.get(doctorId);
 
     if (!request) {
@@ -190,10 +297,10 @@ router.post('/approve-request', async (req, res) => {
 /**
  * Reject a QR request (Admin only)
  * POST /api/admin/reject-request
- * Body: { doctorId, reason }
+ * Body: { doctorId, reason, clinicId }
  */
-router.post('/reject-request', (req, res) => {
-    const { doctorId, reason } = req.body;
+router.post('/reject-request', async (req, res) => {
+    const { doctorId, reason, clinicId } = req.body;
 
     if (!doctorId) {
         return res.status(400).json({
@@ -202,6 +309,25 @@ router.post('/reject-request', (req, res) => {
         });
     }
 
+    // --- Clinic rejection ---
+    if (clinicId) {
+        try {
+            await prisma.clinic.update({
+                where: { id: clinicId },
+                data: {
+                    status: 'rejected',
+                    rejectionReason: reason || 'No reason provided'
+                }
+            });
+            qrRequests.delete(`clinic_${clinicId}`);
+            return res.json({ success: true, message: 'Clinic QR request rejected', doctorId });
+        } catch (error) {
+            console.error('Error rejecting clinic:', error);
+            return res.status(500).json({ success: false, message: 'Failed to reject clinic request' });
+        }
+    }
+
+    // --- Legacy doctor QR rejection ---
     const request = qrRequests.get(doctorId);
 
     if (!request) {
@@ -390,6 +516,86 @@ router.post('/approve-doctor', async (req, res) => {
                 approvedAt: new Date()
             }
         });
+
+        // Auto-create a default clinic with QR code for the newly approved doctor
+        try {
+            const clinicName = doctor.hospitalLocation || 'Default Clinic';
+            const formUrl = `${FRONTEND_URL}/form?docId=${doctorId}`;
+
+            const qrCodeBuffer = await QRCode.toBuffer(formUrl, {
+                errorCorrectionLevel: 'H',
+                type: 'png',
+                quality: 0.95,
+                margin: 4,
+                width: 500,
+                color: { dark: '#000000', light: '#FFFFFF' }
+            });
+
+            const timestamp = Date.now();
+            const safeName = clinicName.replace(/[^a-zA-Z0-9_]/g, '_');
+            const filename = `qr_clinic_default_${safeName}_${timestamp}.png`;
+            const uploadPath = `${doctorId}/clinics/${filename}`;
+
+            const { error: uploadError } = await supabase.storage
+                .from(BUCKET_NAME)
+                .upload(uploadPath, qrCodeBuffer, {
+                    contentType: 'image/png',
+                    cacheControl: '3600',
+                    upsert: false
+                });
+
+            if (!uploadError) {
+                const { data: publicUrlData } = supabase.storage
+                    .from(BUCKET_NAME)
+                    .getPublicUrl(uploadPath);
+
+                // Also update the clinicId in the URL now that we'll have the clinic id
+                const defaultClinic = await prisma.clinic.create({
+                    data: {
+                        doctorId,
+                        clinicName,
+                        location: doctor.hospitalLocation || 'Primary Location',
+                        isDefault: true,
+                        status: 'generated',
+                        qrCode: formUrl,
+                        qrCodeImageUrl: publicUrlData.publicUrl,
+                        approvedAt: new Date()
+                    }
+                });
+
+                // Re-generate QR with clinicId embedded
+                const formUrlWithClinic = `${FRONTEND_URL}/form?docId=${doctorId}&clinicId=${defaultClinic.id}`;
+                const qrBuf2 = await QRCode.toBuffer(formUrlWithClinic, {
+                    errorCorrectionLevel: 'H', type: 'png', quality: 0.95,
+                    margin: 4, width: 500, color: { dark: '#000000', light: '#FFFFFF' }
+                });
+                const filename2 = `qr_clinic_${defaultClinic.id}_${timestamp}.png`;
+                const uploadPath2 = `${doctorId}/clinics/${filename2}`;
+                const { error: uploadError2 } = await supabase.storage
+                    .from(BUCKET_NAME)
+                    .upload(uploadPath2, qrBuf2, { contentType: 'image/png', cacheControl: '3600', upsert: false });
+
+                if (!uploadError2) {
+                    const { data: publicUrl2 } = supabase.storage.from(BUCKET_NAME).getPublicUrl(uploadPath2);
+                    await prisma.clinic.update({
+                        where: { id: defaultClinic.id },
+                        data: { qrCode: formUrlWithClinic, qrCodeImageUrl: publicUrl2.publicUrl }
+                    });
+                }
+
+                // Also update Doctor record for backward compat
+                await prisma.doctor.update({
+                    where: { id: doctorId },
+                    data: { qrCode: formUrlWithClinic, qrCodeImageUrl: publicUrlData.publicUrl }
+                });
+
+                console.log('Auto-created default clinic for doctor:', doctorId);
+            } else {
+                console.warn('Failed to upload default clinic QR:', uploadError.message);
+            }
+        } catch (clinicError) {
+            console.warn('Failed to auto-create default clinic (non-fatal):', clinicError.message);
+        }
 
         return res.json({
             success: true,
