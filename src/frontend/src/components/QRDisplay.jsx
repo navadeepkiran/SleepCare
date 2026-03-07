@@ -152,10 +152,10 @@ const QRDisplay = () => {
         <div className="qr-display-container">
             <div className="qr-display-header">
                 <h3 className="qr-display-title">
-                    <MdQrCode2 /> Your Clinic QR Codes
+                    <MdQrCode2 /> My Clinic QR Codes
                 </h3>
                 <p className="qr-display-subtitle">
-                    Share these QR codes with patients to track referrals per clinic
+                    Manage and share QR codes for your clinics
                 </p>
             </div>
 

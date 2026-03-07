@@ -63,34 +63,44 @@ const AdminDashboard = () => {
         } catch (error) {
             console.error('Error fetching form responses:', error);
         }
-    }; const approveRequest = async (doctorId) => {
+    }; const approveRequest = async (request) => {
         setLoading(true);
         try {
+            const body = { doctorId: request.doctorId };
+            if (request.type === 'clinic' && request.clinicId) {
+                body.clinicId = request.clinicId;
+            }
             const response = await fetch('/api/admin/approve-request', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ doctorId })
+                body: JSON.stringify(body)
             });
             const data = await response.json();
             if (data.success) {
                 fetchPendingRequests();
+            } else {
+                console.error('Approval failed:', data.message);
             }
         } catch (error) {
             console.error('Error approving request:', error);
         } finally {
             setLoading(false);
         }
-    }; const rejectRequest = async (doctorId) => {
+    }; const rejectRequest = async (request) => {
         setInputModalConfig({
             title: 'Reject QR Request',
             message: 'Enter rejection reason (optional):',
             onConfirm: async (reason) => {
                 setLoading(true);
                 try {
+                    const body = { doctorId: request.doctorId, reason };
+                    if (request.type === 'clinic' && request.clinicId) {
+                        body.clinicId = request.clinicId;
+                    }
                     const response = await fetch('/api/admin/reject-request', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ doctorId, reason })
+                        body: JSON.stringify(body)
                     });
                     const data = await response.json();
                     if (data.success) {
@@ -470,7 +480,30 @@ const AdminDashboard = () => {
                                                     fontSize: '1.1rem'
                                                 }}>
                                                     {request.doctorName}
+                                                    {request.type === 'clinic' && (
+                                                        <span style={{
+                                                            marginLeft: '10px',
+                                                            fontSize: '0.75rem',
+                                                            padding: '2px 8px',
+                                                            borderRadius: '999px',
+                                                            background: darkMode ? '#1e3a5f' : '#dbeafe',
+                                                            color: darkMode ? '#93c5fd' : '#2563eb',
+                                                            fontWeight: 600
+                                                        }}>
+                                                            Clinic QR
+                                                        </span>
+                                                    )}
                                                 </h3>
+                                                {request.type === 'clinic' && (
+                                                    <p style={{
+                                                        margin: '4px 0',
+                                                        color: darkMode ? '#e2e8f0' : '#334155',
+                                                        fontSize: '0.875rem',
+                                                        fontWeight: 500
+                                                    }}>
+                                                        🏥 {request.clinicName} &mdash; {request.location}
+                                                    </p>
+                                                )}
                                                 <p style={{
                                                     margin: '4px 0',
                                                     color: darkMode ? '#94a3b8' : '#64748b',
@@ -488,7 +521,7 @@ const AdminDashboard = () => {
                                             </div>
                                             <div style={{ display: 'flex', gap: '12px' }}>
                                                 <button
-                                                    onClick={() => approveRequest(request.doctorId)}
+                                                    onClick={() => approveRequest(request)}
                                                     disabled={loading}
                                                     style={{
                                                         padding: '10px 20px',
@@ -507,7 +540,7 @@ const AdminDashboard = () => {
                                                     <MdCheck size={20} /> Approve
                                                 </button>
                                                 <button
-                                                    onClick={() => rejectRequest(request.doctorId)}
+                                                    onClick={() => rejectRequest(request)}
                                                     disabled={loading}
                                                     style={{
                                                         padding: '10px 20px',
