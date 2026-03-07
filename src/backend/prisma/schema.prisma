@@ -86,6 +86,20 @@ model FormResponse {
   @@index([submittedAt])
 }
 
+model AdminLog {
+  id         String   @id @default(uuid())
+  action     String
+  doctorId   String?
+  doctorName String?
+  clinicId   String?
+  clinicName String?
+  reason     String?
+  timestamp  DateTime @default(now())
+
+  @@index([action])
+  @@index([timestamp])
+}
+
 model Patient {
   id           String         @id @default(uuid())
   firstName    String

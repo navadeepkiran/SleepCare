@@ -19,6 +19,20 @@ const prisma = new PrismaClient({ adapter });
 const BUCKET_NAME = 'qr_codes';
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 
+// ─── Persistent admin action log (stored in DB) ───
+async function addLog(action, details) {
+    prisma.adminLog.create({
+        data: {
+            action,
+            doctorId:   details.doctorId   ?? null,
+            doctorName: details.doctorName ?? null,
+            clinicId:   details.clinicId   ?? null,
+            clinicName: details.clinicName ?? null,
+            reason:     details.reason     ?? null,
+        }
+    }).catch(err => console.error('[addLog error]', err));
+}
+
 /**
  * Get all pending QR requests (Admin only)
  * GET /api/admin/pending-requests
@@ -147,6 +161,13 @@ router.post('/approve-request', async (req, res) => {
 
             // Remove from in-memory map
             qrRequests.delete(`clinic_${clinicId}`);
+
+            addLog('qr_approve', {
+                doctorId,
+                clinicId,
+                clinicName: clinic.clinicName,
+                doctorName: `${clinic.doctor.firstName} ${clinic.doctor.lastName}`.trim()
+            });
 
             return res.json({
                 success: true,
@@ -312,14 +333,22 @@ router.post('/reject-request', async (req, res) => {
     // --- Clinic rejection ---
     if (clinicId) {
         try {
-            await prisma.clinic.update({
+            const clinic = await prisma.clinic.update({
                 where: { id: clinicId },
                 data: {
                     status: 'rejected',
                     rejectionReason: reason || 'No reason provided'
-                }
+                },
+                include: { doctor: { select: { firstName: true, lastName: true } } }
             });
             qrRequests.delete(`clinic_${clinicId}`);
+            addLog('qr_reject', {
+                doctorId,
+                clinicId,
+                clinicName: clinic.clinicName,
+                doctorName: `${clinic.doctor.firstName} ${clinic.doctor.lastName}`.trim(),
+                reason: reason || 'No reason provided'
+            });
             return res.json({ success: true, message: 'Clinic QR request rejected', doctorId });
         } catch (error) {
             console.error('Error rejecting clinic:', error);
@@ -597,6 +626,11 @@ router.post('/approve-doctor', async (req, res) => {
             console.warn('Failed to auto-create default clinic (non-fatal):', clinicError.message);
         }
 
+        addLog('doctor_approve', {
+            doctorId,
+            doctorName: `${updatedDoctor.firstName} ${updatedDoctor.lastName}`.trim()
+        });
+
         return res.json({
             success: true,
             message: 'Doctor registration approved successfully',
@@ -645,11 +679,15 @@ router.post('/reject-doctor', async (req, res) => {
         }
 
         // Update doctor status to rejected
-        await prisma.doctor.update({
+        const rejectedDoctor = await prisma.doctor.update({
             where: { id: doctorId },
-            data: {
-                status: 'rejected'
-            }
+            data: { status: 'rejected' }
+        });
+
+        addLog('doctor_reject', {
+            doctorId,
+            doctorName: `${rejectedDoctor.firstName} ${rejectedDoctor.lastName}`.trim(),
+            reason: reason || 'No reason provided'
         });
 
         return res.json({
@@ -695,10 +733,14 @@ router.delete('/doctors/:doctorId', async (req, res) => {
             });
         }
 
+        const doctorName = `${doctor.firstName} ${doctor.lastName}`.trim();
+
         // Delete the doctor (this will cascade delete related records)
         await prisma.doctor.delete({
             where: { id: doctorId }
         });
+
+        addLog('doctor_delete', { doctorId, doctorName });
 
         return res.json({
             success: true,
@@ -745,10 +787,12 @@ router.post('/doctors/:doctorId/revoke-qr', async (req, res) => {
         // Clear QR code data
         const updatedDoctor = await prisma.doctor.update({
             where: { id: doctorId },
-            data: {
-                qrCode: null,
-                qrCodeImageUrl: null
-            }
+            data: { qrCode: null, qrCodeImageUrl: null }
+        });
+
+        addLog('qr_revoke', {
+            doctorId,
+            doctorName: `${doctor.firstName} ${doctor.lastName}`.trim()
         });
 
         return res.json({
@@ -763,6 +807,77 @@ router.post('/doctors/:doctorId/revoke-qr', async (req, res) => {
             message: 'Failed to revoke QR code',
             error: error.message
         });
+    }
+});
+
+/**
+ * Get admin action logs
+ * GET /api/admin/logs
+ */
+router.get('/logs', async (req, res) => {
+    try {
+        const logs = await prisma.adminLog.findMany({
+            orderBy: { timestamp: 'desc' },
+            take: 500
+        });
+        // normalise shape to match what frontend expects
+        const formatted = logs.map(l => ({
+            id:         l.id,
+            action:     l.action,
+            doctorId:   l.doctorId,
+            doctorName: l.doctorName,
+            clinicId:   l.clinicId,
+            clinicName: l.clinicName,
+            reason:     l.reason,
+            timestamp:  l.timestamp.toISOString()
+        }));
+        return res.json({ success: true, logs: formatted });
+    } catch (err) {
+        console.error('Error fetching logs:', err);
+        return res.status(500).json({ success: false, error: 'Failed to fetch logs' });
+    }
+});
+
+/**
+ * Get all clinics for a doctor (Admin view)
+ * GET /api/admin/doctors/:doctorId/clinics
+ */
+router.get('/doctors/:doctorId/clinics', async (req, res) => {
+    const { doctorId } = req.params;
+    try {
+        const clinics = await prisma.clinic.findMany({
+            where: { doctorId },
+            orderBy: [{ isDefault: 'desc' }, { requestedAt: 'desc' }]
+        });
+        return res.json({ success: true, clinics });
+    } catch (error) {
+        console.error('Error fetching clinics for doctor:', error);
+        return res.status(500).json({ success: false, message: 'Failed to fetch clinics' });
+    }
+});
+
+/**
+ * Revoke a clinic QR code (Admin only)
+ * POST /api/admin/clinics/:clinicId/revoke
+ */
+router.post('/clinics/:clinicId/revoke', async (req, res) => {
+    const { clinicId } = req.params;
+    try {
+        const clinic = await prisma.clinic.update({
+            where: { id: clinicId },
+            data: { status: 'revoked', qrCode: null, qrCodeImageUrl: null },
+            include: { doctor: { select: { id: true, firstName: true, lastName: true } } }
+        });
+        addLog('clinic_revoke', {
+            clinicId,
+            clinicName: clinic.clinicName,
+            doctorId: clinic.doctor.id,
+            doctorName: `${clinic.doctor.firstName} ${clinic.doctor.lastName}`.trim()
+        });
+        return res.json({ success: true, message: 'Clinic QR revoked', clinic });
+    } catch (error) {
+        console.error('Error revoking clinic:', error);
+        return res.status(500).json({ success: false, message: 'Failed to revoke clinic' });
     }
 });
 

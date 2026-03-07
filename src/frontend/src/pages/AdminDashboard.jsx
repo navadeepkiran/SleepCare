@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MdAdminPanelSettings, MdPeople, MdQrCode2, MdLogout, MdCheck, MdClose, MdRefresh, MdAssignment } from 'react-icons/md';
+import { MdAdminPanelSettings, MdPeople, MdQrCode2, MdLogout, MdCheck, MdClose, MdRefresh, MdAssignment, MdHistory } from 'react-icons/md';
 import { logout } from '../utils/roleAuth';
 
 const AdminDashboard = () => {
@@ -16,6 +16,8 @@ const AdminDashboard = () => {
     const [showInputModal, setShowInputModal] = useState(false);
     const [inputModalConfig, setInputModalConfig] = useState({ title: '', message: '', onConfirm: null });
     const [inputValue, setInputValue] = useState('');
+    const [logs, setLogs] = useState([]);
+    const [showLogoutModal, setShowLogoutModal] = useState(false);
     const navigate = useNavigate(); const fetchPendingRequests = async () => {
         try {
             const response = await fetch('/api/admin/pending-requests');
@@ -62,6 +64,16 @@ const AdminDashboard = () => {
             }
         } catch (error) {
             console.error('Error fetching form responses:', error);
+        }
+    };
+
+    const fetchLogs = async () => {
+        try {
+            const response = await fetch('/api/admin/logs');
+            const data = await response.json();
+            if (data.success) setLogs(data.logs);
+        } catch (error) {
+            console.error('Error fetching logs:', error);
         }
     }; const approveRequest = async (request) => {
         setLoading(true);
@@ -166,20 +178,18 @@ const AdminDashboard = () => {
         fetchPendingDoctors();
         fetchTotalDoctors();
         fetchFormResponses();
-        // Poll every 5 seconds for new requests
+        fetchLogs();
         const interval = setInterval(() => {
             fetchPendingRequests();
             fetchPendingDoctors();
             fetchTotalDoctors();
             fetchFormResponses();
+            fetchLogs();
         }, 5000);
         return () => clearInterval(interval);
     }, []);
 
-    const handleLogout = () => {
-        logout();
-        navigate('/login');
-    };
+    const handleLogout = () => setShowLogoutModal(true);
 
     return (
         <div className={`app ${darkMode ? 'dark' : ''}`} style={{
@@ -404,6 +414,25 @@ const AdminDashboard = () => {
                         >
                             <MdPeople size={20} /> Doctor Registrations ({pendingDoctors.length})
                         </button>
+                        <button
+                            onClick={() => setActiveTab('logs')}
+                            style={{
+                                padding: '12px 24px',
+                                background: 'transparent',
+                                border: 'none',
+                                borderBottom: activeTab === 'logs' ? '3px solid #10b981' : '3px solid transparent',
+                                color: activeTab === 'logs' ? (darkMode ? '#34d399' : '#10b981') : (darkMode ? '#94a3b8' : '#64748b'),
+                                cursor: 'pointer',
+                                fontWeight: '600',
+                                fontSize: '1rem',
+                                transition: 'all 0.2s',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px'
+                            }}
+                        >
+                            <MdHistory size={20} /> Action Logs ({logs.length})
+                        </button>
                     </div>
 
                     {/* QR Requests Tab */}
@@ -501,7 +530,7 @@ const AdminDashboard = () => {
                                                         fontSize: '0.875rem',
                                                         fontWeight: 500
                                                     }}>
-                                                        🏥 {request.clinicName} &mdash; {request.location}
+                                                        {request.clinicName} &mdash; {request.location}
                                                     </p>
                                                 )}
                                                 <p style={{
@@ -512,11 +541,16 @@ const AdminDashboard = () => {
                                                     Doctor ID: <code>{request.doctorId}</code>
                                                 </p>
                                                 <p style={{
-                                                    margin: '4px 0',
-                                                    color: darkMode ? '#94a3b8' : '#64748b',
-                                                    fontSize: '0.875rem'
+                                                    margin: '8px 0 0 0',
+                                                    display: 'inline-block',
+                                                    padding: '4px 12px',
+                                                    borderRadius: '99px',
+                                                    background: darkMode ? '#1e3a5f' : '#dbeafe',
+                                                    color: darkMode ? '#60a5fa' : '#2563eb',
+                                                    fontSize: '0.8rem',
+                                                    fontWeight: '600'
                                                 }}>
-                                                    Requested: {new Date(request.requestedAt).toLocaleString()}
+                                                    {new Date(request.requestedAt).toLocaleDateString('en-GB')} · {new Date(request.requestedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
                                                 </p>
                                             </div>
                                             <div style={{ display: 'flex', gap: '12px' }}>
@@ -646,21 +680,26 @@ const AdminDashboard = () => {
                                                     color: darkMode ? '#94a3b8' : '#64748b',
                                                     fontSize: '0.875rem'
                                                 }}>
-                                                    📧 {doctor.email} | 📞 {doctor.phoneNumber}
+                                                    {doctor.email} | {doctor.phoneNumber}
                                                 </p>
                                                 <p style={{
                                                     margin: '4px 0',
                                                     color: darkMode ? '#94a3b8' : '#64748b',
                                                     fontSize: '0.875rem'
                                                 }}>
-                                                    🏥 {doctor.hospitalLocation} | 👤 {doctor.username}
+                                                    {doctor.hospitalLocation} | {doctor.username}
                                                 </p>
                                                 <p style={{
-                                                    margin: '4px 0',
-                                                    color: darkMode ? '#94a3b8' : '#64748b',
-                                                    fontSize: '0.875rem'
+                                                    margin: '8px 0 0 0',
+                                                    display: 'inline-block',
+                                                    padding: '4px 12px',
+                                                    borderRadius: '99px',
+                                                    background: darkMode ? '#3b0764' : '#f3e8ff',
+                                                    color: darkMode ? '#c084fc' : '#7c3aed',
+                                                    fontSize: '0.8rem',
+                                                    fontWeight: '600'
                                                 }}>
-                                                    Registered: {new Date(doctor.createdAt).toLocaleString()}
+                                                    {new Date(doctor.createdAt).toLocaleDateString('en-GB')} · {new Date(doctor.createdAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
                                                 </p>
                                             </div>
                                             <div style={{ display: 'flex', gap: '12px' }}>
@@ -710,35 +749,114 @@ const AdminDashboard = () => {
                         </div>
                     )}
 
-                    {/* Coming Soon Section - Hidden for now */}
-                    <div style={{
-                        background: darkMode ? '#0f172a' : 'white',
-                        padding: '48px',
-                        borderRadius: '16px',
-                        border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
-                        textAlign: 'center',
-                        marginTop: '24px',
-                        display: 'none'
-                    }}>
-                        <h2 style={{
-                            fontSize: '2rem',
-                            color: darkMode ? '#f1f5f9' : '#1e293b',
-                            marginBottom: '16px'
+                    {/* Logs Tab */}
+                    {activeTab === 'logs' && (
+                        <div style={{
+                            background: darkMode ? '#0f172a' : 'white',
+                            padding: '32px',
+                            borderRadius: '16px',
+                            border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
                         }}>
-                            Admin Features Coming Soon
-                        </h2>
-                        <p style={{
-                            color: darkMode ? '#94a3b8' : '#64748b',
-                            fontSize: '1.1rem',
-                            maxWidth: '600px',
-                            margin: '0 auto'
-                        }}>
-                            Doctor approval system, user management, and analytics dashboard
-                            will be available in the next sprint.
-                        </p>
-                    </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+                                <h2 style={{ fontSize: '1.5rem', color: darkMode ? '#f1f5f9' : '#1e293b', margin: 0 }}>
+                                    Admin Action Logs
+                                </h2>
+                                <button onClick={fetchLogs} style={{ padding: '8px 16px', background: darkMode ? '#334155' : '#f1f5f9', border: 'none', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', color: darkMode ? '#e2e8f0' : '#64748b' }}>
+                                    <MdRefresh /> Refresh
+                                </button>
+                            </div>
+                            {logs.length === 0 ? (
+                                <div style={{ textAlign: 'center', padding: '48px 24px', color: darkMode ? '#94a3b8' : '#64748b' }}>
+                                    <p style={{ fontSize: '1.1rem' }}>No actions logged yet</p>
+                                </div>
+                            ) : (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                    {logs.map((log) => {
+                                        const colors = {
+                                            qr_approve:    { bg: darkMode ? '#14532d' : '#dcfce7', text: '#16a34a', label: 'QR Approved' },
+                                            qr_reject:     { bg: darkMode ? '#450a0a' : '#fee2e2', text: '#dc2626', label: 'QR Rejected' },
+                                            qr_revoke:     { bg: darkMode ? '#451a03' : '#fef3c7', text: '#d97706', label: 'QR Revoked' },
+                                            clinic_revoke:  { bg: darkMode ? '#451a03' : '#fef3c7', text: '#d97706', label: 'Clinic Revoked' },
+                                            doctor_approve: { bg: darkMode ? '#1e3a5f' : '#dbeafe', text: '#2563eb', label: 'Doctor Approved' },
+                                            doctor_reject:  { bg: darkMode ? '#450a0a' : '#fee2e2', text: '#dc2626', label: 'Doctor Rejected' },
+                                            doctor_delete:  { bg: darkMode ? '#3b0764' : '#f3e8ff', text: '#7c3aed', label: 'Doctor Deleted' },
+                                        };
+                                        const c = colors[log.action] || { bg: darkMode ? '#1e293b' : '#f8fafc', text: '#64748b', label: log.action };
+                                        return (
+                                            <div key={log.id} style={{
+                                                background: c.bg,
+                                                padding: '14px 18px',
+                                                borderRadius: '10px',
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                alignItems: 'center',
+                                                gap: '16px',
+                                                flexWrap: 'wrap'
+                                            }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1 }}>
+                                                    <span style={{ fontWeight: '700', fontSize: '0.875rem', color: c.text, whiteSpace: 'nowrap' }}>{c.label}</span>
+                                                    <span style={{ fontWeight: '600', color: darkMode ? '#f1f5f9' : '#1e293b', fontSize: '0.95rem' }}>
+                                                        {log.doctorName || log.doctorId}
+                                                    </span>
+                                                    {log.clinicName && (
+                                                        <span style={{ color: darkMode ? '#94a3b8' : '#64748b', fontSize: '0.875rem' }}>— {log.clinicName}</span>
+                                                    )}
+                                                    {log.reason && log.reason !== 'No reason provided' && (
+                                                        <span style={{ color: darkMode ? '#94a3b8' : '#64748b', fontSize: '0.8rem', fontStyle: 'italic' }}>Reason: {log.reason}</span>
+                                                    )}
+                                                </div>
+                                                <span style={{ fontSize: '0.8rem', color: darkMode ? '#64748b' : '#94a3b8', whiteSpace: 'nowrap' }}>
+                                                    {new Date(log.timestamp).toLocaleString()}
+                                                </span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Hidden Coming Soon */}
+                    <div style={{ display: 'none' }}></div>
                 </div>
             </div>
+
+            {/* Logout Confirmation Modal */}
+            {showLogoutModal && (
+                <div style={{
+                    position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                    background: 'rgba(0,0,0,0.5)', display: 'flex',
+                    alignItems: 'center', justifyContent: 'center', zIndex: 2000
+                }}>
+                    <div style={{
+                        background: darkMode ? '#1e293b' : 'white',
+                        borderRadius: '16px', padding: '32px', maxWidth: '420px',
+                        width: '90%', border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+                        boxShadow: '0 20px 50px rgba(0,0,0,0.3)'
+                    }}>
+                        <h2 style={{ margin: '0 0 12px 0', color: darkMode ? '#f1f5f9' : '#1e293b', fontSize: '1.4rem' }}>
+                            Are you sure you want to logout?
+                        </h2>
+                        <p style={{ margin: '0 0 24px 0', color: darkMode ? '#94a3b8' : '#64748b' }}>
+                            You will be redirected to the login page.
+                        </p>
+                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                            <button
+                                onClick={() => setShowLogoutModal(false)}
+                                style={{ padding: '10px 24px', background: darkMode ? '#334155' : '#e2e8f0', color: darkMode ? '#f1f5f9' : '#1e293b', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={() => { logout(); navigate('/login'); }}
+                                style={{ padding: '10px 24px', background: '#ef4444', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}
+                            >
+                                Yes, Logout
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Input Modal for Rejection Reasons */}
             {showInputModal && (
