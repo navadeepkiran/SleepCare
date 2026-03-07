@@ -20,9 +20,17 @@ router.get('/', async (req, res) => {
         patient: true,
         doctor: {
           select: {
+            id: true,
             firstName: true,
             lastName: true,
             hospitalLocation: true
+          }
+        },
+        clinic: {
+          select: {
+            id: true,
+            clinicName: true,
+            location: true
           }
         }
       },
@@ -33,8 +41,11 @@ router.get('/', async (req, res) => {
     const responses = docs.map((r) => ({
       id: r.id,
       patientName: r.patient ? `${r.patient.firstName || ''} ${r.patient.lastName || ''}`.trim() : 'Anonymous User',
+      doctorId: r.doctor?.id || null,
       doctorName: r.doctor ? `Dr. ${r.doctor.firstName} ${r.doctor.lastName}` : 'Unknown',
       hospitalLocation: r.doctor?.hospitalLocation || 'Unknown',
+      clinicId: r.clinic?.id || null,
+      clinicName: r.clinic?.clinicName || null,
       date: r.submittedAt,
       formData: r.formData,
       phoneNumber: r.patient?.phoneNumber,

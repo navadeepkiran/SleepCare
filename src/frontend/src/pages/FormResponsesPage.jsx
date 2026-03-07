@@ -1,12 +1,150 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MdArrowBack, MdRefresh, MdAssignment } from 'react-icons/md';
+import { MdArrowBack, MdRefresh, MdAssignment, MdClose, MdSearch, MdKeyboardArrowDown } from 'react-icons/md';
+
+const MultiSelectFilter = ({ label, items, selectedIds, onToggle, searchValue, onSearchChange, darkMode, getLabel, getCount }) => {
+    const [open, setOpen] = useState(false);
+    const ref = useRef(null);
+
+    useEffect(() => {
+        const handleClick = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+        document.addEventListener('mousedown', handleClick);
+        return () => document.removeEventListener('mousedown', handleClick);
+    }, []);
+
+    const filtered = items.filter(item => getLabel(item).toLowerCase().includes(searchValue.toLowerCase()));
+    const selectedCount = selectedIds.size;
+
+    return (
+        <div ref={ref} style={{ position: 'relative', flex: 1 }}>
+            {/* Trigger button */}
+            <button
+                onClick={() => setOpen(o => !o)}
+                style={{
+                    width: '100%',
+                    padding: '10px 14px',
+                    background: darkMode ? '#334155' : '#f8fafc',
+                    border: `1px solid ${darkMode ? '#475569' : '#e2e8f0'}`,
+                    borderRadius: '8px',
+                    color: darkMode ? '#e2e8f0' : '#374151',
+                    cursor: 'pointer',
+                    fontSize: '0.875rem',
+                    fontWeight: '500',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '8px',
+                    textAlign: 'left'
+                }}
+            >
+                <span>
+                    {selectedCount === 0 ? `All ${label}` : `${selectedCount} ${label} selected`}
+                </span>
+                <MdKeyboardArrowDown size={18} style={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+            </button>
+
+            {/* Selected tags */}
+            {selectedCount > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
+                    {items.filter(item => selectedIds.has(item.id)).map(item => (
+                        <span key={item.id} style={{
+                            display: 'inline-flex', alignItems: 'center', gap: '4px',
+                            padding: '3px 8px',
+                            background: darkMode ? '#1e3a5f' : '#dbeafe',
+                            color: darkMode ? '#93c5fd' : '#1d4ed8',
+                            borderRadius: '20px',
+                            fontSize: '0.75rem',
+                            fontWeight: '500'
+                        }}>
+                            {getLabel(item)}
+                            <MdClose size={12} style={{ cursor: 'pointer' }} onClick={() => onToggle(item.id)} />
+                        </span>
+                    ))}
+                    <span
+                        onClick={() => { items.forEach(item => { if (selectedIds.has(item.id)) onToggle(item.id); }); }}
+                        style={{ display: 'inline-flex', alignItems: 'center', padding: '3px 8px', background: 'transparent', color: darkMode ? '#94a3b8' : '#64748b', borderRadius: '20px', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline' }}
+                    >Clear all</span>
+                </div>
+            )}
+
+            {/* Dropdown */}
+            {open && (
+                <div style={{
+                    position: 'absolute',
+                    top: '100%',
+                    left: 0,
+                    right: 0,
+                    zIndex: 100,
+                    marginTop: '4px',
+                    background: darkMode ? '#1e293b' : '#fff',
+                    border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+                    borderRadius: '10px',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
+                    overflow: 'hidden',
+                    minWidth: '260px'
+                }}>
+                    {/* Search */}
+                    <div style={{ padding: '10px 12px', borderBottom: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <MdSearch size={16} color={darkMode ? '#94a3b8' : '#64748b'} />
+                        <input
+                            autoFocus
+                            value={searchValue}
+                            onChange={e => onSearchChange(e.target.value)}
+                            placeholder={`Search ${label.toLowerCase()}...`}
+                            style={{
+                                flex: 1, border: 'none', outline: 'none',
+                                background: 'transparent',
+                                color: darkMode ? '#e2e8f0' : '#1e293b',
+                                fontSize: '0.875rem'
+                            }}
+                        />
+                        {searchValue && <MdClose size={14} style={{ cursor: 'pointer', color: darkMode ? '#94a3b8' : '#64748b' }} onClick={() => onSearchChange('')} />}
+                    </div>
+
+                    {/* Options list */}
+                    <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
+                        {filtered.length === 0 && (
+                            <div style={{ padding: '16px', color: darkMode ? '#94a3b8' : '#64748b', fontSize: '0.875rem', textAlign: 'center' }}>No results</div>
+                        )}
+                        {filtered.map(item => {
+                            const checked = selectedIds.has(item.id);
+                            const count = getCount ? getCount(item) : null;
+                            return (
+                                <label key={item.id} style={{
+                                    display: 'flex', alignItems: 'center', gap: '10px',
+                                    padding: '10px 14px', cursor: 'pointer',
+                                    background: checked ? (darkMode ? '#1e3a5f' : '#eff6ff') : 'transparent',
+                                    transition: 'background 0.15s'
+                                }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        onChange={() => onToggle(item.id)}
+                                        style={{ accentColor: '#3b82f6', width: '15px', height: '15px', cursor: 'pointer' }}
+                                    />
+                                    <span style={{ flex: 1, color: darkMode ? '#e2e8f0' : '#1e293b', fontSize: '0.875rem' }}>{getLabel(item)}</span>
+                                    {count !== null && (
+                                        <span style={{ fontSize: '0.75rem', color: darkMode ? '#64748b' : '#94a3b8' }}>{count}</span>
+                                    )}
+                                </label>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
 
 const FormResponsesPage = () => {
     const [darkMode, setDarkMode] = useState(false);
     const [formResponses, setFormResponses] = useState([]);
     const [allDoctors, setAllDoctors] = useState([]);
-    const [selectedDoctorFilter, setSelectedDoctorFilter] = useState('all');
+    const [allClinics, setAllClinics] = useState([]);
+    const [selectedDoctorIds, setSelectedDoctorIds] = useState(new Set());
+    const [selectedClinicIds, setSelectedClinicIds] = useState(new Set());
+    const [doctorSearch, setDoctorSearch] = useState('');
+    const [clinicSearch, setClinicSearch] = useState('');
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
@@ -37,17 +175,52 @@ const FormResponsesPage = () => {
         }
     };
 
+    const fetchAllClinics = async () => {
+        try {
+            const response = await fetch('/api/admin/clinics');
+            const data = await response.json();
+            if (data.success) {
+                setAllClinics(data.clinics);
+            }
+        } catch (error) {
+            console.error('Error fetching clinics:', error);
+        }
+    };
+
     useEffect(() => {
         fetchFormResponses();
         fetchAllDoctors();
+        fetchAllClinics();
     }, []);
 
+    const toggleDoctor = (id) => {
+        setSelectedDoctorIds(prev => {
+            const next = new Set(prev);
+            next.has(id) ? next.delete(id) : next.add(id);
+            return next;
+        });
+    };
+
+    const toggleClinic = (id) => {
+        setSelectedClinicIds(prev => {
+            const next = new Set(prev);
+            next.has(id) ? next.delete(id) : next.add(id);
+            return next;
+        });
+    };
+
     const filteredResponses = formResponses.filter(response => {
-        if (selectedDoctorFilter === 'all') return true;
-        const selectedDoctor = allDoctors.find(d => d.id === selectedDoctorFilter);
-        if (!selectedDoctor) return false;
-        return response.doctorName.includes(`${selectedDoctor.firstName} ${selectedDoctor.lastName}`);
+        const noDoctorFilter = selectedDoctorIds.size === 0;
+        const noClinicFilter = selectedClinicIds.size === 0;
+        if (noDoctorFilter && noClinicFilter) return true;
+        const doctorMatch = !noDoctorFilter && selectedDoctorIds.has(response.doctorId);
+        const clinicMatch = !noClinicFilter && selectedClinicIds.has(response.clinicId);
+        if (!noDoctorFilter && !noClinicFilter) return doctorMatch || clinicMatch;
+        if (!noDoctorFilter) return doctorMatch;
+        return clinicMatch;
     });
+
+    const isFiltered = selectedDoctorIds.size > 0 || selectedClinicIds.size > 0;
 
     return (
         <div className={`app ${darkMode ? 'dark' : ''}`} style={{
@@ -133,10 +306,12 @@ const FormResponsesPage = () => {
                     {/* Stats and Filter */}
                     <div style={{
                         display: 'grid',
-                        gridTemplateColumns: '1fr 1fr',
+                        gridTemplateColumns: '240px 1fr',
                         gap: '20px',
-                        marginBottom: '30px'
+                        marginBottom: '30px',
+                        alignItems: 'start'
                     }}>
+                        {/* Stats card */}
                         <div style={{
                             background: darkMode ? '#0f172a' : 'white',
                             padding: '24px',
@@ -166,7 +341,7 @@ const FormResponsesPage = () => {
                                     color: darkMode ? '#94a3b8' : '#64748b',
                                     fontSize: '0.875rem'
                                 }}>
-                                    {selectedDoctorFilter === 'all' ? 'Total Responses' : 'Filtered Responses'}
+                                    {isFiltered ? 'Filtered Responses' : 'Total Responses'}
                                 </p>
                                 <p style={{
                                     margin: '4px 0 0 0',
@@ -179,60 +354,77 @@ const FormResponsesPage = () => {
                             </div>
                         </div>
 
+                        {/* Filters card */}
                         <div style={{
                             background: darkMode ? '#0f172a' : 'white',
                             padding: '24px',
                             borderRadius: '16px',
                             border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '12px'
                         }}>
-                            <select
-                                value={selectedDoctorFilter}
-                                onChange={(e) => setSelectedDoctorFilter(e.target.value)}
-                                style={{
-                                    flex: 1,
-                                    padding: '12px 16px',
-                                    background: darkMode ? '#334155' : '#f8fafc',
-                                    border: `1px solid ${darkMode ? '#475569' : '#e2e8f0'}`,
-                                    borderRadius: '8px',
-                                    color: darkMode ? '#e2e8f0' : '#64748b',
-                                    cursor: 'pointer',
-                                    fontSize: '0.875rem',
-                                    fontWeight: '500'
-                                }}
-                            >
-                                <option value="all">All Doctors ({formResponses.length} responses)</option>
-                                {allDoctors.map(doctor => {
-                                    const count = formResponses.filter(r =>
-                                        r.doctorName.includes(`${doctor.firstName} ${doctor.lastName}`)
-                                    ).length;
-                                    return (
-                                        <option key={doctor.id} value={doctor.id}>
-                                            Dr. {doctor.firstName} {doctor.lastName} ({count} responses)
-                                        </option>
-                                    );
-                                })}
-                            </select>
-                            <button
-                                onClick={fetchFormResponses}
-                                style={{
-                                    padding: '12px 20px',
-                                    background: darkMode ? '#334155' : '#f1f5f9',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                    color: darkMode ? '#e2e8f0' : '#64748b',
-                                    fontWeight: '600',
-                                    fontSize: '0.875rem'
-                                }}
-                            >
-                                <MdRefresh size={18} /> Refresh
-                            </button>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                                <span style={{ fontWeight: '600', color: darkMode ? '#f1f5f9' : '#1e293b', fontSize: '0.9rem' }}>Filters</span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    {isFiltered && (
+                                        <button
+                                            onClick={() => { setSelectedDoctorIds(new Set()); setSelectedClinicIds(new Set()); }}
+                                            style={{
+                                                padding: '4px 12px', background: 'transparent',
+                                                border: `1px solid ${darkMode ? '#475569' : '#cbd5e1'}`,
+                                                borderRadius: '6px', cursor: 'pointer',
+                                                color: darkMode ? '#94a3b8' : '#64748b', fontSize: '0.8rem'
+                                            }}
+                                        >Clear all</button>
+                                    )}
+                                    <button
+                                        onClick={fetchFormResponses}
+                                        style={{
+                                            padding: '6px 14px',
+                                            background: darkMode ? '#334155' : '#f1f5f9',
+                                            border: 'none',
+                                            borderRadius: '8px',
+                                            cursor: 'pointer',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '6px',
+                                            color: darkMode ? '#e2e8f0' : '#64748b',
+                                            fontWeight: '600',
+                                            fontSize: '0.875rem'
+                                        }}
+                                    >
+                                        <MdRefresh size={16} /> Refresh
+                                    </button>
+                                </div>
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '600', color: darkMode ? '#94a3b8' : '#64748b', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Doctors</label>
+                                    <MultiSelectFilter
+                                        label="Doctors"
+                                        items={allDoctors}
+                                        selectedIds={selectedDoctorIds}
+                                        onToggle={toggleDoctor}
+                                        searchValue={doctorSearch}
+                                        onSearchChange={setDoctorSearch}
+                                        darkMode={darkMode}
+                                        getLabel={d => `Dr. ${d.firstName} ${d.lastName}`}
+                                        getCount={d => formResponses.filter(r => r.doctorId === d.id).length}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '600', color: darkMode ? '#94a3b8' : '#64748b', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Clinics</label>
+                                    <MultiSelectFilter
+                                        label="Clinics"
+                                        items={allClinics}
+                                        selectedIds={selectedClinicIds}
+                                        onToggle={toggleClinic}
+                                        searchValue={clinicSearch}
+                                        onSearchChange={setClinicSearch}
+                                        darkMode={darkMode}
+                                        getLabel={c => `${c.clinicName} (Dr. ${c.doctor?.firstName} ${c.doctor?.lastName})`}
+                                        getCount={c => formResponses.filter(r => r.clinicId === c.id).length}
+                                    />
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -341,7 +533,7 @@ const FormResponsesPage = () => {
                                                     color: darkMode ? '#94a3b8' : '#64748b',
                                                     fontSize: '0.875rem'
                                                 }}>
-                                                    {new Date(response.submittedAt).toLocaleString('en-US', {
+                                                    {new Date(response.date).toLocaleString('en-US', {
                                                         month: 'short',
                                                         day: 'numeric',
                                                         year: 'numeric',

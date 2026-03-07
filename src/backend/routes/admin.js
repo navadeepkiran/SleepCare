@@ -380,6 +380,35 @@ router.post('/reject-request', async (req, res) => {
 });
 
 /**
+ * Get all clinics across all doctors (approved)
+ * GET /api/admin/clinics
+ */
+router.get('/clinics', async (req, res) => {
+    try {
+        const clinics = await prisma.clinic.findMany({
+            where: { status: 'generated' },
+            select: {
+                id: true,
+                clinicName: true,
+                location: true,
+                doctorId: true,
+                doctor: {
+                    select: {
+                        firstName: true,
+                        lastName: true
+                    }
+                }
+            },
+            orderBy: { clinicName: 'asc' }
+        });
+        return res.json({ success: true, clinics });
+    } catch (error) {
+        console.error('Error fetching clinics:', error);
+        return res.status(500).json({ success: false, message: 'Failed to fetch clinics', error: error.message });
+    }
+});
+
+/**
  * Get all doctors and their status
  * GET /api/admin/doctors
  */
