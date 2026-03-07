@@ -1,0 +1,42 @@
+.response-page {
+  height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #f7f8fb;
+}
+.response-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 28px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.close-btn {
+  background: #0f766e;
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.response-list {
+  padding: 20px;
+  overflow: auto;
+  flex: 1 1 auto;
+}
+.response-row {
+  padding: 18px 12px;
+  background: white;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 0 rgba(0,0,0,0.04);
+}
+.response-left { width: 10px; border-radius: 6px; margin-right: 12px; background: linear-gradient(180deg,#06b6d4,#6366f1); flex: 0 0 10px }
+.response-body { display:flex; flex-direction:column }
+.response-name { font-size: 20px; font-weight: 800; color: #0f172a; }
+.response-submitted { font-size: 14px; color: #334155; margin-top: 6px }
+.response-date { font-weight: 700; color: #0ea5a4 }
+.response-row:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(2,6,23,0.08) }
+.no-responses { padding: 24px; color: #666; }
