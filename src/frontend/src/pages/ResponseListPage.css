@@ -26,7 +26,7 @@
 }
 
 .close-btn {
-  background: #5E6AD2;
+  background: rgba(0, 230, 255, 0.9);
   color: white;
   border: none;
   padding: 8px 14px;
@@ -34,7 +34,7 @@
   cursor: pointer;
   font-weight: 600;
   font-size: 0.85rem;
-  box-shadow: 0 0 0 1px rgba(94,106,210,0.5), 0 4px 12px rgba(94,106,210,0.3);
+  box-shadow: 0 0 0 1px rgba(0, 230, 255, 0.5), 0 4px 12px rgba(0, 230, 255, 0.3);
 }
 .response-list {
   padding: 20px 24px;
@@ -68,6 +68,6 @@
 .response-body { display:flex; flex-direction:column }
 .response-name { font-size: 1rem; font-weight: 600; color: #EDEDEF; letter-spacing: -0.01em; }
 .response-submitted { font-size: 0.8rem; color: #8A8F98; margin-top: 4px }
-.response-date { font-weight: 600; color: #818cf8 }
+.response-date { font-weight: 600; color: rgba(0, 230, 255, 0.9) }
 .response-row:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(255,255,255,0.10), 0 8px 24px rgba(0,0,0,0.4) }
 .no-responses { padding: 24px; color: #8A8F98; font-size: 0.9rem; }

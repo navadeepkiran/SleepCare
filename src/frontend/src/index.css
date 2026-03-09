@@ -35,12 +35,12 @@ body {
 
 a {
   font-weight: 500;
-  color: #818cf8;
+  color: rgba(0, 230, 255, 0.9);
   text-decoration: none;
 }
 
 a:hover {
-  color: #a5b4fc;
+  color: rgba(0, 240, 255, 0.7);
 }
 
 button {

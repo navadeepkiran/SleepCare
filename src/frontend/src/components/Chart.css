@@ -55,12 +55,12 @@
 }
 
 .time-btn.active {
-  background: rgba(94, 106, 210, 0.2);
-  color: #818cf8;
+  background: rgba(0, 230, 255, 0.2);
+  color: rgba(0, 230, 255, 0.9);
   font-weight: 500;
 }
 
 .chart-wrapper {
-  height: 350px;
+  height: 280px;
   position: relative;
 }

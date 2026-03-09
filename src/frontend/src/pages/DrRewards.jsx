@@ -57,9 +57,9 @@ const DrRewards = () => {
   return (
     <div className="dr-rewards">
       <div className="dr-rewards-content">
-        <div className="rewards-page-header">
+        <div className="page-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-            <MdStar size={22} style={{ color: '#5E6AD2' }} />
+            <MdStar size={22} style={{ color: 'rgba(0, 230, 255, 0.9)' }} />
             <h2 className="rewards-title">Points & Rewards</h2>
           </div>
           <p className="rewards-subtitle">Earn points by collecting patient sleep assessments</p>

@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react'
 export default defineConfig(({ mode }) => {
   // Load env from backend directory so we can read PORT
   const env = loadEnv(mode, path.resolve(__dirname, '../backend'), '')
-  const backendPort = env.PORT || 3001
+  const backendPort = env.PORT || 5001
   
   return {
     plugins: [react()],

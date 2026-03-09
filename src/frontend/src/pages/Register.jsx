@@ -196,7 +196,7 @@ const Register = () => {
                     zIndex: 10
                 }}>
                     <div style={{ fontSize: '64px', marginBottom: '20px' }}>✅</div>
-                    <h2 style={{ marginBottom: '1rem', color: '#818cf8', fontFamily: "'Bricolage Grotesque', sans-serif", fontSize: '1.5rem', fontWeight: 600 }}>Registration Successful!</h2>
+                    <h2 style={{ marginBottom: '1rem', color: 'rgba(0, 230, 255, 0.9)', fontFamily: "'Bricolage Grotesque', sans-serif", fontSize: '1.5rem', fontWeight: 600 }}>Registration Successful!</h2>
                     <p style={{ marginBottom: '1.5rem', color: '#F0F0F0' }}>
                         Your account has been created and is pending admin approval.
                     </p>
@@ -267,7 +267,7 @@ const Register = () => {
                         marginBottom: '1rem',
                         transition: 'color 0.2s'
                     }}
-                    onMouseEnter={(e) => e.target.style.color = '#818cf8'}
+                    onMouseEnter={(e) => e.target.style.color = 'rgba(0, 230, 255, 0.9)'}
                     onMouseLeave={(e) => e.target.style.color = '#8A8F98'}
                 >
                     <MdArrowBack /> Back to Login
@@ -352,7 +352,7 @@ const Register = () => {
                                 }}
                                 onFocus={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.4)';
-                                    e.target.style.borderColor = '#818cf8';
+                                    e.target.style.borderColor = 'rgba(0, 230, 255, 0.9)';
                                 }}
                                 onBlur={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.2)';
@@ -383,7 +383,7 @@ const Register = () => {
                                 }}
                                 onFocus={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.4)';
-                                    e.target.style.borderColor = '#818cf8';
+                                    e.target.style.borderColor = 'rgba(0, 230, 255, 0.9)';
                                 }}
                                 onBlur={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.2)';
@@ -415,7 +415,7 @@ const Register = () => {
                             }}
                             onFocus={(e) => {
                                 e.target.style.background = 'rgba(0, 0, 0, 0.4)';
-                                e.target.style.borderColor = '#818cf8';
+                                e.target.style.borderColor = 'rgba(0, 230, 255, 0.9)';
                             }}
                             onBlur={(e) => {
                                 e.target.style.background = 'rgba(0, 0, 0, 0.2)';
@@ -448,7 +448,7 @@ const Register = () => {
                                 }}
                                 onFocus={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.4)';
-                                    e.target.style.borderColor = '#818cf8';
+                                    e.target.style.borderColor = 'rgba(0, 230, 255, 0.9)';
                                 }}
                                 onBlur={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.2)';
@@ -480,7 +480,7 @@ const Register = () => {
                                 }}
                                 onFocus={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.4)';
-                                    e.target.style.borderColor = '#818cf8';
+                                    e.target.style.borderColor = 'rgba(0, 230, 255, 0.9)';
                                 }}
                                 onBlur={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.2)';
@@ -516,7 +516,7 @@ const Register = () => {
                                 }}
                                 onFocus={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.4)';
-                                    e.target.style.borderColor = '#818cf8';
+                                    e.target.style.borderColor = 'rgba(0, 230, 255, 0.9)';
                                 }}
                                 onBlur={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.2)';
@@ -546,7 +546,7 @@ const Register = () => {
                                 }}
                                 onFocus={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.4)';
-                                    e.target.style.borderColor = '#818cf8';
+                                    e.target.style.borderColor = 'rgba(0, 230, 255, 0.9)';
                                 }}
                                 onBlur={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.2)';
@@ -584,7 +584,7 @@ const Register = () => {
                             }}
                             onFocus={(e) => {
                                 e.target.style.background = 'rgba(0, 0, 0, 0.4)';
-                                e.target.style.borderColor = '#818cf8';
+                                e.target.style.borderColor = 'rgba(0, 230, 255, 0.9)';
                             }}
                             onBlur={(e) => {
                                 e.target.style.background = 'rgba(0, 0, 0, 0.2)';
@@ -617,7 +617,7 @@ const Register = () => {
                             }}
                             onFocus={(e) => {
                                 e.target.style.background = 'rgba(0, 0, 0, 0.4)';
-                                e.target.style.borderColor = '#818cf8';
+                                e.target.style.borderColor = 'rgba(0, 230, 255, 0.9)';
                             }}
                             onBlur={(e) => {
                                 e.target.style.background = 'rgba(0, 0, 0, 0.2)';
@@ -650,7 +650,7 @@ const Register = () => {
                             }}
                             onFocus={(e) => {
                                 e.target.style.background = 'rgba(0, 0, 0, 0.4)';
-                                e.target.style.borderColor = '#818cf8';
+                                e.target.style.borderColor = 'rgba(0, 230, 255, 0.9)';
                             }}
                             onBlur={(e) => {
                                 e.target.style.background = 'rgba(0, 0, 0, 0.2)';
@@ -685,7 +685,7 @@ const Register = () => {
                                 }}
                                 onFocus={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.4)';
-                                    e.target.style.borderColor = '#818cf8';
+                                    e.target.style.borderColor = 'rgba(0, 230, 255, 0.9)';
                                 }}
                                 onBlur={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.2)';
@@ -708,7 +708,7 @@ const Register = () => {
                                     alignItems: 'center',
                                     transition: 'color 0.2s'
                                 }}
-                                onMouseEnter={(e) => e.target.style.color = '#818cf8'}
+                                onMouseEnter={(e) => e.target.style.color = 'rgba(0, 230, 255, 0.9)'}
                                 onMouseLeave={(e) => e.target.style.color = '#8A8F98'}
                             >
                                 {showPassword ? <MdVisibilityOff size={20} /> : <MdVisibility size={20} />}
@@ -742,7 +742,7 @@ const Register = () => {
                                 }}
                                 onFocus={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.4)';
-                                    e.target.style.borderColor = '#818cf8';
+                                    e.target.style.borderColor = 'rgba(0, 230, 255, 0.9)';
                                 }}
                                 onBlur={(e) => {
                                     e.target.style.background = 'rgba(0, 0, 0, 0.2)';
@@ -765,7 +765,7 @@ const Register = () => {
                                     alignItems: 'center',
                                     transition: 'color 0.2s'
                                 }}
-                                onMouseEnter={(e) => e.target.style.color = '#818cf8'}
+                                onMouseEnter={(e) => e.target.style.color = 'rgba(0, 230, 255, 0.9)'}
                                 onMouseLeave={(e) => e.target.style.color = '#8A8F98'}
                             >
                                 {showConfirmPassword ? <MdVisibilityOff size={20} /> : <MdVisibility size={20} />}
@@ -777,7 +777,7 @@ const Register = () => {
                         type="submit"
                         style={{
                             padding: '0.875rem',
-                            background: '#5E6AD2',
+                            background: 'rgba(0, 200, 220, 0.85)',
                             color: 'white',
                             border: 'none',
                             borderRadius: '8px',
@@ -787,14 +787,14 @@ const Register = () => {
                             marginTop: '1rem',
                             transition: 'all 0.2s',
                             fontFamily: "'Inter', system-ui, sans-serif",
-                            boxShadow: '0 0 0 1px rgba(94,106,210,0.5), 0 4px 12px rgba(94,106,210,0.3)'
+                            boxShadow: '0 0 0 1px rgba(0, 230, 255, 0.5), 0 4px 12px rgba(0, 230, 255, 0.3)'
                         }}
                         onMouseOver={(e) => {
-                            e.target.style.background = '#6872D9';
+                            e.target.style.background = 'rgba(0, 220, 240, 0.9)';
                             e.target.style.transform = 'translateY(-1px)';
                         }}
                         onMouseOut={(e) => {
-                            e.target.style.background = '#5E6AD2';
+                            e.target.style.background = 'rgba(0, 200, 220, 0.85)';
                             e.target.style.transform = 'translateY(0)';
                         }}
                     >

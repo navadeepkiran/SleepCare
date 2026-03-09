@@ -34,6 +34,6 @@
 /* Linear design system — accent glows and ambient depth */
 
 .app input:checked + .slider {
-  background: #5E6AD2;
-  box-shadow: 0 0 8px rgba(94, 106, 210, 0.4);
+  background: rgba(0, 230, 255, 0.9);
+  box-shadow: 0 0 8px rgba(0, 230, 255, 0.4);
 }

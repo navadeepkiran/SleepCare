@@ -14,7 +14,7 @@
 }
 
 .stats-card:hover {
-  box-shadow: 0 0 0 1px rgba(255,255,255,0.10), 0 8px 40px rgba(0,0,0,0.5), 0 0 60px rgba(94,106,210,0.08);
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.10), 0 8px 40px rgba(0,0,0,0.5), 0 0 60px rgba(0, 230, 255, 0.08);
   transform: translateY(-2px);
 }
 
@@ -30,15 +30,15 @@
 }
 
 .stat-icon.qr-orange {
-  background: rgba(94, 106, 210, 0.15);
-  color: #818cf8;
-  box-shadow: 0 0 0 1px rgba(94, 106, 210, 0.25);
+  background: rgba(0, 230, 255, 0.15);
+  color: rgba(0, 230, 255, 0.9);
+  box-shadow: 0 0 0 1px rgba(0, 230, 255, 0.25);
 }
 
 .stat-icon.qr-blue {
-  background: rgba(94, 106, 210, 0.10);
-  color: #6872D9;
-  box-shadow: 0 0 0 1px rgba(94, 106, 210, 0.2);
+  background: rgba(0, 230, 255, 0.10);
+  color: rgba(0, 230, 255, 0.9);
+  box-shadow: 0 0 0 1px rgba(0, 230, 255, 0.2);
 }
 
 .stat-icon.rewards {
@@ -72,7 +72,7 @@
 
 .stats-subtitle {
   font-size: 12px;
-  color: rgba(94, 106, 210, 0.8);
+  color: rgba(0, 230, 255, 0.9);
   margin: 0;
   font-weight: 500;
 }

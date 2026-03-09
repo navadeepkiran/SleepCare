@@ -169,15 +169,15 @@ const Dashboard = () => {
               key={`rewards-${selectedClinicId}`}
               title="Rewards Earned Over Time"
               data={chartData.rewardsData}
-              color="#5E6AD2"
-              gradientColor="rgba(94, 106, 210, 0.3)"
+              color="rgba(0, 230, 255, 0.9)"
+              gradientColor="rgba(0, 230, 255, 0.3)"
             />
             <ChartComponent
               key={`scans-${selectedClinicId}`}
               title="Form Submissions Over Time"
               data={chartData.scansData}
-              color="#818cf8"
-              gradientColor="rgba(129, 140, 248, 0.2)"
+              color="rgba(0, 230, 255, 0.9)"
+              gradientColor="rgba(0, 230, 255, 0.2)"
             />
           </div>
         ) : (

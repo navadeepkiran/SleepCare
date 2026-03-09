@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { MdFeed } from 'react-icons/md';
 import './ResponseListPage.css';
+import '../pages/DrRewards.css';
 
 const ResponseListPage = ({ onClose, darkMode }) => {
   const [responses, setResponses] = useState([]);
@@ -36,44 +38,49 @@ const ResponseListPage = ({ onClose, darkMode }) => {
   };
 
   return (
-    <div className={`response-page ${darkMode ? 'dark' : ''}`}>
-      <header className="response-page-header">
-        <h1>Response Feed</h1>
-      </header>
+    <div className="dr-rewards">
+      <div className="dr-rewards-content">
+        <div className="page-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
+            <MdFeed size={22} style={{ color: 'rgba(0, 230, 255, 0.9)' }} />
+            <h2 className="rewards-title">Response Feed</h2>
+          </div>
+          <p className="rewards-subtitle">View all patient form submissions</p>
+        </div>
 
-      {loading && <div className="response-loading">Loading…</div>}
-      {error && <div className="response-error">{error}</div>}
+        {loading && <div className="rewards-loading"><div className="rewards-loading-dot" /><p>Loading responses…</p></div>}
+        {error && <div className="response-error">{error}</div>}
 
-      <div className="response-list">
-        {responses.map((r, idx) => (
-          <div key={r.id || `${r.patientName}-${r.date}`} className="response-row">
-            <div
-              className="response-left"
-              style={{ background: '#5E6AD2' }}
-            />
-            <div className="response-body">
+        <div>
+          {responses.map((r, idx) => (
+            <div key={r.id || `${r.patientName}-${r.date}`} className="response-row">
               <div
-                className="response-name"
-                style={{
-                  cursor: doctorAllowAccess && r.patientId ? 'pointer' : 'default',
-                  textDecoration: doctorAllowAccess && r.patientId ? 'underline' : 'none',
-                }}
-                onClick={() => r.patientId && handlePatientClick(r.patientId)}
-                title={doctorAllowAccess && r.patientId ? 'Click to view patient responses' : ''}
-              >
-                {r.patientName === 'Anonymous User' && r.email ? r.email : r.patientName}
-              </div>
-              <div className="response-submitted">
-                submitted the form at <span className="response-date">{r.date ? new Date(r.date).toLocaleString() : ''}</span>
+                className="response-left"
+                style={{ background: 'rgba(0, 230, 255, 0.9)' }}
+              />
+              <div className="response-body">
+                <div
+                  className="response-name"
+                  style={{
+                    cursor: doctorAllowAccess && r.patientId ? 'pointer' : 'default',
+                    textDecoration: doctorAllowAccess && r.patientId ? 'underline' : 'none',
+                  }}
+                  onClick={() => r.patientId && handlePatientClick(r.patientId)}
+                  title={doctorAllowAccess && r.patientId ? 'Click to view patient responses' : ''}
+                >
+                  {r.patientName === 'Anonymous User' && r.email ? r.email : r.patientName}
+                </div>
+                <div className="response-submitted">
+                  submitted the form at <span className="response-date">{r.date ? new Date(r.date).toLocaleString() : ''}</span>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-        {responses.length === 0 && !loading && <div className="no-responses">No responses found.</div>}
-      </div>
+          ))}
+          {responses.length === 0 && !loading && <div className="no-responses">No responses found.</div>}
+        </div>
 
-      {/* Permission Denied Modal */}
-      {showModal && (
+        {/* Permission Denied Modal */}
+        {showModal && (
         <div style={{
           position: 'fixed',
           top: 0,
@@ -134,6 +141,7 @@ const ResponseListPage = ({ onClose, darkMode }) => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

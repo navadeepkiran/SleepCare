@@ -174,8 +174,8 @@ const Login = () => {
                                 transition: 'all 0.2s',
                             }}
                             onFocus={(e) => {
-                                e.target.style.background = 'rgba(94,106,210,0.1)';
-                                e.target.style.borderColor = '#5E6AD2';
+                                e.target.style.background = 'rgba(0,230,255,0.1)';
+                                e.target.style.borderColor = 'rgba(0, 230, 255, 0.9)';
                             }}
                             onBlur={(e) => {
                                 e.target.style.background = 'rgba(255,255,255,0.04)';
@@ -206,8 +206,8 @@ const Login = () => {
                                     paddingRight: '2.5rem'
                                 }}
                                 onFocus={(e) => {
-                                    e.target.style.background = 'rgba(94,106,210,0.1)';
-                                    e.target.style.borderColor = '#5E6AD2';
+                                    e.target.style.background = 'rgba(0,230,255,0.1)';
+                                    e.target.style.borderColor = 'rgba(0, 230, 255, 0.9)';
                                 }}
                                 onBlur={(e) => {
                                     e.target.style.background = 'rgba(255,255,255,0.04)';
@@ -230,7 +230,7 @@ const Login = () => {
                                     alignItems: 'center',
                                     transition: 'color 0.2s'
                                 }}
-                                onMouseEnter={(e) => e.target.style.color = '#818cf8'}
+                                onMouseEnter={(e) => e.target.style.color = 'rgba(0, 230, 255, 0.9)'}
                                 onMouseLeave={(e) => e.target.style.color = '#8A8F98'}
                             >
                                 {showPassword ? <MdVisibilityOff size={20} /> : <MdVisibility size={20} />}
@@ -241,7 +241,7 @@ const Login = () => {
                         type="submit"
                         style={{
                             padding: '0.875rem',
-                            background: '#5E6AD2',
+                            background: 'rgba(0, 200, 220, 0.85)',
                             color: 'white',
                             border: 'none',
                             borderRadius: '8px',
@@ -251,14 +251,14 @@ const Login = () => {
                             marginTop: '0.5rem',
                             transition: 'all 0.2s',
                             fontFamily: "'Inter', system-ui, sans-serif",
-                            boxShadow: '0 0 0 1px rgba(94,106,210,0.5), 0 4px 12px rgba(94,106,210,0.3)'
+                            boxShadow: '0 0 0 1px rgba(0, 230, 255, 0.5), 0 4px 12px rgba(0, 230, 255, 0.3)'
                         }}
                         onMouseOver={(e) => {
-                            e.target.style.background = '#6872D9';
+                            e.target.style.background = 'rgba(0, 220, 240, 0.9)';
                             e.target.style.transform = 'translateY(-1px)';
                         }}
                         onMouseOut={(e) => {
-                            e.target.style.background = '#5E6AD2';
+                            e.target.style.background = 'rgba(0, 200, 220, 0.85)';
                             e.target.style.transform = 'translateY(0)';
                         }}
                     >
@@ -270,14 +270,14 @@ const Login = () => {
                         <span
                             onClick={() => navigate('/register')}
                             style={{
-                                color: '#818cf8',
+                                color: 'rgba(0, 230, 255, 0.9)',
                                 cursor: 'pointer',
                                 textDecoration: 'underline',
                                 fontWeight: '600',
                                 transition: 'color 0.2s'
                             }}
                             onMouseEnter={(e) => e.target.style.color = '#EDEDEF'}
-                            onMouseLeave={(e) => e.target.style.color = '#818cf8'}
+                            onMouseLeave={(e) => e.target.style.color = 'rgba(0, 230, 255, 0.9)'}
                         >
                             Sign Up
                         </span>
