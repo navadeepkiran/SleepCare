@@ -1,0 +1,141 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import './ResponseListPage.css';
+
+const ResponseListPage = ({ onClose, darkMode }) => {
+  const [responses, setResponses] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [doctorAllowAccess, setDoctorAllowAccess] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const navigate = useNavigate();
+
+  const doctorId = localStorage.getItem('userId');
+
+  useEffect(() => {
+    if (!doctorId) {
+      setError('Please log in to view responses');
+      return;
+    }
+    setLoading(true);
+    fetch(`/api/doctors/${doctorId}`)
+      .then(r => r.json())
+      .then(data => { if (data.allowAccess !== undefined) setDoctorAllowAccess(data.allowAccess); })
+      .catch(err => console.error('Error fetching doctor info:', err));
+
+    fetch(`/api/doctors/${doctorId}/responses`)
+      .then(r => r.json())
+      .then(data => { setResponses(data?.responses ?? []); })
+      .catch(() => setError('Failed to load responses'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handlePatientClick = (patientId) => {
+    if (!doctorAllowAccess) { setShowModal(true); return; }
+    navigate(`/doctor/patients/${patientId}/responses`);
+  };
+
+  return (
+    <div className={`response-page ${darkMode ? 'dark' : ''}`}>
+      <header className="response-page-header">
+        <h1>Response Feed</h1>
+      </header>
+
+      {loading && <div className="response-loading">Loading…</div>}
+      {error && <div className="response-error">{error}</div>}
+
+      <div className="response-list">
+        {responses.map((r, idx) => (
+          <div key={r.id || `${r.patientName}-${r.date}`} className="response-row">
+            <div
+              className="response-left"
+              style={{ background: '#5E6AD2' }}
+            />
+            <div className="response-body">
+              <div
+                className="response-name"
+                style={{
+                  cursor: doctorAllowAccess && r.patientId ? 'pointer' : 'default',
+                  textDecoration: doctorAllowAccess && r.patientId ? 'underline' : 'none',
+                }}
+                onClick={() => r.patientId && handlePatientClick(r.patientId)}
+                title={doctorAllowAccess && r.patientId ? 'Click to view patient responses' : ''}
+              >
+                {r.patientName === 'Anonymous User' && r.email ? r.email : r.patientName}
+              </div>
+              <div className="response-submitted">
+                submitted the form at <span className="response-date">{r.date ? new Date(r.date).toLocaleString() : ''}</span>
+              </div>
+            </div>
+          </div>
+        ))}
+        {responses.length === 0 && !loading && <div className="no-responses">No responses found.</div>}
+      </div>
+
+      {/* Permission Denied Modal */}
+      {showModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'rgba(0, 0, 0, 0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000
+        }}>
+          <div style={{
+            background: darkMode ? '#1e293b' : 'white',
+            borderRadius: '16px',
+            padding: '32px',
+            maxWidth: '500px',
+            width: '90%',
+            border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
+            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.3)'
+          }}>
+            <h2 style={{
+              margin: '0 0 16px 0',
+              color: darkMode ? '#f1f5f9' : '#1e293b',
+              fontSize: '1.5rem'
+            }}>
+              Permission Denied
+            </h2>
+            <p style={{
+              margin: '0 0 24px 0',
+              color: darkMode ? '#94a3b8' : '#64748b',
+              fontSize: '1rem',
+              lineHeight: '1.5'
+            }}>
+              You do not have permission to view patient details. Please contact your administrator.
+            </p>
+            <div style={{
+              display: 'flex',
+              justifyContent: 'flex-end'
+            }}>
+              <button
+                onClick={() => setShowModal(false)}
+                style={{
+                  padding: '10px 24px',
+                  background: '#3b82f6',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontWeight: '600',
+                  fontSize: '0.875rem',
+                  transition: 'all 0.2s'
+                }}
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ResponseListPage;

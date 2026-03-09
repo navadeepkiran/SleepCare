@@ -1,0 +1,254 @@
+/* ── Rewards Page ───────────────────────────────────────────── */
+
+.dr-rewards {
+  width: 100%;
+  min-height: 100vh;
+  background: transparent;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.dr-rewards-content {
+  padding: 32px 32px 64px;
+}
+
+/* ── Page Header ─────────────────────────────────────────────── */
+
+.rewards-page-header {
+  margin-bottom: 36px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.rewards-title {
+  font-size: 1.375rem;
+  font-weight: 600;
+  color: #EDEDEF;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.rewards-subtitle {
+  font-size: 0.875rem;
+  color: #8A8F98;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ── Loading ─────────────────────────────────────────────────── */
+
+.rewards-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 64px 0;
+  color: #8A8F98;
+  font-size: 0.875rem;
+}
+
+.rewards-loading-dot {
+  width: 32px;
+  height: 32px;
+  border: 2px solid rgba(94, 106, 210, 0.25);
+  border-top-color: #5E6AD2;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Reward Cards ────────────────────────────────────────────── */
+
+.rewards-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reward-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  padding: 20px 22px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.reward-card:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.11);
+}
+
+.reward-icon-container {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  background: rgba(94, 106, 210, 0.12);
+  border: 1px solid rgba(94, 106, 210, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.reward-icon {
+  font-size: 22px;
+  color: #818cf8;
+}
+
+.reward-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.reward-name {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #EDEDEF;
+  margin: 0 0 3px 0;
+}
+
+.reward-description {
+  font-size: 0.8125rem;
+  color: #8A8F98;
+  margin: 0 0 6px 0;
+  line-height: 1.45;
+}
+
+.reward-count {
+  font-size: 0.8125rem;
+  color: #5E6AD2;
+  font-weight: 500;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ── Points pill ─────────────────────────────────────────────── */
+
+.reward-points {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 18px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  flex-shrink: 0;
+  min-width: 72px;
+  gap: 2px;
+}
+
+.points-value {
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: #EDEDEF;
+  line-height: 1;
+}
+
+.points-label {
+  font-size: 0.6875rem;
+  color: #8A8F98;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 500;
+}
+
+/* ── Earned pill ─────────────────────────────────────────────── */
+
+.reward-earned {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 18px;
+  background: rgba(94, 106, 210, 0.12);
+  border: 1px solid rgba(94, 106, 210, 0.25);
+  border-radius: 10px;
+  flex-shrink: 0;
+  min-width: 80px;
+  gap: 2px;
+}
+
+.earned-value {
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: #818cf8;
+  line-height: 1;
+}
+
+.earned-label {
+  font-size: 0.6875rem;
+  color: rgba(129, 140, 248, 0.75);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 500;
+}
+
+/* ── Total Points ────────────────────────────────────────────── */
+
+.total-points-section {
+  margin-top: 32px;
+  display: flex;
+  justify-content: center;
+}
+
+.total-points-card {
+  background: rgba(94, 106, 210, 0.1);
+  border: 1px solid rgba(94, 106, 210, 0.25);
+  border-radius: 16px;
+  padding: 28px 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.total-label {
+  font-size: 0.75rem;
+  color: #8A8F98;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-weight: 600;
+}
+
+.total-value {
+  font-size: 3rem;
+  font-weight: 800;
+  color: #EDEDEF;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/* ── Responsive ─────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+  .dr-rewards-content {
+    padding: 20px 16px 48px;
+  }
+
+  .reward-card {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .reward-points,
+  .reward-earned {
+    flex: 1;
+    min-width: 80px;
+  }
+
+  .total-points-card {
+    padding: 24px 32px;
+    width: 100%;
+  }
+
+  .total-value {
+    font-size: 2.25rem;
+  }
+}

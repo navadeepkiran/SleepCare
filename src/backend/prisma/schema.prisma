@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Admin {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Clinic {
+  id              String         @id @default(uuid())
+  doctorId        String
+  clinicName      String
+  location        String
+  isDefault       Boolean        @default(false)
+  qrCode          String?        @map("qr_code")
+  qrCodeImageUrl  String?        @map("qr_code_image_url")
+  status          String         @default("pending")
+  requestedAt     DateTime       @default(now())
+  approvedAt      DateTime?
+  totalScans      Int            @default(0) @map("total_scans")
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  doctor          Doctor         @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  formResponses   FormResponse[]
+
+  @@index([doctorId])
+  @@index([status])
+}
+
+model Doctor {
+  id               String         @id @default(uuid())
+  firstName        String
+  middleName       String?
+  lastName         String
+  phoneNumber      String         @unique
+  email            String         @unique
+  age              Int
+  gender           String
+  hospitalLocation String
+  username         String         @unique
+  password         String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  status           String         @default("pending")
+  approvedAt       DateTime?
+  approvedBy       String?
+  qrCode           String?        @map("qr_code")
+  qrCodeImageUrl   String?        @map("qr_code_image_url")
+  points           Int            @default(0)
+  totalScans       Int            @default(0) @map("total_scans")
+  todayScans       Int            @default(0) @map("today_scans")
+  specialty        String         @default("General Medicine")
+  allowAccess      Boolean        @default(false)
+
+  clinics          Clinic[]
+  formResponses    FormResponse[]
+
+  @@index([status])
+}
+
+model FormResponse {
+  id          String   @id @default(uuid())
+  patientId   String
+  doctorId    String
+  clinicId    String?
+  formData    Json
+  submittedAt DateTime @default(now())
+
+  clinic  Clinic?  @relation(fields: [clinicId], references: [id])
+  doctor  Doctor   @relation(fields: [doctorId], references: [id])
+  patient Patient  @relation(fields: [patientId], references: [id])
+
+  @@index([clinicId])
+  @@index([doctorId])
+  @@index([patientId])
+  @@index([submittedAt])
+}
+
+model AdminLog {
+  id         String   @id @default(uuid())
+  action     String
+  doctorId   String?
+  doctorName String?
+  clinicId   String?
+  clinicName String?
+  reason     String?
+  timestamp  DateTime @default(now())
+
+  @@index([action])
+  @@index([timestamp])
+}
+
+model Patient {
+  id           String         @id @default(uuid())
+  firstName    String
+  middleName   String?
+  lastName     String
+  phoneNumber  String         @unique
+  email        String         @unique
+  age          Int
+  gender       String
+  username     String         @unique
+  password     String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  formResponses FormResponse[]
+}
