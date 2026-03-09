@@ -2,7 +2,29 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdArrowBack, MdRefresh, MdAssignment, MdClose, MdSearch, MdKeyboardArrowDown } from 'react-icons/md';
 
-const MultiSelectFilter = ({ label, items, selectedIds, onToggle, searchValue, onSearchChange, darkMode, getLabel, getCount }) => {
+/* ─── design tokens (shared with DoctorsListPage) ────── */
+const T = {
+    bg:         '#050506',
+    bgElevated: '#0a0a0c',
+    surface:    'rgba(255,255,255,0.05)',
+    surfaceHover:'rgba(255,255,255,0.08)',
+    border:     'rgba(255,255,255,0.06)',
+    borderHover:'rgba(255,255,255,0.10)',
+    fg:         '#EDEDEF',
+    fgMuted:    '#8A8F98',
+    accent:     '#5E6AD2',
+    accentBright:'#6872D9',
+    accentGlow: 'rgba(94,106,210,0.3)',
+};
+
+const card = {
+    background: 'linear-gradient(to bottom, rgba(255,255,255,0.07), rgba(255,255,255,0.02))',
+    border: '1px solid rgba(255,255,255,0.06)',
+    borderRadius: '16px',
+    boxShadow: '0 0 0 1px rgba(255,255,255,0.06), 0 4px 24px rgba(0,0,0,0.4)',
+};
+
+const MultiSelectFilter = ({ label, items, selectedIds, onToggle, searchValue, onSearchChange, getLabel, getCount }) => {
     const [open, setOpen] = useState(false);
     const ref = useRef(null);
 
@@ -17,44 +39,30 @@ const MultiSelectFilter = ({ label, items, selectedIds, onToggle, searchValue, o
 
     return (
         <div ref={ref} style={{ position: 'relative', flex: 1 }}>
-            {/* Trigger button */}
             <button
                 onClick={() => setOpen(o => !o)}
                 style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    background: darkMode ? '#334155' : '#f8fafc',
-                    border: `1px solid ${darkMode ? '#475569' : '#e2e8f0'}`,
-                    borderRadius: '8px',
-                    color: darkMode ? '#e2e8f0' : '#374151',
-                    cursor: 'pointer',
-                    fontSize: '0.875rem',
-                    fontWeight: '500',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '8px',
-                    textAlign: 'left'
+                    width: '100%', padding: '10px 14px',
+                    background: T.surface, border: `1px solid ${T.border}`,
+                    borderRadius: '8px', color: T.fg, cursor: 'pointer',
+                    fontSize: '0.85rem', fontWeight: '500',
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px',
+                    textAlign: 'left', fontFamily: "'Inter', system-ui, sans-serif", transition: 'all 0.2s',
                 }}
+                onMouseOver={e => e.currentTarget.style.background = T.surfaceHover}
+                onMouseOut={e => e.currentTarget.style.background = T.surface}
             >
-                <span>
-                    {selectedCount === 0 ? `All ${label}` : `${selectedCount} ${label} selected`}
-                </span>
+                <span>{selectedCount === 0 ? `All ${label}` : `${selectedCount} ${label} selected`}</span>
                 <MdKeyboardArrowDown size={18} style={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
             </button>
 
-            {/* Selected tags */}
             {selectedCount > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
                     {items.filter(item => selectedIds.has(item.id)).map(item => (
                         <span key={item.id} style={{
-                            display: 'inline-flex', alignItems: 'center', gap: '4px',
-                            padding: '3px 8px',
-                            background: darkMode ? '#1e3a5f' : '#dbeafe',
-                            color: darkMode ? '#93c5fd' : '#1d4ed8',
-                            borderRadius: '20px',
-                            fontSize: '0.75rem',
-                            fontWeight: '500'
+                            display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px',
+                            background: 'rgba(94,106,210,0.15)', color: '#818cf8',
+                            borderRadius: '20px', fontSize: '0.75rem', fontWeight: '500', border: '1px solid rgba(94,106,210,0.25)',
                         }}>
                             {getLabel(item)}
                             <MdClose size={12} style={{ cursor: 'pointer' }} onClick={() => onToggle(item.id)} />
@@ -62,49 +70,30 @@ const MultiSelectFilter = ({ label, items, selectedIds, onToggle, searchValue, o
                     ))}
                     <span
                         onClick={() => { items.forEach(item => { if (selectedIds.has(item.id)) onToggle(item.id); }); }}
-                        style={{ display: 'inline-flex', alignItems: 'center', padding: '3px 8px', background: 'transparent', color: darkMode ? '#94a3b8' : '#64748b', borderRadius: '20px', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline' }}
+                        style={{ display: 'inline-flex', alignItems: 'center', padding: '3px 8px', background: 'transparent', color: T.fgMuted, borderRadius: '20px', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline' }}
                     >Clear all</span>
                 </div>
             )}
 
-            {/* Dropdown */}
             {open && (
                 <div style={{
-                    position: 'absolute',
-                    top: '100%',
-                    left: 0,
-                    right: 0,
-                    zIndex: 100,
-                    marginTop: '4px',
-                    background: darkMode ? '#1e293b' : '#fff',
-                    border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
-                    borderRadius: '10px',
-                    boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
-                    overflow: 'hidden',
-                    minWidth: '260px'
+                    position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 100, marginTop: '4px',
+                    background: T.bgElevated, border: `1px solid ${T.border}`, borderRadius: '10px',
+                    boxShadow: '0 8px 32px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.06)',
+                    overflow: 'hidden', minWidth: '260px',
                 }}>
-                    {/* Search */}
-                    <div style={{ padding: '10px 12px', borderBottom: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <MdSearch size={16} color={darkMode ? '#94a3b8' : '#64748b'} />
+                    <div style={{ padding: '10px 12px', borderBottom: `1px solid ${T.border}`, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <MdSearch size={16} color={T.fgMuted} />
                         <input
-                            autoFocus
-                            value={searchValue}
-                            onChange={e => onSearchChange(e.target.value)}
+                            autoFocus value={searchValue} onChange={e => onSearchChange(e.target.value)}
                             placeholder={`Search ${label.toLowerCase()}...`}
-                            style={{
-                                flex: 1, border: 'none', outline: 'none',
-                                background: 'transparent',
-                                color: darkMode ? '#e2e8f0' : '#1e293b',
-                                fontSize: '0.875rem'
-                            }}
+                            style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', color: T.fg, fontSize: '0.85rem', fontFamily: "'Inter', system-ui, sans-serif" }}
                         />
-                        {searchValue && <MdClose size={14} style={{ cursor: 'pointer', color: darkMode ? '#94a3b8' : '#64748b' }} onClick={() => onSearchChange('')} />}
+                        {searchValue && <MdClose size={14} style={{ cursor: 'pointer', color: T.fgMuted }} onClick={() => onSearchChange('')} />}
                     </div>
-
-                    {/* Options list */}
                     <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
                         {filtered.length === 0 && (
-                            <div style={{ padding: '16px', color: darkMode ? '#94a3b8' : '#64748b', fontSize: '0.875rem', textAlign: 'center' }}>No results</div>
+                            <div style={{ padding: '16px', color: T.fgMuted, fontSize: '0.85rem', textAlign: 'center' }}>No results</div>
                         )}
                         {filtered.map(item => {
                             const checked = selectedIds.has(item.id);
@@ -113,19 +102,13 @@ const MultiSelectFilter = ({ label, items, selectedIds, onToggle, searchValue, o
                                 <label key={item.id} style={{
                                     display: 'flex', alignItems: 'center', gap: '10px',
                                     padding: '10px 14px', cursor: 'pointer',
-                                    background: checked ? (darkMode ? '#1e3a5f' : '#eff6ff') : 'transparent',
-                                    transition: 'background 0.15s'
+                                    background: checked ? 'rgba(94,106,210,0.12)' : 'transparent',
+                                    transition: 'background 0.15s',
                                 }}>
-                                    <input
-                                        type="checkbox"
-                                        checked={checked}
-                                        onChange={() => onToggle(item.id)}
-                                        style={{ accentColor: '#3b82f6', width: '15px', height: '15px', cursor: 'pointer' }}
-                                    />
-                                    <span style={{ flex: 1, color: darkMode ? '#e2e8f0' : '#1e293b', fontSize: '0.875rem' }}>{getLabel(item)}</span>
-                                    {count !== null && (
-                                        <span style={{ fontSize: '0.75rem', color: darkMode ? '#64748b' : '#94a3b8' }}>{count}</span>
-                                    )}
+                                    <input type="checkbox" checked={checked} onChange={() => onToggle(item.id)}
+                                        style={{ accentColor: '#10b981', width: '16px', height: '16px', cursor: 'pointer' }} />
+                                    <span style={{ flex: 1, color: T.fg, fontSize: '0.85rem' }}>{getLabel(item)}</span>
+                                    {count !== null && <span style={{ fontSize: '0.72rem', color: T.fgMuted }}>{count}</span>}
                                 </label>
                             );
                         })}
@@ -137,7 +120,6 @@ const MultiSelectFilter = ({ label, items, selectedIds, onToggle, searchValue, o
 };
 
 const FormResponsesPage = () => {
-    const [darkMode, setDarkMode] = useState(false);
     const [formResponses, setFormResponses] = useState([]);
     const [allDoctors, setAllDoctors] = useState([]);
     const [allClinics, setAllClinics] = useState([]);
@@ -223,356 +205,196 @@ const FormResponsesPage = () => {
     const isFiltered = selectedDoctorIds.size > 0 || selectedClinicIds.size > 0;
 
     return (
-        <div className={`app ${darkMode ? 'dark' : ''}`} style={{
+        <div style={{
             minHeight: '100vh',
             width: '100vw',
-            background: darkMode ? '#0f172a' : '#f8fafc'
+            background: T.bg,
+            fontFamily: "'Inter', system-ui, sans-serif",
+            color: T.fg,
+            position: 'relative',
+            overflow: 'hidden',
         }}>
-            <div style={{
-                background: darkMode ? '#1e293b' : '#fff',
-                minHeight: '100vh',
-                width: '100%',
-                padding: '40px'
-            }}>
-                <div style={{
-                    width: '100%',
-                    maxWidth: '1600px',
-                    margin: '0 auto'
-                }}>
-                    {/* Header */}
-                    <div style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginBottom: '40px',
-                        padding: '20px',
-                        background: darkMode ? '#0f172a' : '#f8fafc',
-                        borderRadius: '16px'
-                    }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                            <button
-                                onClick={() => navigate('/admin/dashboard')}
-                                style={{
-                                    padding: '12px',
-                                    background: darkMode ? '#334155' : '#e2e8f0',
-                                    border: 'none',
-                                    borderRadius: '12px',
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    color: darkMode ? '#f1f5f9' : '#1e293b',
-                                    transition: 'all 0.2s'
-                                }}
-                            >
-                                <MdArrowBack size={24} />
-                            </button>
-                            <div>
-                                <h1 style={{
-                                    fontSize: '2rem',
-                                    fontWeight: '700',
-                                    color: darkMode ? '#f1f5f9' : '#1e293b',
-                                    margin: '0 0 4px 0',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '12px'
-                                }}>
-                                    <MdAssignment /> Form Responses
-                                </h1>
-                                <p style={{
-                                    color: darkMode ? '#94a3b8' : '#64748b',
-                                    margin: 0,
-                                    fontSize: '0.875rem'
-                                }}>
-                                    View all form submissions across all doctors
-                                </p>
-                            </div>
+            <style>{`
+                @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+                @keyframes frBlobFloat { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-24px); } }
+            `}</style>
+
+            {/* Ambient blobs */}
+            <div style={{ position: 'fixed', top: '-200px', left: '50%', transform: 'translateX(-50%)', width: '1000px', height: '700px', background: 'radial-gradient(ellipse, rgba(94,106,210,0.18) 0%, transparent 70%)', filter: 'blur(100px)', borderRadius: '100%', pointerEvents: 'none', zIndex: 0, animation: 'frBlobFloat 10s ease-in-out infinite' }} />
+            <div style={{ position: 'fixed', bottom: '0', right: '-100px', width: '500px', height: '400px', background: 'radial-gradient(ellipse, rgba(129,140,248,0.08) 0%, transparent 70%)', filter: 'blur(80px)', borderRadius: '100%', pointerEvents: 'none', zIndex: 0 }} />
+
+            <div style={{ position: 'relative', zIndex: 1, padding: '32px 40px', maxWidth: '1600px', margin: '0 auto' }}>
+
+                {/* ── Header ── */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '32px' }}>
+                    <button
+                        onClick={() => navigate('/admin/dashboard')}
+                        style={{
+                            width: '38px', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            background: T.surface, border: `1px solid ${T.border}`, borderRadius: '10px',
+                            cursor: 'pointer', color: T.fg, transition: 'all 0.2s',
+                        }}
+                        onMouseOver={e => { e.currentTarget.style.background = T.surfaceHover; e.currentTarget.style.borderColor = T.borderHover; }}
+                        onMouseOut={e => { e.currentTarget.style.background = T.surface; e.currentTarget.style.borderColor = T.border; }}
+                    >
+                        <MdArrowBack size={18} />
+                    </button>
+                    <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <MdAssignment size={22} style={{ color: T.accent }} />
+                            <h1 style={{
+                                margin: 0, fontSize: '1.6rem', fontWeight: '700', letterSpacing: '-0.03em',
+                                background: 'linear-gradient(to bottom, #fff, rgba(255,255,255,0.7))',
+                                WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
+                            }}>
+                                Form Responses
+                            </h1>
                         </div>
-                        <button
-                            onClick={() => setDarkMode(!darkMode)}
-                            style={{
-                                padding: '10px 20px',
-                                background: darkMode ? '#334155' : '#e2e8f0',
-                                border: 'none',
-                                borderRadius: '8px',
-                                cursor: 'pointer',
-                                color: darkMode ? '#f1f5f9' : '#1e293b',
-                                fontWeight: '600'
-                            }}
-                        >
-                            {darkMode ? '☀️ Light' : '🌙 Dark'}
-                        </button>
+                        <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: T.fgMuted }}>View all form submissions across all doctors</p>
+                    </div>
+                </div>
+
+                {/* ── Stats + Filters ── */}
+                <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', gap: '16px', marginBottom: '24px', alignItems: 'start' }}>
+                    <div style={{ ...card, padding: '20px 24px' }}>
+                        <p style={{ color: T.fgMuted, fontSize: '0.78rem', margin: '0 0 4px', fontWeight: '500', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                            {isFiltered ? 'Filtered' : 'Total'}
+                        </p>
+                        <p style={{ fontSize: '2rem', fontWeight: '700', color: '#34d399', margin: '0 0 2px', letterSpacing: '-0.04em', lineHeight: 1 }}>
+                            {filteredResponses.length}
+                        </p>
+                        <p style={{ margin: 0, color: T.fgMuted, fontSize: '0.75rem' }}>Form Submissions</p>
                     </div>
 
-                    {/* Stats and Filter */}
-                    <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: '240px 1fr',
-                        gap: '20px',
-                        marginBottom: '30px',
-                        alignItems: 'start'
-                    }}>
-                        {/* Stats card */}
-                        <div style={{
-                            background: darkMode ? '#0f172a' : 'white',
-                            padding: '24px',
-                            borderRadius: '16px',
-                            border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '16px'
-                        }}>
-                            <div style={{
-                                width: '60px',
-                                height: '60px',
-                                borderRadius: '12px',
-                                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                color: 'white',
-                                fontSize: '1.5rem',
-                                fontWeight: '700'
-                            }}>
-                                {filteredResponses.length}
-                            </div>
-                            <div>
-                                <p style={{
-                                    margin: 0,
-                                    color: darkMode ? '#94a3b8' : '#64748b',
-                                    fontSize: '0.875rem'
-                                }}>
-                                    {isFiltered ? 'Filtered Responses' : 'Total Responses'}
-                                </p>
-                                <p style={{
-                                    margin: '4px 0 0 0',
-                                    color: darkMode ? '#f1f5f9' : '#1e293b',
-                                    fontSize: '1.25rem',
-                                    fontWeight: '600'
-                                }}>
-                                    Form Submissions
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Filters card */}
-                        <div style={{
-                            background: darkMode ? '#0f172a' : 'white',
-                            padding: '24px',
-                            borderRadius: '16px',
-                            border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`,
-                        }}>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                                <span style={{ fontWeight: '600', color: darkMode ? '#f1f5f9' : '#1e293b', fontSize: '0.9rem' }}>Filters</span>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                    {isFiltered && (
-                                        <button
-                                            onClick={() => { setSelectedDoctorIds(new Set()); setSelectedClinicIds(new Set()); }}
-                                            style={{
-                                                padding: '4px 12px', background: 'transparent',
-                                                border: `1px solid ${darkMode ? '#475569' : '#cbd5e1'}`,
-                                                borderRadius: '6px', cursor: 'pointer',
-                                                color: darkMode ? '#94a3b8' : '#64748b', fontSize: '0.8rem'
-                                            }}
-                                        >Clear all</button>
-                                    )}
+                    <div style={{ ...card, padding: '20px 24px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+                            <span style={{ fontWeight: '600', color: T.fg, fontSize: '0.85rem' }}>Filters</span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                {isFiltered && (
                                     <button
-                                        onClick={fetchFormResponses}
+                                        onClick={() => { setSelectedDoctorIds(new Set()); setSelectedClinicIds(new Set()); }}
                                         style={{
-                                            padding: '6px 14px',
-                                            background: darkMode ? '#334155' : '#f1f5f9',
-                                            border: 'none',
-                                            borderRadius: '8px',
-                                            cursor: 'pointer',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '6px',
-                                            color: darkMode ? '#e2e8f0' : '#64748b',
-                                            fontWeight: '600',
-                                            fontSize: '0.875rem'
+                                            padding: '4px 12px', background: 'transparent',
+                                            border: `1px solid ${T.border}`, borderRadius: '6px',
+                                            cursor: 'pointer', color: T.fgMuted, fontSize: '0.78rem',
+                                            fontFamily: "'Inter', system-ui, sans-serif",
                                         }}
-                                    >
-                                        <MdRefresh size={16} /> Refresh
-                                    </button>
-                                </div>
+                                    >Clear all</button>
+                                )}
+                                <button
+                                    onClick={fetchFormResponses}
+                                    style={{
+                                        padding: '7px 14px', background: T.surface,
+                                        border: `1px solid rgba(255,255,255,0.07)`, borderRadius: '8px',
+                                        cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px',
+                                        color: T.fgMuted, fontWeight: '500', fontSize: '0.8rem',
+                                        fontFamily: "'Inter', system-ui, sans-serif", transition: 'all 0.2s',
+                                    }}
+                                    onMouseOver={e => e.currentTarget.style.background = T.surfaceHover}
+                                    onMouseOut={e => e.currentTarget.style.background = T.surface}
+                                >
+                                    <MdRefresh size={15} /> Refresh
+                                </button>
                             </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '600', color: darkMode ? '#94a3b8' : '#64748b', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Doctors</label>
-                                    <MultiSelectFilter
-                                        label="Doctors"
-                                        items={allDoctors}
-                                        selectedIds={selectedDoctorIds}
-                                        onToggle={toggleDoctor}
-                                        searchValue={doctorSearch}
-                                        onSearchChange={setDoctorSearch}
-                                        darkMode={darkMode}
-                                        getLabel={d => `Dr. ${d.firstName} ${d.lastName}`}
-                                        getCount={d => formResponses.filter(r => r.doctorId === d.id).length}
-                                    />
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '600', color: darkMode ? '#94a3b8' : '#64748b', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Clinics</label>
-                                    <MultiSelectFilter
-                                        label="Clinics"
-                                        items={allClinics}
-                                        selectedIds={selectedClinicIds}
-                                        onToggle={toggleClinic}
-                                        searchValue={clinicSearch}
-                                        onSearchChange={setClinicSearch}
-                                        darkMode={darkMode}
-                                        getLabel={c => c.clinicName}
-                                        getCount={c => formResponses.filter(r => r.clinicId === c.id).length}
-                                    />
-                                </div>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '600', color: T.fgMuted, marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Doctors</label>
+                                <MultiSelectFilter
+                                    label="Doctors" items={allDoctors} selectedIds={selectedDoctorIds}
+                                    onToggle={toggleDoctor} searchValue={doctorSearch} onSearchChange={setDoctorSearch}
+                                    getLabel={d => `Dr. ${d.firstName} ${d.lastName}`}
+                                    getCount={d => formResponses.filter(r => r.doctorId === d.id).length}
+                                />
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '600', color: T.fgMuted, marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Clinics</label>
+                                <MultiSelectFilter
+                                    label="Clinics" items={allClinics} selectedIds={selectedClinicIds}
+                                    onToggle={toggleClinic} searchValue={clinicSearch} onSearchChange={setClinicSearch}
+                                    getLabel={c => c.clinicName}
+                                    getCount={c => formResponses.filter(r => r.clinicId === c.id).length}
+                                />
                             </div>
                         </div>
                     </div>
+                </div>
 
-                    {/* Responses List */}
-                    <div style={{
-                        background: darkMode ? '#0f172a' : 'white',
-                        padding: '32px',
-                        borderRadius: '16px',
-                        border: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
-                    }}>
-                        {loading && <p style={{ color: darkMode ? '#94a3b8' : '#64748b' }}>Loading...</p>}
+                {/* ── Responses Table ── */}
+                <div style={{ ...card, padding: '0', overflow: 'hidden' }}>
+                    {loading && <div style={{ padding: '24px', color: T.fgMuted, fontSize: '0.85rem' }}>Loading…</div>}
 
-                        {!loading && filteredResponses.length === 0 && (
-                            <div style={{
-                                textAlign: 'center',
-                                padding: '48px 24px',
-                                color: darkMode ? '#94a3b8' : '#64748b'
-                            }}>
-                                <MdAssignment size={64} style={{ opacity: 0.3, marginBottom: '16px' }} />
-                                <p style={{ fontSize: '1.1rem' }}>No form responses found</p>
-                            </div>
-                        )}
+                    {!loading && filteredResponses.length === 0 && (
+                        <div style={{ textAlign: 'center', padding: '64px 24px', color: T.fgMuted }}>
+                            <MdAssignment size={48} style={{ opacity: 0.15, display: 'block', margin: '0 auto 16px' }} />
+                            <p style={{ fontSize: '0.95rem', margin: 0 }}>No form responses found</p>
+                        </div>
+                    )}
 
-                        {!loading && filteredResponses.length > 0 && (
-                            <div style={{ overflowX: 'auto' }}>
-                                <table style={{
-                                    width: '100%',
-                                    borderCollapse: 'collapse'
-                                }}>
-                                    <thead>
-                                        <tr style={{
-                                            borderBottom: `2px solid ${darkMode ? '#334155' : '#e2e8f0'}`
-                                        }}>
-                                            <th style={{
-                                                padding: '12px',
-                                                textAlign: 'left',
-                                                color: darkMode ? '#f1f5f9' : '#1e293b',
-                                                fontWeight: '600'
-                                            }}>Patient Name</th>
-                                            <th style={{
-                                                padding: '12px',
-                                                textAlign: 'left',
-                                                color: darkMode ? '#f1f5f9' : '#1e293b',
-                                                fontWeight: '600'
-                                            }}>Doctor</th>
-                                            <th style={{
-                                                padding: '12px',
-                                                textAlign: 'left',
-                                                color: darkMode ? '#f1f5f9' : '#1e293b',
-                                                fontWeight: '600'
-                                            }}>Hospital</th>
-                                            <th style={{
-                                                padding: '12px',
-                                                textAlign: 'left',
-                                                color: darkMode ? '#f1f5f9' : '#1e293b',
-                                                fontWeight: '600'
-                                            }}>Contact</th>
-                                            <th style={{
-                                                padding: '12px',
-                                                textAlign: 'left',
-                                                color: darkMode ? '#f1f5f9' : '#1e293b',
-                                                fontWeight: '600'
-                                            }}>Date Submitted</th>
-                                            <th style={{
-                                                padding: '12px',
-                                                textAlign: 'left',
-                                                color: darkMode ? '#f1f5f9' : '#1e293b',
-                                                fontWeight: '600'
-                                            }}>Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {filteredResponses.map((response) => (
-                                            <tr key={response.id} style={{
-                                                borderBottom: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
+                    {!loading && filteredResponses.length > 0 && (
+                        <div style={{ overflowX: 'auto' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                <thead>
+                                    <tr>
+                                        {['Patient Name', 'Doctor', 'Hospital', 'Contact', 'Date Submitted', 'Actions'].map(col => (
+                                            <th key={col} style={{
+                                                padding: '14px 16px', textAlign: 'left',
+                                                background: 'rgba(255,255,255,0.02)',
+                                                color: T.fgMuted, fontWeight: '600', fontSize: '0.75rem',
+                                                textTransform: 'uppercase', letterSpacing: '0.06em',
+                                                borderBottom: `1px solid ${T.border}`,
                                             }}>
-                                                <td style={{
-                                                    padding: '16px 12px',
-                                                    color: darkMode ? '#f1f5f9' : '#1e293b'
-                                                }}>
-                                                    {response.patientName}
-                                                </td>
-                                                <td style={{
-                                                    padding: '16px 12px',
-                                                    color: darkMode ? '#94a3b8' : '#64748b',
-                                                    fontSize: '0.875rem'
-                                                }}>
-                                                    {response.doctorName}
-                                                </td>
-                                                <td style={{
-                                                    padding: '16px 12px',
-                                                    color: darkMode ? '#94a3b8' : '#64748b',
-                                                    fontSize: '0.875rem'
-                                                }}>
-                                                    {response.hospitalLocation}
-                                                </td>
-                                                <td style={{
-                                                    padding: '16px 12px',
-                                                    color: darkMode ? '#94a3b8' : '#64748b',
-                                                    fontSize: '0.875rem'
-                                                }}>
-                                                    {response.email || response.phoneNumber || 'N/A'}
-                                                </td>
-                                                <td style={{
-                                                    padding: '16px 12px',
-                                                    color: darkMode ? '#94a3b8' : '#64748b',
-                                                    fontSize: '0.875rem'
-                                                }}>
-                                                    {new Date(response.date).toLocaleString('en-US', {
-                                                        month: 'short',
-                                                        day: 'numeric',
-                                                        year: 'numeric',
-                                                        hour: 'numeric',
-                                                        minute: '2-digit',
-                                                        hour12: true
-                                                    })}
-                                                </td>
-                                                <td style={{
-                                                    padding: '16px 12px',
-                                                }}>
-                                                    <a
-                                                        href={`/api/responses/${response.id}/pdf`}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        style={{
-                                                            display: 'inline-flex',
-                                                            alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            padding: '6px 12px',
-                                                            borderRadius: '6px',
-                                                            background: darkMode ? '#1e293b' : '#f0fdf4',
-                                                            color: '#10b981',
-                                                            textDecoration: 'none',
-                                                            fontSize: '0.875rem',
-                                                            fontWeight: '600',
-                                                            border: `1px solid ${darkMode ? '#334155' : '#bbf7d0'}`
-                                                        }}
-                                                    >
-                                                        PDF
-                                                    </a>
-                                                </td>
-                                            </tr>
+                                                {col}
+                                            </th>
                                         ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </div>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {filteredResponses.map((response, i) => (
+                                        <tr
+                                            key={response.id}
+                                            style={{ borderBottom: i < filteredResponses.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none', transition: 'background 0.15s' }}
+                                            onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.025)'}
+                                            onMouseOut={e => e.currentTarget.style.background = 'transparent'}
+                                        >
+                                            <td style={{ padding: '14px 16px', color: T.fg, fontWeight: '500', fontSize: '0.88rem' }}>
+                                                {response.patientName}
+                                            </td>
+                                            <td style={{ padding: '14px 16px', color: T.fgMuted, fontSize: '0.85rem' }}>
+                                                {response.doctorName}
+                                            </td>
+                                            <td style={{ padding: '14px 16px', color: T.fgMuted, fontSize: '0.85rem' }}>
+                                                {response.hospitalLocation}
+                                            </td>
+                                            <td style={{ padding: '14px 16px', color: T.fgMuted, fontSize: '0.85rem' }}>
+                                                {response.email || response.phoneNumber || 'N/A'}
+                                            </td>
+                                            <td style={{ padding: '14px 16px', color: T.fgMuted, fontSize: '0.85rem' }}>
+                                                {new Date(response.date).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })}
+                                            </td>
+                                            <td style={{ padding: '14px 16px' }}>
+                                                <a
+                                                    href={`/api/responses/${response.id}/pdf`}
+                                                    target="_blank" rel="noopener noreferrer"
+                                                    style={{
+                                                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                                        padding: '5px 14px', borderRadius: '7px',
+                                                        background: 'rgba(16,185,129,0.12)', color: '#34d399',
+                                                        textDecoration: 'none', fontSize: '0.8rem', fontWeight: '600',
+                                                        border: '1px solid rgba(16,185,129,0.25)', transition: 'all 0.2s',
+                                                    }}
+                                                    onMouseOver={e => e.currentTarget.style.background = 'rgba(16,185,129,0.22)'}
+                                                    onMouseOut={e => e.currentTarget.style.background = 'rgba(16,185,129,0.12)'}
+                                                >
+                                                    PDF
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
