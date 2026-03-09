@@ -17,24 +17,79 @@ function randomChoice(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
-// Generate realistic form data
+// Generate realistic form data in the new YouForm format
 function generateFormData() {
-  const sleepQualities = ['Excellent', 'Good', 'Fair', 'Poor', 'Very Poor'];
-  const frequencies = ['Never', 'Rarely', 'Sometimes', 'Often', 'Always'];
-  const wakeUpFreqs = ['Never', 'Rarely (1-2 times per week)', 'Sometimes (3-4 times per week)', 'Often (5-6 times per week)', 'Always (Every night)'];
-  const snoringLevels = ['No', 'Yes - Mild', 'Yes - Moderate', 'Yes - Severe', "Don't Know"];
-  const tirednessLevels = ['Not Tired - Feel refreshed', 'Slightly Tired', 'Moderately Tired', 'Very Tired', 'Exhausted'];
-  const napFreqs = ['Never', 'Rarely', 'Sometimes (1-2 times per week)', 'Often (3-5 times per week)', 'Daily'];
+  const ages = ['Less than 30', '30-34', '35-39', '40-44', '45-49', '50-54', '55-59', '60 or older'];
+  const genders = ['Woman', 'Man', 'Non-binary', 'Prefer not to say'];
+  const fallAsleepTimes = ['Less than 15 minutes', '15-30 minutes', '31-60 minutes', 'More than 60 minutes'];
+  const sleepDurations = ['Less than 5 hours', '5-6 hours', '7-8 hours', 'More than 8 hours'];
+  const wakeUpRefreshed = ['Never', 'Occasionally (1-2 days a week)', 'Often (3-5 days a week)', 'Always'];
+  const yesNoOptions = ['Yes', 'No'];
+  const yesNoDontKnow = ['Yes', 'No', "Don't know"];
+  const screenUsageOptions = ['Every night', '3-5 days/week', '1-2 days/week', 'Never'];
+  const physicalConditionOptions = [
+    'Diabetes/Hypertension/Thyroid (Metabolic/Endocrine Disorders)',
+    'Heart & Circulatory (Cardiovascular Disease / Stroke / TIA)',
+    'Neurodegenerative Disease (Parkinsons / Alzheimers etc.)',
+    'Chronic pain (Arthritis / Fibromyalgia / Migraine or Frequent Headaches)',
+    'Respiratory & Digestive Conditions (Asthma / Lung Disease / GERD)',
+    'Cancer',
+    'None of the above',
+  ];
+  const mentalConditionOptions = [
+    'ADHD', 'Autism', 'Anxiety', 'Depression', 'Phobia(s)', 'PTSD', 'None of the above',
+  ];
+  const cities = ['Mumbai', 'Delhi', 'Bengaluru', 'Pune', 'Chennai', 'Hyderabad', 'Kolkata'];
+
+  // Pick random physical conditions (1-3 or none)
+  let physicalConditions;
+  if (Math.random() > 0.4) {
+    physicalConditions = ['None of the above'];
+  } else {
+    const count = Math.floor(Math.random() * 3) + 1;
+    physicalConditions = [];
+    const available = physicalConditionOptions.filter(c => c !== 'None of the above');
+    for (let i = 0; i < count && available.length > 0; i++) {
+      const idx = Math.floor(Math.random() * available.length);
+      physicalConditions.push(available.splice(idx, 1)[0]);
+    }
+  }
+
+  // Pick random mental conditions
+  let mentalConditions;
+  if (Math.random() > 0.35) {
+    mentalConditions = ['None of the above'];
+  } else {
+    const count = Math.floor(Math.random() * 3) + 1;
+    mentalConditions = [];
+    const available = mentalConditionOptions.filter(c => c !== 'None of the above');
+    for (let i = 0; i < count && available.length > 0; i++) {
+      const idx = Math.floor(Math.random() * available.length);
+      mentalConditions.push(available.splice(idx, 1)[0]);
+    }
+  }
 
   return {
-    sleepQuality: randomChoice(sleepQualities),
-    hoursOfSleep: Math.floor(Math.random() * 9) + 3, // 3-11 hours
-    snoring: randomChoice(snoringLevels),
-    nightmareFrequency: randomChoice(frequencies),
-    difficultyFallingAsleep: randomChoice(frequencies),
-    wakeUpAtNight: randomChoice(wakeUpFreqs),
-    morningTiredness: randomChoice(tirednessLevels),
-    napsDuringDay: randomChoice(napFreqs),
+    age: randomChoice(ages),
+    gender: randomChoice(genders),
+    height: String(Math.floor(Math.random() * 40) + 150), // 150-190 cm
+    weight: String(Math.floor(Math.random() * 50) + 45),  // 45-95 kg
+    fallAsleepTime: randomChoice(fallAsleepTimes),
+    sleepDuration: randomChoice(sleepDurations),
+    wakeUpRefreshed: randomChoice(wakeUpRefreshed),
+    snore: randomChoice(yesNoDontKnow),
+    stopBreathing: randomChoice(yesNoDontKnow),
+    daytimeTiredness: randomChoice(yesNoOptions),
+    sleepMeds: randomChoice(yesNoOptions),
+    screenUsage: randomChoice(screenUsageOptions),
+    screenTime: randomChoice(screenUsageOptions), // alias for backward compat
+    physicalConditions,
+    mentalConditions,
+    troubleFallingAsleep: randomChoice(yesNoOptions),
+    racingThoughts: randomChoice(yesNoOptions),
+    wakeUpEarly: randomChoice(yesNoOptions),
+    nightAwakenings: randomChoice(yesNoOptions),
+    city: randomChoice(cities),
   };
 }
 
@@ -60,7 +115,7 @@ async function main() {
   let doctors = await prisma.doctor.findMany({
     where: { username: { in: ['dr_rajesh', 'dr_priya', 'dr_arun'] } }
   });
-  
+
   if (doctors.length === 0) {
     doctors = await Promise.all([
       prisma.doctor.create({
@@ -68,50 +123,74 @@ async function main() {
           firstName: 'Rajesh',
           middleName: 'Kumar',
           lastName: 'Sharma',
-        phoneNumber: '+919876543210',
-        email: 'rajesh.sharma@hospital.com',
-        age: 45,
-        gender: 'Male',
-        hospitalLocation: 'Apollo Hospital, Delhi',
-        username: 'dr_rajesh',
-        password: 'doctor123',
-        status: 'approved', // Seed doctors are pre-approved for testing
-      },
-    }),
-    prisma.doctor.create({
-      data: {
-        firstName: 'Priya',
-        middleName: '',
-        lastName: 'Patel',
-        phoneNumber: '+919876543211',
-        email: 'priya.patel@hospital.com',
-        age: 38,
-        gender: 'Female',
-        hospitalLocation: 'Fortis Hospital, Mumbai',
-        username: 'dr_priya',
-        password: 'doctor123',
-        status: 'approved', // Seed doctors are pre-approved for testing
-      },
-    }),
-    prisma.doctor.create({
-      data: {
-        firstName: 'Arun',
-        middleName: 'Singh',
-        lastName: 'Verma',
-        phoneNumber: '+919876543212',
-        email: 'arun.verma@hospital.com',
-        age: 52,
-        gender: 'Male',
-        hospitalLocation: 'Max Hospital, Bangalore',
-        username: 'dr_arun',
-        password: 'doctor123',
-        status: 'approved', // Seed doctors are pre-approved for testing
-      },
-    }),
-  ]);
+          phoneNumber: '+919876543210',
+          email: 'rajesh.sharma@hospital.com',
+          age: 45,
+          gender: 'Male',
+          hospitalLocation: 'Apollo Hospital, Delhi',
+          username: 'dr_rajesh',
+          password: 'doctor123',
+          status: 'approved',
+        },
+      }),
+      prisma.doctor.create({
+        data: {
+          firstName: 'Priya',
+          middleName: '',
+          lastName: 'Patel',
+          phoneNumber: '+919876543211',
+          email: 'priya.patel@hospital.com',
+          age: 38,
+          gender: 'Female',
+          hospitalLocation: 'Fortis Hospital, Mumbai',
+          username: 'dr_priya',
+          password: 'doctor123',
+          status: 'approved',
+        },
+      }),
+      prisma.doctor.create({
+        data: {
+          firstName: 'Arun',
+          middleName: 'Singh',
+          lastName: 'Verma',
+          phoneNumber: '+919876543212',
+          email: 'arun.verma@hospital.com',
+          age: 52,
+          gender: 'Male',
+          hospitalLocation: 'Max Hospital, Bangalore',
+          username: 'dr_arun',
+          password: 'doctor123',
+          status: 'approved',
+        },
+      }),
+    ]);
     console.log(`Created ${doctors.length} doctors`);
   } else {
     console.log(`Doctors already exist: ${doctors.length}`);
+  }
+
+  // Create or get clinics for each doctor
+  const clinics = [];
+  for (const doctor of doctors) {
+    let clinic = await prisma.clinic.findFirst({
+      where: { doctorId: doctor.id, isDefault: true }
+    });
+    if (!clinic) {
+      clinic = await prisma.clinic.create({
+        data: {
+          doctorId: doctor.id,
+          clinicName: doctor.hospitalLocation,
+          location: doctor.hospitalLocation,
+          isDefault: true,
+          status: 'generated',
+          approvedAt: new Date(),
+        }
+      });
+      console.log(`Created default clinic for ${doctor.username}: ${clinic.id}`);
+    } else {
+      console.log(`Clinic already exists for ${doctor.username}: ${clinic.id}`);
+    }
+    clinics.push(clinic);
   }
 
   // Indian first names
@@ -139,7 +218,7 @@ async function main() {
     const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
     const gender = genders[Math.floor(Math.random() * genders.length)];
     const age = Math.floor(Math.random() * 50) + 20; // Age between 20-69
-    
+
     const patient = await prisma.patient.create({
       data: {
         firstName: firstName,
@@ -157,22 +236,30 @@ async function main() {
   }
   console.log(`Created ${patients.length} patients`);
 
-  // Create form responses - one per patient, distributed among doctors
-  // Date range: Dec 1, 2025 to Feb 4, 2026
+  // Create form responses - one per patient, distributed among doctors & clinics
   const startDate = new Date('2025-12-01');
   const endDate = new Date('2026-02-04');
-  
-  console.log('Creating form responses...');
+
+  console.log('Creating form responses with YouForm-format data...');
   const formResponses = [];
   for (let i = 0; i < patients.length; i++) {
-    const doctorIndex = i % doctors.length; // Distribute evenly among doctors
+    const doctorIndex = i % doctors.length;
     const submittedAt = randomDate(startDate, endDate);
-    
+    const formData = generateFormData();
+
+    // Add patient-specific fields to formData
+    formData.firstName = patients[i].firstName;
+    formData.lastName = patients[i].lastName;
+    formData.name = `${patients[i].firstName} ${patients[i].lastName}`;
+    formData.email = patients[i].email;
+    formData.phoneNumber = patients[i].phoneNumber;
+
     const response = await prisma.formResponse.create({
       data: {
         patientId: patients[i].id,
         doctorId: doctors[doctorIndex].id,
-        formData: generateFormData(),
+        clinicId: clinics[doctorIndex].id,
+        formData: formData,
         submittedAt: submittedAt,
       },
     });
