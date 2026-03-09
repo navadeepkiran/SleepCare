@@ -102,13 +102,13 @@ const Dashboard = () => {
       <div className="dashboard-content">
         {/* Clinic selector */}
         {clinics.length > 0 && (
-          <div style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '12px' }}>
             <label style={{
-              fontSize: '0.78rem',
-              fontWeight: '700',
-              color: '#8A8F98',
+              fontSize: '0.72rem',
+              fontWeight: '600',
+              color: 'rgba(255,255,255,0.35)',
               textTransform: 'uppercase',
-              letterSpacing: '0.07em',
+              letterSpacing: '0.08em',
               whiteSpace: 'nowrap',
             }}>
               Viewing clinic:
@@ -119,18 +119,20 @@ const Dashboard = () => {
               style={{
                 background: 'rgba(255,255,255,0.05)',
                 border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: '8px',
+                borderRadius: '10px',
                 color: '#EDEDEF',
-                padding: '7px 32px 7px 12px',
-                fontSize: '0.875rem',
+                padding: '8px 34px 8px 14px',
+                fontSize: '0.85rem',
                 fontFamily: "'Inter', system-ui, sans-serif",
                 fontWeight: '500',
                 cursor: 'pointer',
                 outline: 'none',
                 appearance: 'none',
+                backdropFilter: 'blur(12px)',
+                transition: 'all 0.2s ease',
                 backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A8F98' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`,
                 backgroundRepeat: 'no-repeat',
-                backgroundPosition: 'right 10px center',
+                backgroundPosition: 'right 12px center',
                 minWidth: '200px',
               }}
             >

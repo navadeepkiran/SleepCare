@@ -23,6 +23,38 @@ router.options('/login', (req, res) => {
 });
 
 /**
+ * Check if username exists (admin or doctor)
+ * POST /api/auth/check-username
+ * Body: { username }
+ */
+router.post('/check-username', async (req, res) => {
+    try {
+        const { username } = req.body;
+        if (!username) {
+            return res.status(400).json({ success: false, message: 'Username is required' });
+        }
+
+        const admin = await prisma.admin.findUnique({ where: { username } });
+        if (admin) {
+            return res.json({ success: true, exists: true });
+        }
+
+        const doctor = await prisma.doctor.findUnique({ where: { username } });
+        if (doctor) {
+            if (doctor.status !== 'approved') {
+                return res.json({ success: true, exists: true, pending: true });
+            }
+            return res.json({ success: true, exists: true });
+        }
+
+        return res.json({ success: true, exists: false });
+    } catch (error) {
+        console.error('Check username error:', error);
+        return res.status(500).json({ success: false, message: 'Server error' });
+    }
+});
+
+/**
  * Login endpoint - automatically detects if credentials are for admin or doctor
  * POST /api/auth/login
  * Body: { username, password }

@@ -519,6 +519,29 @@ app.get('/api/doctors', async (req, res) => {
         res.status(500).json({ error: 'Failed to fetch doctors' });
     }
 });
+// Get admin action notifications for a doctor (QR approve/reject/revoke)
+app.get('/api/doctors/:doctorId/admin-notifications', async (req, res) => {
+    try {
+        const { doctorId } = req.params;
+        const logs = await prisma.adminLog.findMany({
+            where: { doctorId },
+            orderBy: { timestamp: 'desc' },
+            take: 20
+        });
+        const notifications = logs.map(l => ({
+            id: l.id,
+            action: l.action,
+            clinicName: l.clinicName,
+            reason: l.reason,
+            timestamp: l.timestamp.toISOString()
+        }));
+        return res.json({ success: true, notifications });
+    } catch (error) {
+        console.error('Error fetching admin notifications:', error);
+        return res.status(500).json({ success: false, message: 'Failed to fetch notifications' });
+    }
+});
+
 app.use('/api/qr', qrRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/webhook', webhookRoutes);

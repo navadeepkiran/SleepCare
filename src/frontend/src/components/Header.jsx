@@ -1,13 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { MdMail, MdNotifications } from 'react-icons/md';
 import { getUser } from '../utils/roleAuth';
+import sleepalfalogo from '../assets/sleepalfalogo.png';
 import './Header.css';
 
 const Header = () => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [hasUnread, setHasUnread] = useState(false);
+  const notifRef = useRef(null);
   const user = getUser();
   const doctorId = localStorage.getItem('userId');
   const location = useLocation();
@@ -19,12 +21,15 @@ const Header = () => {
 
   // Load notifications from localStorage on mount
   useEffect(() => {
-    const stored = localStorage.getItem(`notifications_${doctorId}`);
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      setNotifications(parsed);
-      setHasUnread(parsed.some(n => !n.read));
-    }
+    const formStored = localStorage.getItem(`notifications_${doctorId}`);
+    const qrStored = localStorage.getItem(`qr_notifications_${doctorId}`);
+    const formNotifs = formStored ? JSON.parse(formStored) : [];
+    const qrNotifs = qrStored ? JSON.parse(qrStored) : [];
+    const all = [...formNotifs, ...qrNotifs]
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+      .slice(0, 8);
+    setNotifications(all);
+    setHasUnread(all.some(n => !n.read));
   }, [doctorId]);
 
   // Fetch responses and create notifications
@@ -77,6 +82,7 @@ const Header = () => {
           
           return {
             id: Date.now() + Math.random(),
+            type: 'form',
             message,
             date: date.toISOString(),
             read: false,
@@ -84,27 +90,112 @@ const Header = () => {
           };
         });
         
-        // Combine with existing, keep only latest 5
-        const combined = [...newNotifications, ...existingNotifs].slice(0, 5);
+        // Combine with existing form notifications only
+        const existingFormNotifs = existingNotifs.filter(n => n.type === 'form' || !n.type);
+        const combined = [...newNotifications, ...existingFormNotifs].slice(0, 5);
         
-        // Save to localStorage
+        // Save form notifications separately
         localStorage.setItem(`notifications_${doctorId}`, JSON.stringify(combined));
-        setNotifications(combined);
-        setHasUnread(combined.some(n => !n.read));
+        
+        // Now merge with QR notifications for display
+        mergeAllNotifications(combined);
       }
     } catch (error) {
       console.error('Error fetching notifications:', error);
     }
   };
 
-  // Poll for new responses every 10 seconds
+  // Fetch QR action notifications (approve/reject/revoke)
+  const fetchQRNotifications = async () => {
+    if (!doctorId) return;
+
+    try {
+      const response = await fetch(`/api/doctors/${doctorId}/admin-notifications`);
+      if (response.ok) {
+        const result = await response.json();
+        const adminNotifs = result.notifications || [];
+
+        const stored = localStorage.getItem(`qr_notifications_${doctorId}`);
+        const existingQRNotifs = stored ? JSON.parse(stored) : [];
+        const existingIds = new Set(existingQRNotifs.map(n => n.sourceId));
+
+        const newQRNotifs = adminNotifs
+          .filter(n => !existingIds.has(n.id))
+          .map(n => {
+            const actionMap = {
+              qr_approve: 'approved',
+              qr_reject: 'rejected',
+              qr_revoke: 'revoked',
+              clinic_revoke: 'revoked'
+            };
+            const status = actionMap[n.action] || n.action;
+            const clinicLabel = n.clinicName ? ` for ${n.clinicName}` : '';
+            const reasonLabel = n.reason ? ` — ${n.reason}` : '';
+
+            return {
+              id: Date.now() + Math.random(),
+              sourceId: n.id,
+              type: 'qr',
+              status,
+              message: `QR request${clinicLabel} was ${status}${reasonLabel}`,
+              date: n.timestamp,
+              read: false
+            };
+          });
+
+        if (newQRNotifs.length > 0) {
+          const combined = [...newQRNotifs, ...existingQRNotifs].slice(0, 10);
+          localStorage.setItem(`qr_notifications_${doctorId}`, JSON.stringify(combined));
+        }
+
+        // Merge with form notifications
+        const formStored = localStorage.getItem(`notifications_${doctorId}`);
+        const formNotifs = formStored ? JSON.parse(formStored) : [];
+        const qrStored = localStorage.getItem(`qr_notifications_${doctorId}`);
+        const qrNotifs = qrStored ? JSON.parse(qrStored) : [];
+        mergeAllNotifications(formNotifs, qrNotifs);
+      }
+    } catch (error) {
+      console.error('Error fetching QR notifications:', error);
+    }
+  };
+
+  // Merge form + QR notifications and update state
+  const mergeAllNotifications = (formNotifs, qrNotifs) => {
+    if (!qrNotifs) {
+      const qrStored = localStorage.getItem(`qr_notifications_${doctorId}`);
+      qrNotifs = qrStored ? JSON.parse(qrStored) : [];
+    }
+    const all = [...(formNotifs || []), ...qrNotifs]
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+      .slice(0, 8);
+    setNotifications(all);
+    setHasUnread(all.some(n => !n.read));
+  };
+
+  // Poll for new responses and QR notifications every 10 seconds
   useEffect(() => {
     if (doctorId) {
       fetchAndCreateNotifications();
-      const interval = setInterval(fetchAndCreateNotifications, 10000);
+      fetchQRNotifications();
+      const interval = setInterval(() => {
+        fetchAndCreateNotifications();
+        fetchQRNotifications();
+      }, 10000);
       return () => clearInterval(interval);
     }
   }, [doctorId]);
+
+  // Close notification popup on outside click
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (showNotifications && notifRef.current && !notifRef.current.contains(e.target)) {
+        toggleNotifications();
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showNotifications, notifications]);
 
   const handleMailClick = () => {
     window.open('https://sleepalfa.com/contact-us', '_blank');
@@ -114,7 +205,15 @@ const Header = () => {
     if (showNotifications) {
       // Closing - mark all as read
       const updatedNotifs = notifications.map(n => ({ ...n, read: true }));
-      localStorage.setItem(`notifications_${doctorId}`, JSON.stringify(updatedNotifs));
+
+      // Save form notifications
+      const formNotifs = updatedNotifs.filter(n => n.type === 'form' || !n.type);
+      localStorage.setItem(`notifications_${doctorId}`, JSON.stringify(formNotifs));
+
+      // Save QR notifications
+      const qrNotifs = updatedNotifs.filter(n => n.type === 'qr');
+      localStorage.setItem(`qr_notifications_${doctorId}`, JSON.stringify(qrNotifs));
+
       setNotifications(updatedNotifs);
       setHasUnread(false);
     }
@@ -135,33 +234,25 @@ const Header = () => {
 
   return (
     <header className="header">
-      {isDashboard
-        ? <h1 className="header-title">Hey, {displayName}</h1>
-        : <div style={{ width: 1 }} />
-      }
+      <div className="header-left">
+        <img src={sleepalfalogo} alt="SleepAlfa" className="header-logo" />
+        {isDashboard && <h1 className="header-title">Hey, {displayName}</h1>}
+      </div>
       <div className="header-actions">
         <button className="icon-btn" onClick={handleMailClick}>
           <MdMail />
         </button>
-        <div style={{ position: 'relative' }}>
+        <div ref={notifRef} style={{ position: 'relative' }}>
           <button className="icon-btn" onClick={toggleNotifications} style={{ position: 'relative' }}>
             <MdNotifications />
             {hasUnread && (
-              <span style={{
-                position: 'absolute',
-                top: '6px',
-                right: '6px',
-                width: '8px',
-                height: '8px',
-                background: '#ef4444',
-                borderRadius: '50%',
-                border: '2px solid white'
-              }} />
+              <span className="notif-dot" />
             )}
           </button>
 
           {showNotifications && (
             <div className="notification-popup">
+              <div className="notification-header">Notifications</div>
               {notifications.length === 0 ? (
                 <div className="notification-item">
                   <p className="notification-text" style={{ textAlign: 'center', color: '#94a3b8' }}>
@@ -169,12 +260,17 @@ const Header = () => {
                   </p>
                 </div>
               ) : (
-                notifications.map((notif) => (
-                  <div key={notif.id} className="notification-item" style={{ marginBottom: notifications.indexOf(notif) < notifications.length - 1 ? '12px' : '0' }}>
-                    <p className="notification-text">
-                      {notif.message}
-                    </p>
-                    <span className="notification-time">{formatNotificationDate(notif.date)}</span>
+                notifications.map((notif, idx) => (
+                  <div key={notif.id} className={`notification-item ${!notif.read ? 'unread' : ''}`} style={{ marginBottom: idx < notifications.length - 1 ? '4px' : '0' }}>
+                    <div className="notification-row">
+                      <span className={`notif-badge ${notif.type === 'qr' ? `qr-${notif.status}` : 'form'}`}>
+                        {notif.type === 'qr' ? 'QR' : '📋'}
+                      </span>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p className="notification-text">{notif.message}</p>
+                        <span className="notification-time">{formatNotificationDate(notif.date)}</span>
+                      </div>
+                    </div>
                   </div>
                 ))
               )}
