@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdAdminPanelSettings, MdPeople, MdQrCode2, MdLogout, MdCheck, MdClose, MdRefresh, MdAssignment, MdHistory } from 'react-icons/md';
 import { logout } from '../utils/roleAuth';
+import sleepalfalogo from '../assets/sleepalfalogo.png';
 
 const AdminDashboard = () => {
     const [darkMode, setDarkMode] = useState(false);
@@ -207,8 +208,7 @@ const AdminDashboard = () => {
                     width: '100%',
                     maxWidth: '1600px',
                     margin: '0 auto'
-                }}>
-                    {/* Header */}
+                }}>                    {/* Header */}
                     <div style={{
                         display: 'flex',
                         justifyContent: 'space-between',
@@ -218,24 +218,39 @@ const AdminDashboard = () => {
                         background: darkMode ? '#0f172a' : '#f8fafc',
                         borderRadius: '16px'
                     }}>
-                        <div>
-                            <h1 style={{
-                                fontSize: '2.5rem',
-                                fontWeight: '700',
-                                color: darkMode ? '#f1f5f9' : '#1e293b',
-                                margin: '0 0 8px 0',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '12px'
-                            }}>
-                                <MdAdminPanelSettings /> Admin Dashboard
-                            </h1>
-                            <p style={{
-                                color: darkMode ? '#94a3b8' : '#64748b',
-                                margin: 0
-                            }}>
-                                Manage doctors, approvals, and system settings
-                            </p>
+                        <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '20px'
+                        }}>
+                            <img 
+                                src={sleepalfalogo} 
+                                alt="SleepAlfa Logo" 
+                                style={{
+                                    height: '60px',
+                                    width: 'auto',
+                                    objectFit: 'contain'
+                                }}
+                            />
+                            <div>
+                                <h1 style={{
+                                    fontSize: '2.5rem',
+                                    fontWeight: '700',
+                                    color: darkMode ? '#f1f5f9' : '#1e293b',
+                                    margin: '0 0 8px 0',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '12px'
+                                }}>
+                                    <MdAdminPanelSettings /> Admin Dashboard
+                                </h1>
+                                <p style={{
+                                    color: darkMode ? '#94a3b8' : '#64748b',
+                                    margin: 0
+                                }}>
+                                    Manage doctors, approvals, and system settings
+                                </p>
+                            </div>
                         </div>
                         <button
                             onClick={handleLogout}
@@ -848,7 +863,7 @@ const AdminDashboard = () => {
                                 Cancel
                             </button>
                             <button
-                                onClick={() => { logout(); navigate('/login'); }}
+                                onClick={() => { logout(); navigate('/'); }}
                                 style={{ padding: '10px 24px', background: '#ef4444', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}
                             >
                                 Yes, Logout

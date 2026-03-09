@@ -10,71 +10,46 @@ const ResponseListPage = ({ onClose, darkMode }) => {
   const [showModal, setShowModal] = useState(false);
   const navigate = useNavigate();
 
+  const doctorId = localStorage.getItem('userId');
+
   useEffect(() => {
-    const doctorId = localStorage.getItem('userId');
     if (!doctorId) {
       setError('Please log in to view responses');
       return;
     }
-
     setLoading(true);
-
-    // Fetch doctor info to check allowAccess
     fetch(`/api/doctors/${doctorId}`)
       .then(r => r.json())
-      .then(data => {
-        if (data.allowAccess !== undefined) {
-          setDoctorAllowAccess(data.allowAccess);
-        }
-      })
+      .then(data => { if (data.allowAccess !== undefined) setDoctorAllowAccess(data.allowAccess); })
       .catch(err => console.error('Error fetching doctor info:', err));
 
-    // Fetch responses
     fetch(`/api/doctors/${doctorId}/responses`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (data && data.responses) setResponses(data.responses);
-        else setResponses([]);
-      })
+      .then(r => r.json())
+      .then(data => { setResponses(data?.responses ?? []); })
       .catch(() => setError('Failed to load responses'))
       .finally(() => setLoading(false));
   }, []);
 
   const handlePatientClick = (patientId) => {
-    if (!doctorAllowAccess) {
-      setShowModal(true);
-      return;
-    }
+    if (!doctorAllowAccess) { setShowModal(true); return; }
     navigate(`/doctor/patients/${patientId}/responses`);
   };
 
   return (
-    <div className={`response-page ${darkMode ? 'dark' : ''}`} style={{
-      background: darkMode ? '#0f172a' : '#f7f8fb'
-    }}>
-      <header className="response-page-header" style={{
-        background: darkMode ? '#1e293b' : '#fff',
-        borderBottom: `1px solid ${darkMode ? '#334155' : '#e2e8f0'}`
-      }}>
-        <h1 style={{ color: darkMode ? '#f1f5f9' : '#0f172a' }}>Response Feed</h1>
+    <div className={`response-page ${darkMode ? 'dark' : ''}`}>
+      <header className="response-page-header">
+        <h1>Response Feed</h1>
       </header>
 
-      {loading && <div className="response-loading" style={{ color: darkMode ? '#94a3b8' : '#64748b' }}>Loading…</div>}
+      {loading && <div className="response-loading">Loading…</div>}
       {error && <div className="response-error">{error}</div>}
 
-      <div className="response-list" style={{
-        background: darkMode ? '#0f172a' : '#f7f8fb'
-      }}>
+      <div className="response-list">
         {responses.map((r, idx) => (
-          <div key={r.id || `${r.patientName}-${r.date}`} className="response-row" style={{
-            background: darkMode ? '#1e293b' : 'white',
-            border: `1px solid ${darkMode ? '#334155' : 'transparent'}`,
-            display: 'flex',
-            alignItems: 'center'
-          }}>
+          <div key={r.id || `${r.patientName}-${r.date}`} className="response-row">
             <div
               className="response-left"
-              style={{ background: `linear-gradient(180deg, hsl(${(idx * 47) % 360} 85% 55%), hsl(${(idx * 47 + 60) % 360} 70% 45%))` }}
+              style={{ background: '#5E6AD2' }}
             />
             <div className="response-body">
               <div
@@ -82,20 +57,19 @@ const ResponseListPage = ({ onClose, darkMode }) => {
                 style={{
                   cursor: doctorAllowAccess && r.patientId ? 'pointer' : 'default',
                   textDecoration: doctorAllowAccess && r.patientId ? 'underline' : 'none',
-                  color: darkMode ? '#f1f5f9' : '#0f172a'
                 }}
                 onClick={() => r.patientId && handlePatientClick(r.patientId)}
                 title={doctorAllowAccess && r.patientId ? 'Click to view patient responses' : ''}
               >
                 {r.patientName === 'Anonymous User' && r.email ? r.email : r.patientName}
               </div>
-              <div className="response-submitted" style={{ color: darkMode ? '#94a3b8' : '#334155' }}>
+              <div className="response-submitted">
                 submitted the form at <span className="response-date">{r.date ? new Date(r.date).toLocaleString() : ''}</span>
               </div>
             </div>
           </div>
         ))}
-        {responses.length === 0 && !loading && <div className="no-responses" style={{ color: darkMode ? '#94a3b8' : '#666' }}>No responses found.</div>}
+        {responses.length === 0 && !loading && <div className="no-responses">No responses found.</div>}
       </div>
 
       {/* Permission Denied Modal */}

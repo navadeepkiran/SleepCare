@@ -1,401 +1,289 @@
-/* ─── Container & Header ─── */
+/* ─── Container ─── */
 .qr-display-container {
-    background: transparent;
-    padding: 0;
-    margin: 0;
-    max-width: 1200px;
+    font-family: 'Inter', system-ui, sans-serif;
+    max-width: 800px;
 }
 
 .qr-display-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
     margin-bottom: 28px;
-    text-align: left;
+    flex-wrap: wrap;
 }
 
 .qr-display-title {
-    font-size: 2rem;
+    font-size: 1.4rem;
     font-weight: 700;
-    color: #1e293b;
-    margin: 0 0 8px 0;
+    color: #EDEDEF;
+    margin: 0 0 4px 0;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
+    letter-spacing: -0.03em;
+    background: linear-gradient(to bottom, #ffffff, rgba(255,255,255,0.7));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
 }
 
 .qr-display-subtitle {
-    font-size: 14px;
-    color: #64748b;
+    font-size: 0.82rem;
+    color: #8A8F98;
     margin: 0;
 }
 
-/* ─── Error / Loading ─── */
 .qr-error {
-    background: rgba(239, 68, 68, 0.1);
-    border: 1px solid rgba(239, 68, 68, 0.3);
-    color: #dc2626;
-    padding: 12px;
-    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    color: #f87171;
+    padding: 12px 16px;
+    border-radius: 10px;
     margin-bottom: 20px;
-    text-align: center;
+    font-size: 0.875rem;
 }
 
 .qr-loading {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     padding: 48px 24px;
-    color: #64748b;
+    color: #8A8F98;
+    gap: 14px;
+    font-size: 0.9rem;
 }
 
 .spinner {
-    width: 48px;
-    height: 48px;
-    border: 4px solid #f1f5f9;
-    border-top-color: #3b82f6;
+    width: 36px;
+    height: 36px;
+    border: 3px solid rgba(255,255,255,0.06);
+    border-top-color: #5E6AD2;
     border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-    margin-bottom: 16px;
+    animation: spin 0.7s linear infinite;
 }
 
-@keyframes spin {
-    to { transform: rotate(360deg); }
-}
+@keyframes spin { to { transform: rotate(360deg); } }
 
-/* ─── Clinics Grid (card layout) ─── */
-.clinics-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 24px;
-    margin-top: 8px;
-}
+/* ─── Pending Section ─── */
+.pending-clinics-section { margin-bottom: 20px; }
 
-/* ─── Clinic Card ─── */
-.clinic-card {
-    background: white;
-    border: 1px solid #f1f5f9;
-    border-radius: 16px;
-    padding: 24px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    transition: box-shadow 0.2s, transform 0.2s;
-}
-
-.clinic-card:hover {
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-    transform: translateY(-2px);
-}
-
-.clinic-card.pending {
-    border-left: 4px solid #f59e0b;
-    background: #fffbeb;
-}
-
-.clinic-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.clinic-header h4,
-.clinic-header h5 {
-    margin: 0;
-    font-size: 17px;
-    font-weight: 650;
-    color: #1e293b;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.clinic-location {
-    margin: 0;
-    font-size: 13px;
-    color: #64748b;
-    line-height: 1.4;
-}
-
-.clinic-requested {
-    margin: 0;
-    font-size: 12px;
-    color: #94a3b8;
-}
-
-/* ─── Badges ─── */
-.default-badge {
-    display: inline-block;
-    font-size: 10px;
+.pending-section-label {
+    font-size: 0.72rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: #dbeafe;
-    color: #2563eb;
-    white-space: nowrap;
+    letter-spacing: 0.08em;
+    color: #fbbf24;
+    margin: 0 0 10px 0;
 }
 
-.status-badge {
-    display: inline-block;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 999px;
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-
-.status-badge.generated {
-    background: #dcfce7;
-    color: #16a34a;
-}
-
-.status-badge.pending {
-    background: #fef3c7;
-    color: #d97706;
-}
-
-/* ─── QR Image inside card ─── */
-.qr-image-container {
-    background: #f8fafc;
-    padding: 20px;
-    border-radius: 12px;
-    border: 1px solid #e2e8f0;
+.pending-clinic-alert {
     display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.qr-image {
-    display: block;
-    width: 100%;
-    max-width: 220px;
-    height: auto;
-    aspect-ratio: 1;
-    object-fit: contain;
-    border-radius: 8px;
-}
-
-/* ─── QR Info (URL section) ─── */
-.qr-info {
-    width: 100%;
-    background: #f8fafc;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    background: rgba(245, 158, 11, 0.07);
+    border: 1px solid rgba(245, 158, 11, 0.2);
     border-radius: 10px;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.qr-info-item {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.qr-info-item-with-button {
-    gap: 6px;
-}
-
-.qr-info-label {
-    font-size: 11px;
-    font-weight: 600;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.qr-info-value {
-    font-size: 13px;
-    color: #1e293b;
-    word-break: break-all;
-}
-
-code.qr-info-value {
-    background: white;
-    padding: 8px 10px;
-    border-radius: 6px;
-    border: 1px solid #e2e8f0;
-    font-family: 'Courier New', monospace;
-    font-size: 12px;
-    line-height: 1.4;
-}
-
-code.qr-info-value-with-copy {
-    padding-right: 6px;
-}
-
-.qr-copy-btn-wrapper {
-    display: flex;
-    align-items: stretch;
-    gap: 8px;
-}
-
-.qr-copy-btn-wrapper code {
-    flex: 1;
-    min-width: 0;
-}
-
-.qr-copy-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 12px;
-    font-size: 12px;
-    font-weight: 600;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    background: white;
-    color: #64748b;
-    cursor: pointer;
-    transition: all 0.15s;
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-
-.qr-copy-btn:hover {
-    background: #f1f5f9;
-    border-color: #cbd5e1;
-    color: #334155;
-}
-
-.qr-copy-btn.copied {
-    background: #dcfce7;
-    border-color: #86efac;
-    color: #16a34a;
-}
-
-/* ─── Action Buttons ─── */
-.qr-actions {
-    display: flex;
-    gap: 10px;
-    margin-top: auto;
-}
-
-.qr-btn {
-    padding: 10px 20px;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    border: none;
-}
-
-.qr-btn-primary {
-    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-    color: white;
-}
-
-.qr-btn-primary:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 14px rgba(59, 130, 246, 0.3);
-}
-
-.qr-btn-primary:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-}
-
-.qr-btn-secondary {
-    background: white;
-    color: #64748b;
-    border: 2px solid #e2e8f0;
-}
-
-.qr-btn-secondary:hover {
-    background: #f8fafc;
-    border-color: #cbd5e1;
-}
-
-.qr-btn-full {
-    width: 100%;
-}
-
-/* ─── New Clinic Request Button (bottom CTA) ─── */
-.new-clinic-cta {
-    display: flex;
-    justify-content: flex-start;
-    margin-top: 28px;
-}
-
-/* ─── Pending Clinics Section ─── */
-.pending-clinics-section {
     margin-bottom: 8px;
 }
 
-.pending-clinics-section h4 {
-    font-size: 16px;
-    font-weight: 650;
-    color: #92400e;
-    margin: 0 0 12px 0;
-}
+.pending-clinic-name { font-weight: 600; color: #EDEDEF; font-size: 0.9rem; }
+.pending-clinic-location { font-size: 0.8rem; color: #8A8F98; margin-top: 2px; }
 
-/* ─── New Clinic Form ─── */
-.new-clinic-form-container {
-    background: white;
-    border: 1px solid #f1f5f9;
-    border-radius: 16px;
-    padding: 24px;
-    margin-bottom: 24px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-
-.new-clinic-form-container h4 {
-    margin: 0 0 16px 0;
-    font-size: 17px;
-    font-weight: 650;
-    color: #0c4a6e;
-}
-
-.new-clinic-form {
+/* ─── Clinic List ─── */
+.clinic-list {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    background: linear-gradient(to bottom, rgba(255,255,255,0.07), rgba(255,255,255,0.02));
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.06), 0 4px 24px rgba(0,0,0,0.3);
+    overflow: hidden;
 }
 
-.form-group {
+/* ─── Clinic Row ─── */
+.clinic-row { border-bottom: 1px solid rgba(255,255,255,0.05); }
+.clinic-row:last-child { border-bottom: none; }
+
+.clinic-row-main {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    padding: 15px 20px;
+    gap: 14px;
+    transition: background 0.15s;
+}
+
+.clinic-row-main:hover { background: rgba(255,255,255,0.025); }
+
+.clinic-row-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(94,106,210,0.12);
+    border: 1px solid rgba(94,106,210,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #818cf8;
+    flex-shrink: 0;
+    font-size: 1.1rem;
+}
+
+.clinic-row-info { flex: 1; min-width: 0; }
+
+.clinic-row-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #EDEDEF;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    letter-spacing: -0.01em;
+}
+
+.clinic-row-location {
+    font-size: 0.78rem;
+    color: #8A8F98;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.clinic-row-actions {
+    display: flex;
     gap: 6px;
+    align-items: center;
+    flex-shrink: 0;
 }
 
-.form-group label {
-    font-size: 13px;
+/* ─── Badges ─── */
+.status-badge {
+    display: inline-block;
+    font-size: 0.62rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.status-badge.generated {
+    background: rgba(16,185,129,0.12);
+    color: #34d399;
+    border: 1px solid rgba(16,185,129,0.2);
+}
+
+.default-badge {
+    font-size: 0.6rem;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(94,106,210,0.15);
+    color: #818cf8;
+    border: 1px solid rgba(94,106,210,0.3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* ─── Action Buttons ─── */
+.qr-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    font-size: 0.77rem;
     font-weight: 600;
-    color: #334155;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: none;
+    font-family: 'Inter', system-ui, sans-serif;
+    white-space: nowrap;
 }
 
-.form-group input {
-    padding: 10px 14px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 14px;
-    color: #1e293b;
-    background: white;
-    transition: border-color 0.15s, box-shadow 0.15s;
+.qr-action-btn-show {
+    background: rgba(94,106,210,0.12);
+    color: #818cf8;
+    border: 1px solid rgba(94,106,210,0.22);
 }
 
-.form-group input:focus {
-    outline: none;
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+.qr-action-btn-show:hover { background: rgba(94,106,210,0.22); }
+.qr-action-btn-show.active {
+    background: #5E6AD2;
+    color: white;
+    border-color: #5E6AD2;
+    box-shadow: 0 0 0 1px rgba(94,106,210,0.5), 0 2px 8px rgba(94,106,210,0.3);
 }
 
-.form-group input::placeholder {
-    color: #94a3b8;
+.qr-action-btn-download {
+    background: rgba(255,255,255,0.05);
+    color: #8A8F98;
+    border: 1px solid rgba(255,255,255,0.07);
 }
 
-.form-actions {
+.qr-action-btn-download:hover { background: rgba(255,255,255,0.09); color: #EDEDEF; border-color: rgba(255,255,255,0.12); }
+
+.qr-action-btn-copy {
+    background: rgba(255,255,255,0.05);
+    color: #8A8F98;
+    border: 1px solid rgba(255,255,255,0.07);
+}
+
+.qr-action-btn-copy:hover { background: rgba(255,255,255,0.09); color: #EDEDEF; border-color: rgba(255,255,255,0.12); }
+.qr-action-btn-copy.copied { background: rgba(16,185,129,0.12); color: #34d399; border-color: rgba(16,185,129,0.25); }
+
+/* ─── Expanded QR Panel ─── */
+.qr-expand-panel {
+    padding: 20px 20px 24px 72px;
+    background: rgba(0,0,0,0.2);
+    border-top: 1px solid rgba(255,255,255,0.05);
     display: flex;
-    gap: 12px;
-    margin-top: 4px;
+    align-items: flex-start;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+.qr-image-wrapper {
+    background: #0a0a0c;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 14px;
+    flex-shrink: 0;
+}
+
+.qr-image { width: 160px; height: 160px; display: block; border-radius: 6px; }
+
+.qr-url-section {
+    flex: 1;
+    min-width: 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    justify-content: center;
+    padding-top: 4px;
+}
+
+.qr-url-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #8A8F98;
+}
+
+.qr-url-code {
+    background: rgba(94,106,210,0.08);
+    border: 1px solid rgba(94,106,210,0.18);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.75rem;
+    color: #818cf8;
+    word-break: break-all;
+    line-height: 1.5;
 }
 
 /* ─── Empty State ─── */
@@ -404,163 +292,102 @@ code.qr-info-value-with-copy {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 64px 24px;
-    color: #94a3b8;
-    gap: 16px;
-    background: white;
-    border-radius: 16px;
-    border: 1px solid #f1f5f9;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-
-.qr-empty p {
-    margin: 0;
-    font-size: 16px;
+    padding: 56px 24px;
+    color: #8A8F98;
+    gap: 12px;
+    background: rgba(255,255,255,0.02);
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.06);
+    font-size: 0.9rem;
     text-align: center;
 }
 
+.qr-empty p { margin: 0; }
+
+/* ─── CTA Row ─── */
+.qr-cta-row { display: flex; justify-content: flex-start; margin-top: 20px; }
+
+.qr-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    font-family: 'Inter', system-ui, sans-serif;
+}
+
+.qr-btn-primary {
+    background: #5E6AD2;
+    color: white;
+    box-shadow: 0 0 0 1px rgba(94,106,210,0.5), 0 4px 12px rgba(94,106,210,0.25);
+}
+
+.qr-btn-primary:hover:not(:disabled) {
+    background: #6872D9;
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 1px rgba(94,106,210,0.6), 0 6px 18px rgba(94,106,210,0.35);
+}
+
+.qr-btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.qr-btn-secondary {
+    background: rgba(255,255,255,0.05);
+    color: #8A8F98;
+    border: 1px solid rgba(255,255,255,0.07);
+}
+
+.qr-btn-secondary:hover { background: rgba(255,255,255,0.09); color: #EDEDEF; }
+
+/* ─── New Clinic Form ─── */
+.new-clinic-form-container {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+}
+
+.new-clinic-form-container h4 { margin: 0 0 16px 0; font-size: 0.95rem; font-weight: 700; color: #EDEDEF; }
+
+.new-clinic-form { display: flex; flex-direction: column; gap: 12px; }
+
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+
+.form-group label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #8A8F98;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.form-group input {
+    padding: 9px 13px;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    font-size: 0.875rem;
+    color: #EDEDEF;
+    background: #0a0a0c;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    font-family: 'Inter', system-ui, sans-serif;
+    outline: none;
+}
+
+.form-group input:focus { border-color: #5E6AD2; box-shadow: 0 0 0 3px rgba(94,106,210,0.15); }
+.form-group input::placeholder { color: rgba(255,255,255,0.2); }
+
+.form-actions { display: flex; gap: 10px; margin-top: 4px; }
+
 /* ─── Responsive ─── */
-@media (max-width: 700px) {
-    .qr-display-container {
-        padding: 20px;
-    }
-
-    .clinics-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .form-actions {
-        flex-direction: column;
-    }
-
-    .qr-copy-btn-wrapper {
-        flex-direction: column;
-    }
-}
-
-/* ─── Dark mode ─── */
-.app.dark .qr-display-container {
-    background: transparent;
-}
-
-.app.dark .qr-display-title {
-    color: #f1f5f9;
-}
-
-.app.dark .qr-display-subtitle {
-    color: #94a3b8;
-}
-
-.app.dark .clinic-card {
-    background: #1e293b;
-    border-color: #334155;
-}
-
-.app.dark .clinic-card:hover {
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-}
-
-.app.dark .clinic-card.pending {
-    background: #292524;
-    border-left-color: #f59e0b;
-}
-
-.app.dark .clinic-header h4,
-.app.dark .clinic-header h5 {
-    color: #f1f5f9;
-}
-
-.app.dark .clinic-location {
-    color: #94a3b8;
-}
-
-.app.dark .default-badge {
-    background: #1e3a5f;
-    color: #93c5fd;
-}
-
-.app.dark .status-badge.generated {
-    background: #14532d;
-    color: #86efac;
-}
-
-.app.dark .status-badge.pending {
-    background: #451a03;
-    color: #fcd34d;
-}
-
-.app.dark .qr-image-container {
-    background: #0f172a;
-    border-color: #334155;
-}
-
-.app.dark .qr-empty {
-    background: #1e293b;
-    border-color: #334155;
-}
-
-.app.dark .qr-info {
-    background: #0f172a;
-}
-
-.app.dark .qr-info-value {
-    color: #e2e8f0;
-}
-
-.app.dark code.qr-info-value {
-    background: #1e293b;
-    border-color: #475569;
-}
-
-.app.dark .qr-copy-btn {
-    background: #334155;
-    color: #cbd5e1;
-    border-color: #475569;
-}
-
-.app.dark .qr-copy-btn:hover {
-    background: #475569;
-}
-
-.app.dark .qr-copy-btn.copied {
-    background: #14532d;
-    border-color: #22c55e;
-    color: #86efac;
-}
-
-.app.dark .qr-btn-secondary {
-    background: #334155;
-    color: #e2e8f0;
-    border-color: #475569;
-}
-
-.app.dark .qr-btn-secondary:hover {
-    background: #475569;
-}
-
-.app.dark .new-clinic-form-container {
-    background: #1e293b;
-    border-color: #334155;
-}
-
-.app.dark .new-clinic-form-container h4 {
-    color: #93c5fd;
-}
-
-.app.dark .pending-clinics-section h4 {
-    color: #fcd34d;
-}
-
-.app.dark .form-group label {
-    color: #cbd5e1;
-}
-
-.app.dark .form-group input {
-    background: #1e293b;
-    border-color: #475569;
-    color: #f1f5f9;
-}
-
-.app.dark .form-group input:focus {
-    border-color: #3b82f6;
+@media (max-width: 600px) {
+    .clinic-row-main { flex-wrap: wrap; }
+    .clinic-row-actions { flex-wrap: wrap; }
+    .qr-expand-panel { padding: 16px; flex-direction: column; }
+    .form-actions { flex-direction: column; }
+    .qr-display-header { flex-direction: column; }
 }

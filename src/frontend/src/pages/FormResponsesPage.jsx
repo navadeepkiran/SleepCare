@@ -175,23 +175,23 @@ const FormResponsesPage = () => {
         }
     };
 
-    const fetchAllClinics = async () => {
-        try {
-            const response = await fetch('/api/admin/clinics');
-            const data = await response.json();
-            if (data.success) {
-                setAllClinics(data.clinics);
-            }
-        } catch (error) {
-            console.error('Error fetching clinics:', error);
-        }
-    };
-
     useEffect(() => {
         fetchFormResponses();
         fetchAllDoctors();
-        fetchAllClinics();
     }, []);
+
+    // Derive available clinics from responses
+    useEffect(() => {
+        const clinicsMap = new Map();
+        formResponses.forEach(r => {
+            if (r.clinicId && r.clinicName) {
+                if (!clinicsMap.has(r.clinicId)) {
+                    clinicsMap.set(r.clinicId, { id: r.clinicId, clinicName: r.clinicName });
+                }
+            }
+        });
+        setAllClinics(Array.from(clinicsMap.values()));
+    }, [formResponses]);
 
     const toggleDoctor = (id) => {
         setSelectedDoctorIds(prev => {
@@ -420,7 +420,7 @@ const FormResponsesPage = () => {
                                         searchValue={clinicSearch}
                                         onSearchChange={setClinicSearch}
                                         darkMode={darkMode}
-                                        getLabel={c => `${c.clinicName} (Dr. ${c.doctor?.firstName} ${c.doctor?.lastName})`}
+                                        getLabel={c => c.clinicName}
                                         getCount={c => formResponses.filter(r => r.clinicId === c.id).length}
                                     />
                                 </div>

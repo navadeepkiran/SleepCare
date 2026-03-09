@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react'
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import { useState } from 'react'
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 import Dashboard from './components/Dashboard'
 import DrRewards from './pages/DrRewards'
-import ResponseFeed from './components/ResponseFeed'
 import ResponseListPage from './pages/ResponseListPage'
 import QRCodePage from './pages/QRCodePage'
+import LandingPage from './pages/LandingPage'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import AdminDashboard from './pages/AdminDashboard'
@@ -25,23 +25,20 @@ function DashboardLayout() {
     if (path.includes('/responses')) return 'response_list';
     return 'dashboard';
   })
-  const [darkMode, setDarkMode] = useState(false)
 
   return (
-    <div className={`app ${darkMode ? 'dark' : ''}`}>
+    <div className="app">
       <Sidebar
         activeItem={activeItem}
         setActiveItem={setActiveItem}
-        darkMode={darkMode}
-        setDarkMode={setDarkMode}
       />
       <main className="main-content">
         <Routes>
-          <Route path="/dashboard" element={<Dashboard darkMode={darkMode} />} />
-          <Route path="/rewards" element={<DrRewards darkMode={darkMode} />} />
-          <Route path="/qrcode" element={<QRCodePage darkMode={darkMode} />} />
-          <Route path="/responses" element={<ResponseListPage darkMode={darkMode} />} />
-          <Route path="/patients/:patientId/responses" element={<PatientResponsesPage darkMode={darkMode} />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/rewards" element={<DrRewards />} />
+          <Route path="/qrcode" element={<QRCodePage />} />
+          <Route path="/responses" element={<ResponseListPage />} />
+          <Route path="/patients/:patientId/responses" element={<PatientResponsesPage />} />
         </Routes>
       </main>
     </div>
@@ -87,7 +84,7 @@ function App() {
             </ProtectedRoute>
           }
         />
-        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/" element={<LandingPage />} />
       </Routes>
     </Router>
   )

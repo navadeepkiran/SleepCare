@@ -2,7 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import bodyParser from 'body-parser';
 import bcrypt from 'bcryptjs';
-import { PrismaClient } from '@prisma/client';
+import pkg from '@prisma/client';
+const { PrismaClient } = pkg;
 import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
 import dotenv from 'dotenv';
@@ -96,7 +97,7 @@ app.post('/api/patients/register', async (req, res) => {
 // Doctor Registration
 app.post('/api/doctors/register', async (req, res) => {
     try {
-        const { firstName, middleName, lastName, phoneNumber, email, age, gender, hospitalLocation, username, password } = req.body;
+        const { firstName, middleName, lastName, phoneNumber, email, age, gender, clinicName, hospitalLocation, username, password } = req.body;
 
         // Check if doctor already exists
         const existingDoctor = await prisma.doctor.findFirst({
@@ -125,6 +126,7 @@ app.post('/api/doctors/register', async (req, res) => {
                 email,
                 age: parseInt(age),
                 gender,
+                clinicName,
                 hospitalLocation,
                 username,
                 password: hashedPassword,
@@ -303,9 +305,15 @@ app.post('/api/form-response', async (req, res) => {
 app.get('/api/doctors/:doctorId/responses', async (req, res) => {
     try {
         const { doctorId } = req.params;
+        const { clinicId } = req.query;
+
+        const where = { doctorId };
+        if (clinicId && clinicId !== 'all') {
+            where.clinicId = clinicId;
+        }
 
         const responses = await prisma.formResponse.findMany({
-            where: { doctorId },
+            where,
             include: {
                 patient: {
                     select: {
@@ -409,10 +417,16 @@ app.get('/api/doctors/:doctorId/patients/:patientId/responses', async (req, res)
 app.get('/api/doctors/:doctorId/chart-data', async (req, res) => {
     try {
         const { doctorId } = req.params;
+        const { clinicId } = req.query;
 
-        // Get all form responses for this doctor
+        const where = { doctorId };
+        if (clinicId && clinicId !== 'all') {
+            where.clinicId = clinicId;
+        }
+
+        // Get all form responses for this doctor (optionally filtered by clinic)
         const responses = await prisma.formResponse.findMany({
-            where: { doctorId },
+            where,
             select: {
                 submittedAt: true
             },

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { MdVisibility, MdVisibilityOff } from 'react-icons/md';
 import { login } from '../utils/roleAuth';
 import '../index.css';
+import bgImage from '../assets/bg.png';
 
 const Login = () => {
     const [username, setUsername] = useState('');
@@ -59,28 +60,21 @@ const Login = () => {
             alignItems: 'center',
             height: '100vh',
             width: '100vw',
-            background: '#020617',
-            backgroundImage: `
-                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
-                radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
-                radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%), 
-                radial-gradient(circle at 60% 50%, rgba(45, 212, 191, 0.15) 0%, rgba(15, 23, 42, 0) 60%),
-                radial-gradient(ellipse at 50% 50%, rgba(56, 189, 248, 0.15) 0%, rgba(2, 6, 23, 1) 100%)
-            `, // Complex dark blue/cyan gradient
-            color: '#fff',
-            fontFamily: "'Bricolage Grotesque', sans-serif",
+            background: `url(${bgImage}) center/cover no-repeat fixed`,
+            backgroundColor: '#050506',
+            color: '#F0F0F0',
+            fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
             position: 'relative',
             overflow: 'hidden'
         }}>
-            {/* Wave effect overlay (simulated with CSS) */}
+            {/* Dark overlay for better text contrast */}
             <div style={{
                 position: 'absolute',
                 top: 0,
                 left: 0,
                 right: 0,
                 bottom: 0,
-                background: 'linear-gradient(45deg, transparent 40%, rgba(6, 182, 212, 0.1) 45%, rgba(56, 189, 248, 0.1) 55%, transparent 60%)',
-                filter: 'blur(40px)',
+                background: 'rgba(5, 5, 6, 0.4)',
                 zIndex: 1,
                 pointerEvents: 'none'
             }} />
@@ -95,24 +89,24 @@ const Login = () => {
                 alignItems: 'center'
             }}>
                 <h1 style={{
-                    fontSize: '7rem',
-                    fontWeight: '800',
+                    fontSize: '5rem',
+                    fontWeight: '700',
                     lineHeight: 1,
-                    marginBottom: '0.2rem',
-                    letterSpacing: '-3px',
-                    textShadow: '0 10px 30px rgba(0,0,0,0.5)'
+                    marginBottom: '0.5rem',
+                    letterSpacing: '-2px',
+                    color: '#FFFFFF',
+                    fontFamily: "'Bricolage Grotesque', sans-serif"
                 }}>
                     SleepAlfa
                 </h1>
                 <div style={{
                     display: 'flex',
-                    justifyContent: 'space-between',
-                    width: '100%',
-                    padding: '0 10px', // Minor adjustment
-                    fontSize: '1.5rem',
-                    fontWeight: '300',
-                    opacity: 0.9,
-                    textShadow: '0 2px 4px rgba(0,0,0,0.5)'
+                    justifyContent: 'center',
+                    gap: '1rem',
+                    fontSize: '1rem',
+                    fontWeight: '400',
+                    color: '#F0F0F0',
+                    opacity: 0.9
                 }}>
                     <span>Sleep.</span>
                     <span>Heal.</span>
@@ -122,33 +116,34 @@ const Login = () => {
 
             {/* Login Form Container */}
             <div style={{
-                background: 'rgba(15, 23, 42, 0.6)',
-                backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: 'rgba(8, 8, 10, 0.72)',
+                backdropFilter: 'blur(32px) saturate(160%)',
+                WebkitBackdropFilter: 'blur(32px) saturate(160%)',
+                border: '1px solid rgba(255, 255, 255, 0.10)',
                 padding: '2.5rem',
-                borderRadius: '24px',
+                borderRadius: '20px',
                 width: '400px',
-                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+                boxShadow: '0 8px 48px rgba(0,0,0,0.60), inset 0 1px 0 rgba(255,255,255,0.07)',
                 zIndex: 20,
-                animation: 'fadeInUp 0.8s ease-out'
             }}>
                 <h3 style={{
                     textAlign: 'center',
                     marginBottom: '1.5rem',
-                    fontSize: '1.75rem',
+                    fontSize: '1.5rem',
                     fontWeight: 600,
-                    color: '#fff'
+                    color: '#F0F0F0',
+                    fontFamily: "'Bricolage Grotesque', sans-serif"
                 }}>
-                    Welcome Back
+                    Sign In
                 </h3>
 
                 {error && (
                     <div style={{
-                        background: 'rgba(239, 68, 68, 0.2)',
-                        border: '1px solid rgba(239, 68, 68, 0.5)',
-                        color: '#fecaca',
+                        background: 'rgba(220, 38, 38, 0.15)',
+                        border: '1px solid rgba(220, 38, 38, 0.4)',
+                        color: '#fca5a5',
                         padding: '0.75rem',
-                        borderRadius: '12px',
+                        borderRadius: '8px',
                         marginBottom: '1.5rem',
                         fontSize: '0.875rem',
                         textAlign: 'center'
@@ -159,7 +154,7 @@ const Login = () => {
 
                 <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                     <div>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: 'rgba(255, 255, 255, 0.8)', marginBottom: '0.5rem' }}>
+                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#8A8F98', marginBottom: '0.5rem' }}>
                             Username
                         </label>
                         <input
@@ -170,20 +165,26 @@ const Login = () => {
                             style={{
                                 width: '100%',
                                 padding: '0.75rem 1rem',
-                                borderRadius: '12px',
-                                border: '1px solid rgba(255, 255, 255, 0.2)',
-                                background: 'rgba(0, 0, 0, 0.2)',
-                                color: '#fff',
+                                borderRadius: '8px',
+                                border: '1px solid rgba(255,255,255,0.08)',
+                                background: 'rgba(255,255,255,0.04)',
+                                color: '#EDEDEF',
                                 fontSize: '1rem',
                                 outline: 'none',
                                 transition: 'all 0.2s',
                             }}
-                            onFocus={(e) => e.target.style.background = 'rgba(0, 0, 0, 0.4)'}
-                            onBlur={(e) => e.target.style.background = 'rgba(0, 0, 0, 0.2)'}
+                            onFocus={(e) => {
+                                e.target.style.background = 'rgba(94,106,210,0.1)';
+                                e.target.style.borderColor = '#5E6AD2';
+                            }}
+                            onBlur={(e) => {
+                                e.target.style.background = 'rgba(255,255,255,0.04)';
+                                e.target.style.borderColor = 'rgba(255,255,255,0.08)';
+                            }}
                         />
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: 'rgba(255, 255, 255, 0.8)', marginBottom: '0.5rem' }}>
+                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#8A8F98', marginBottom: '0.5rem' }}>
                             Password
                         </label>
                         <div style={{ position: 'relative' }}>
@@ -195,17 +196,23 @@ const Login = () => {
                                 style={{
                                     width: '100%',
                                     padding: '0.75rem 1rem',
-                                    borderRadius: '12px',
-                                    border: '1px solid rgba(255, 255, 255, 0.2)',
-                                    background: 'rgba(0, 0, 0, 0.2)',
-                                    color: '#fff',
+                                    borderRadius: '8px',
+                                    border: '1px solid rgba(255,255,255,0.08)',
+                                    background: 'rgba(255,255,255,0.04)',
+                                    color: '#EDEDEF',
                                     fontSize: '1rem',
                                     outline: 'none',
                                     transition: 'all 0.2s',
                                     paddingRight: '2.5rem'
                                 }}
-                                onFocus={(e) => e.target.style.background = 'rgba(0, 0, 0, 0.4)'}
-                                onBlur={(e) => e.target.style.background = 'rgba(0, 0, 0, 0.2)'}
+                                onFocus={(e) => {
+                                    e.target.style.background = 'rgba(94,106,210,0.1)';
+                                    e.target.style.borderColor = '#5E6AD2';
+                                }}
+                                onBlur={(e) => {
+                                    e.target.style.background = 'rgba(255,255,255,0.04)';
+                                    e.target.style.borderColor = 'rgba(255,255,255,0.08)';
+                                }}
                             />
                             <button
                                 type="button"
@@ -218,10 +225,13 @@ const Login = () => {
                                     background: 'none',
                                     border: 'none',
                                     cursor: 'pointer',
-                                    color: 'rgba(255, 255, 255, 0.6)',
+                                    color: '#8A8F98',
                                     display: 'flex',
-                                    alignItems: 'center'
+                                    alignItems: 'center',
+                                    transition: 'color 0.2s'
                                 }}
+                                onMouseEnter={(e) => e.target.style.color = '#818cf8'}
+                                onMouseLeave={(e) => e.target.style.color = '#8A8F98'}
                             >
                                 {showPassword ? <MdVisibilityOff size={20} /> : <MdVisibility size={20} />}
                             </button>
@@ -231,35 +241,45 @@ const Login = () => {
                         type="submit"
                         style={{
                             padding: '0.875rem',
-                            background: '#fff',
-                            color: '#0f766e',
+                            background: '#5E6AD2',
+                            color: 'white',
                             border: 'none',
-                            borderRadius: '12px',
+                            borderRadius: '8px',
                             fontWeight: '700',
                             fontSize: '1rem',
                             cursor: 'pointer',
                             marginTop: '0.5rem',
-                            transition: 'transform 0.2s',
-                            fontFamily: "'Bricolage Grotesque', sans-serif",
+                            transition: 'all 0.2s',
+                            fontFamily: "'Inter', system-ui, sans-serif",
+                            boxShadow: '0 0 0 1px rgba(94,106,210,0.5), 0 4px 12px rgba(94,106,210,0.3)'
                         }}
-                        onMouseOver={(e) => e.target.style.transform = 'scale(1.02)'}
-                        onMouseOut={(e) => e.target.style.transform = 'scale(1)'}
+                        onMouseOver={(e) => {
+                            e.target.style.background = '#6872D9';
+                            e.target.style.transform = 'translateY(-1px)';
+                        }}
+                        onMouseOut={(e) => {
+                            e.target.style.background = '#5E6AD2';
+                            e.target.style.transform = 'translateY(0)';
+                        }}
                     >
                         Sign In
                     </button>
 
-                    <p style={{ textAlign: 'center', fontSize: '0.875rem', color: 'rgba(255, 255, 255, 0.7)', marginTop: '1rem' }}>
+                    <p style={{ textAlign: 'center', fontSize: '0.875rem', color: '#8A8F98', marginTop: '1rem' }}>
                         New doctor?{' '}
                         <span
                             onClick={() => navigate('/register')}
                             style={{
-                                color: '#10b981',
+                                color: '#818cf8',
                                 cursor: 'pointer',
                                 textDecoration: 'underline',
-                                fontWeight: '600'
+                                fontWeight: '600',
+                                transition: 'color 0.2s'
                             }}
+                            onMouseEnter={(e) => e.target.style.color = '#EDEDEF'}
+                            onMouseLeave={(e) => e.target.style.color = '#818cf8'}
                         >
-                            Register here
+                            Sign Up
                         </span>
                     </p>
                 </form>

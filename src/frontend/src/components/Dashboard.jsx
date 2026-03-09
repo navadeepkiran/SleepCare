@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import Header from './Header';
 import StatsCard from './StatsCard';
 import ChartComponent from './Chart';
 import './Dashboard.css';
 
-const Dashboard = ({ darkMode }) => {
+const Dashboard = () => {
   const [formStats, setFormStats] = useState({
     todayCount: 0,
     totalCount: 0,
@@ -17,30 +16,43 @@ const Dashboard = ({ darkMode }) => {
     loading: true
   });
 
-  // Get doctor ID from localStorage (you'll need to set this during login)
+  const [clinics, setClinics] = useState([]);
+  const [selectedClinicId, setSelectedClinicId] = useState('all');
+
   const doctorId = localStorage.getItem('userId');
+
+  const fetchClinics = async () => {
+    if (!doctorId) return;
+    try {
+      const res = await fetch(`/api/qr/clinics/${doctorId}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          const generated = (data.clinics || []).filter(c => c.status === 'generated');
+          setClinics(generated);
+        }
+      }
+    } catch (e) {
+      console.error('Error fetching clinics:', e);
+    }
+  };
 
   // Fetch form responses
   const fetchFormResponses = async () => {
     if (!doctorId) return;
-
     try {
-      const response = await fetch(`/api/doctors/${doctorId}/responses`);
+      const url = selectedClinicId === 'all'
+        ? `/api/doctors/${doctorId}/responses`
+        : `/api/doctors/${doctorId}/responses?clinicId=${selectedClinicId}`;
+      const response = await fetch(url);
       if (response.ok) {
         const result = await response.json();
-        const data = result.responses || result; // Handle both formats
-        
-        // Count today's forms
+        const data = result.responses || result;
         const today = new Date().toDateString();
-        const todayForms = data.filter(form => 
+        const todayForms = data.filter(form =>
           new Date(form.date || form.submittedAt).toDateString() === today
         ).length;
-
-        setFormStats({
-          todayCount: todayForms,
-          totalCount: data.length,
-          loading: false
-        });
+        setFormStats({ todayCount: todayForms, totalCount: data.length, loading: false });
       }
     } catch (error) {
       console.error('Error fetching form responses:', error);
@@ -51,17 +63,14 @@ const Dashboard = ({ darkMode }) => {
   // Fetch chart data
   const fetchChartData = async () => {
     if (!doctorId) return;
-
     try {
-      const response = await fetch(`/api/doctors/${doctorId}/chart-data`);
+      const url = selectedClinicId === 'all'
+        ? `/api/doctors/${doctorId}/chart-data`
+        : `/api/doctors/${doctorId}/chart-data?clinicId=${selectedClinicId}`;
+      const response = await fetch(url);
       if (response.ok) {
         const data = await response.json();
-        console.log('Chart data received:', data);
-        setChartData({
-          rewardsData: data.rewardsData,
-          scansData: data.scansData,
-          loading: false
-        });
+        setChartData({ rewardsData: data.rewardsData, scansData: data.scansData, loading: false });
       }
     } catch (error) {
       console.error('Error fetching chart data:', error);
@@ -69,41 +78,81 @@ const Dashboard = ({ darkMode }) => {
     }
   };
 
-  // Initial fetch
   useEffect(() => {
-    fetchFormResponses();
-    fetchChartData();
+    fetchClinics();
   }, [doctorId]);
 
-  // Polling - fetch every 10 seconds for live updates
+  useEffect(() => {
+    setFormStats(prev => ({ ...prev, loading: true }));
+    setChartData(prev => ({ ...prev, loading: true }));
+    fetchFormResponses();
+    fetchChartData();
+  }, [doctorId, selectedClinicId]);
+
   useEffect(() => {
     const interval = setInterval(() => {
       fetchFormResponses();
       fetchChartData();
-    }, 10000); // 10 seconds
-
+    }, 10000);
     return () => clearInterval(interval);
-  }, [doctorId]);
+  }, [doctorId, selectedClinicId]);
 
   return (
-    <div className={`dashboard ${darkMode ? 'dark' : ''}`} style={{
-      background: darkMode ? '#0f172a' : '#f8fafc'
-    }}>
-      <Header darkMode={darkMode} />
-      <div className="dashboard-content" style={{
-        background: darkMode ? '#0f172a' : '#f8fafc'
-      }}>
+    <div className="dashboard">
+      <div className="dashboard-content">
+        {/* Clinic selector */}
+        {clinics.length > 0 && (
+          <div style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <label style={{
+              fontSize: '0.78rem',
+              fontWeight: '700',
+              color: '#8A8F98',
+              textTransform: 'uppercase',
+              letterSpacing: '0.07em',
+              whiteSpace: 'nowrap',
+            }}>
+              Viewing clinic:
+            </label>
+            <select
+              value={selectedClinicId}
+              onChange={e => setSelectedClinicId(e.target.value)}
+              style={{
+                background: 'rgba(255,255,255,0.05)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: '8px',
+                color: '#EDEDEF',
+                padding: '7px 32px 7px 12px',
+                fontSize: '0.875rem',
+                fontFamily: "'Inter', system-ui, sans-serif",
+                fontWeight: '500',
+                cursor: 'pointer',
+                outline: 'none',
+                appearance: 'none',
+                backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A8F98' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`,
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'right 10px center',
+                minWidth: '200px',
+              }}
+            >
+              <option value="all" style={{ background: '#0a0a0c' }}>All Clinics</option>
+              {clinics.map(c => (
+                <option key={c.id} value={c.id} style={{ background: '#0a0a0c' }}>{c.clinicName}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div className="stats-row">
           <StatsCard
             title="Today's Form Submissions"
             value={formStats.loading ? '...' : formStats.todayCount.toString()}
-            subtitle="+New Today"
+            subtitle={selectedClinicId === 'all' ? '+New Today (All Clinics)' : `+New Today — ${clinics.find(c=>c.id===selectedClinicId)?.clinicName || ''}`}
             icon="qr-today"
           />
           <StatsCard
             title="Total Form Submissions"
             value={formStats.loading ? '...' : formStats.totalCount.toString()}
-            subtitle="Till Today"
+            subtitle={selectedClinicId === 'all' ? 'All Clinics' : clinics.find(c=>c.id===selectedClinicId)?.clinicName || ''}
             icon="qr-total"
           />
           <StatsCard
@@ -117,21 +166,22 @@ const Dashboard = ({ darkMode }) => {
         {!chartData.loading && chartData.rewardsData.labels.length > 0 ? (
           <div className="charts-row">
             <ChartComponent
+              key={`rewards-${selectedClinicId}`}
               title="Rewards Earned Over Time"
               data={chartData.rewardsData}
-              color="#f59e0b"
-              gradientColor="rgba(245, 158, 11, 0.2)"
+              color="#5E6AD2"
+              gradientColor="rgba(94, 106, 210, 0.3)"
             />
-
             <ChartComponent
+              key={`scans-${selectedClinicId}`}
               title="Form Submissions Over Time"
               data={chartData.scansData}
-              color="#3b82f6"
-              gradientColor="rgba(59, 130, 246, 0.2)"
+              color="#818cf8"
+              gradientColor="rgba(129, 140, 248, 0.2)"
             />
           </div>
         ) : (
-          <div style={{ textAlign: 'center', padding: '2rem', color: '#666' }}>
+          <div style={{ textAlign: 'center', padding: '2rem', color: '#8A8F98' }}>
             {chartData.loading ? 'Loading charts...' : 'No data available yet. Submit forms to see charts.'}
           </div>
         )}

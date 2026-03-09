@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import Header from '../components/Header';
-import { MdDescription } from 'react-icons/md';
+import { MdDescription, MdStar, MdTrendingUp } from 'react-icons/md';
 import './DrRewards.css';
 
 const DrRewards = () => {
@@ -45,13 +44,11 @@ const DrRewards = () => {
       title: 'Form Submissions',
       points: 10,
       icon: MdDescription,
-      description: 'Earn 10 points for each form submitted',
-      color: '#10b981',
+      description: 'Earn 10 points for each sleep form submitted by a patient via your QR',
       count: formCount,
     },
   ];
 
-  // Calculate earned points for each category
   const earnedPoints = rewardItems.map(item => ({
     ...item,
     earned: item.points * item.count
@@ -59,26 +56,35 @@ const DrRewards = () => {
 
   return (
     <div className="dr-rewards">
-      <Header />
       <div className="dr-rewards-content">
-        <h2 className="rewards-title">Points for Activities</h2>
+        <div className="rewards-page-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
+            <MdStar size={22} style={{ color: '#5E6AD2' }} />
+            <h2 className="rewards-title">Points & Rewards</h2>
+          </div>
+          <p className="rewards-subtitle">Earn points by collecting patient sleep assessments</p>
+        </div>
 
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>
-            <p>Loading rewards data...</p>
+          <div className="rewards-loading">
+            <div className="rewards-loading-dot" />
+            <p>Loading rewards…</p>
           </div>
         ) : (
           <>
             <div className="rewards-grid">
               {earnedPoints.map((item) => (
-                <div key={item.id} className="reward-card" style={{ '--accent-color': item.color }}>
+                <div key={item.id} className="reward-card">
                   <div className="reward-icon-container">
                     <item.icon className="reward-icon" />
                   </div>
                   <div className="reward-info">
                     <h3 className="reward-name">{item.title}</h3>
                     <p className="reward-description">{item.description}</p>
-                    <p className="reward-count">{item.count} completed</p>
+                    <p className="reward-count">
+                      <MdTrendingUp style={{ verticalAlign: 'middle', marginRight: '4px' }} />
+                      {item.count} completed
+                    </p>
                   </div>
                   <div className="reward-points">
                     <span className="points-value">{item.points}</span>
@@ -94,6 +100,7 @@ const DrRewards = () => {
 
             <div className="total-points-section">
               <div className="total-points-card">
+                <MdStar size={28} style={{ color: 'rgba(255,255,255,0.7)', marginBottom: '8px' }} />
                 <span className="total-label">Total Points Earned</span>
                 <span className="total-value">{totalPoints.toLocaleString()}</span>
               </div>

@@ -1,39 +1,50 @@
 .stats-card {
-  background: white;
+  background: linear-gradient(to bottom, rgba(255,255,255,0.07), rgba(255,255,255,0.02));
   border-radius: 16px;
   padding: 24px;
   display: flex;
   align-items: center;
   gap: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  border: 1px solid #f1f5f9;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.06), 0 4px 20px rgba(0,0,0,0.4);
+  border: none;
   min-width: 200px;
   flex: 1;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: default;
+}
+
+.stats-card:hover {
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.10), 0 8px 40px rgba(0,0,0,0.5), 0 0 60px rgba(94,106,210,0.08);
+  transform: translateY(-2px);
 }
 
 .stat-icon {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
+  font-size: 24px;
+  flex-shrink: 0;
 }
 
 .stat-icon.qr-orange {
-  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-  color: #f59e0b;
+  background: rgba(94, 106, 210, 0.15);
+  color: #818cf8;
+  box-shadow: 0 0 0 1px rgba(94, 106, 210, 0.25);
 }
 
 .stat-icon.qr-blue {
-  background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
-  color: #3b82f6;
+  background: rgba(94, 106, 210, 0.10);
+  color: #6872D9;
+  box-shadow: 0 0 0 1px rgba(94, 106, 210, 0.2);
 }
 
 .stat-icon.rewards {
-  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-  color: #f59e0b;
+  background: rgba(251, 191, 36, 0.1);
+  color: #fbbf24;
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.2);
 }
 
 .stats-content {
@@ -42,20 +53,26 @@
 }
 
 .stats-title {
-  font-size: 14px;
-  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+  color: #8A8F98;
   margin: 0 0 4px 0;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
 .stats-value {
-  font-size: 32px;
+  font-size: 2rem;
   font-weight: 700;
-  color: #1e293b;
-  margin: 0 0 4px 0;
+  color: #EDEDEF;
+  margin: 0 0 2px 0;
+  letter-spacing: -0.04em;
+  line-height: 1;
 }
 
 .stats-subtitle {
-  font-size: 13px;
-  color: #10b981;
+  font-size: 12px;
+  color: rgba(94, 106, 210, 0.8);
   margin: 0;
+  font-weight: 500;
 }

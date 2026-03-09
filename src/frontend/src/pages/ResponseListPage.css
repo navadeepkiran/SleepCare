@@ -3,40 +3,71 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  background: #f7f8fb;
+  background: transparent;
 }
 .response-page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 28px;
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  padding: 16px 28px;
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
+
+.response-page-header h1 {
+  color: #EDEDEF;
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
 .close-btn {
-  background: #0f766e;
+  background: #5E6AD2;
   color: white;
   border: none;
-  padding: 8px 12px;
+  padding: 8px 14px;
   border-radius: 8px;
   cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+  box-shadow: 0 0 0 1px rgba(94,106,210,0.5), 0 4px 12px rgba(94,106,210,0.3);
 }
 .response-list {
-  padding: 20px;
+  padding: 20px 24px;
   overflow: auto;
   flex: 1 1 auto;
+  background: transparent;
 }
+
+.response-loading {
+  padding: 20px;
+  color: #8A8F98;
+  font-size: 0.9rem;
+}
+
+.response-error {
+  padding: 20px;
+  color: #f87171;
+}
+
 .response-row {
-  padding: 18px 12px;
-  background: white;
-  border-radius: 8px;
-  margin-bottom: 12px;
-  box-shadow: 0 1px 0 rgba(0,0,0,0.04);
+  padding: 16px 16px;
+  background: linear-gradient(to bottom, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+  border-radius: 12px;
+  margin-bottom: 10px;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.06);
+  display: flex;
+  align-items: center;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.response-left { width: 10px; border-radius: 6px; margin-right: 12px; background: linear-gradient(180deg,#06b6d4,#6366f1); flex: 0 0 10px }
+.response-left { width: 4px; border-radius: 4px; margin-right: 14px; flex: 0 0 4px; align-self: stretch; }
 .response-body { display:flex; flex-direction:column }
-.response-name { font-size: 20px; font-weight: 800; color: #0f172a; }
-.response-submitted { font-size: 14px; color: #334155; margin-top: 6px }
-.response-date { font-weight: 700; color: #0ea5a4 }
-.response-row:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(2,6,23,0.08) }
-.no-responses { padding: 24px; color: #666; }
+.response-name { font-size: 1rem; font-weight: 600; color: #EDEDEF; letter-spacing: -0.01em; }
+.response-submitted { font-size: 0.8rem; color: #8A8F98; margin-top: 4px }
+.response-date { font-weight: 600; color: #818cf8 }
+.response-row:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(255,255,255,0.10), 0 8px 24px rgba(0,0,0,0.4) }
+.no-responses { padding: 24px; color: #8A8F98; font-size: 0.9rem; }

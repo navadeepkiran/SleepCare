@@ -40,7 +40,6 @@ const ChartComponent = ({ title, data, color, gradientColor }) => {
       </div>
     );
   }
-
   // Use the raw data from API
   const chartData = {
     labels: data.labels,
@@ -53,19 +52,18 @@ const ChartComponent = ({ title, data, color, gradientColor }) => {
           const ctx = context.chart.ctx;
           const gradient = ctx.createLinearGradient(0, 0, 0, 200);
           gradient.addColorStop(0, gradientColor);
-          gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          gradient.addColorStop(1, 'rgba(5, 5, 6, 0.0)');
           return gradient;
         },
         tension: 0.4,
         pointBackgroundColor: color,
-        pointBorderColor: '#fff',
+        pointBorderColor: '#050506',
         pointBorderWidth: 2,
         pointRadius: 5,
         pointHoverRadius: 7,
       },
     ],
   };
-
   const options = {
     responsive: true,
     maintainAspectRatio: false,
@@ -74,12 +72,14 @@ const ChartComponent = ({ title, data, color, gradientColor }) => {
         display: false,
       },
       tooltip: {
-        backgroundColor: '#1e293b',
-        titleColor: '#fff',
-        bodyColor: '#fff',
+        backgroundColor: '#0a0a0c',
+        titleColor: '#EDEDEF',
+        bodyColor: '#8A8F98',
         padding: 12,
-        borderRadius: 8,
+        borderRadius: 10,
         displayColors: false,
+        borderColor: 'rgba(255,255,255,0.08)',
+        borderWidth: 1,
         callbacks: {
           label: function (context) {
             return `+${context.parsed.y} pts this week`;
@@ -93,21 +93,17 @@ const ChartComponent = ({ title, data, color, gradientColor }) => {
           display: false,
         },
         ticks: {
-          color: '#94a3b8',
-          font: {
-            size: 11,
-          },
+          color: '#8A8F98',
+          font: { size: 11, family: 'Inter' },
         },
       },
       y: {
         grid: {
-          color: '#f1f5f9',
+          color: 'rgba(255,255,255,0.04)',
         },
         ticks: {
-          color: '#94a3b8',
-          font: {
-            size: 11,
-          },
+          color: '#8A8F98',
+          font: { size: 11, family: 'Inter' },
         },
       },
     },

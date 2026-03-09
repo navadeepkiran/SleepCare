@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { MdMail, MdNotifications } from 'react-icons/md';
 import { getUser } from '../utils/roleAuth';
 import './Header.css';
@@ -9,6 +10,8 @@ const Header = () => {
   const [hasUnread, setHasUnread] = useState(false);
   const user = getUser();
   const doctorId = localStorage.getItem('userId');
+  const location = useLocation();
+  const isDashboard = location.pathname === '/doctor/dashboard';
   
   const displayName = user?.firstName && user?.lastName
     ? `Dr. ${user.firstName} ${user.lastName}`
@@ -132,7 +135,10 @@ const Header = () => {
 
   return (
     <header className="header">
-      <h1 className="header-title">Hey, {displayName}</h1>
+      {isDashboard
+        ? <h1 className="header-title">Hey, {displayName}</h1>
+        : <div style={{ width: 1 }} />
+      }
       <div className="header-actions">
         <button className="icon-btn" onClick={handleMailClick}>
           <MdMail />
