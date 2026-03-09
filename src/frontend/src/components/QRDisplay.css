@@ -58,8 +58,14 @@
     width: 36px;
     height: 36px;
     border: 3px solid rgba(255,255,255,0.06);
-  border-top-color: rgba(0, 230, 255, 0.9);
-@keyframes spin { to { transform: rotate(360deg); } }
+    border-top-color: rgba(0, 230, 255, 0.9);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
 
 /* ─── Pending Section ─── */
 .pending-clinics-section { margin-bottom: 20px; }
