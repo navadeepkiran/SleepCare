@@ -99,19 +99,21 @@ app.post('/api/doctors/register', async (req, res) => {
     try {
         const { firstName, middleName, lastName, phoneNumber, email, age, gender, clinicName, hospitalLocation, username, password } = req.body;
 
-        // Check if doctor already exists
-        const existingDoctor = await prisma.doctor.findFirst({
-            where: {
-                OR: [
-                    { email },
-                    { username },
-                    { phoneNumber }
-                ]
-            }
-        });
+        // Check if doctor already exists (check each field separately for specific errors)
+        const [emailExists, usernameExists, phoneExists] = await Promise.all([
+            prisma.doctor.findUnique({ where: { email } }),
+            prisma.doctor.findUnique({ where: { username } }),
+            prisma.doctor.findUnique({ where: { phoneNumber } })
+        ]);
 
-        if (existingDoctor) {
-            return res.status(400).json({ error: 'Doctor with this email, username, or phone number already exists' });
+        if (emailExists) {
+            return res.status(400).json({ error: 'email already registered' });
+        }
+        if (usernameExists) {
+            return res.status(400).json({ error: 'username already taken' });
+        }
+        if (phoneExists) {
+            return res.status(400).json({ error: 'phone number already registered' });
         }
 
         // Hash password
@@ -126,11 +128,18 @@ app.post('/api/doctors/register', async (req, res) => {
                 email,
                 age: parseInt(age),
                 gender,
-                clinicName,
                 hospitalLocation,
                 username,
                 password: hashedPassword,
-                status: 'pending' // Explicitly set to pending for admin approval
+                status: 'pending', // Explicitly set to pending for admin approval
+                clinics: {
+                    create: {
+                        clinicName,
+                        location: hospitalLocation,
+                        isDefault: true,
+                        status: 'pending'
+                    }
+                }
             }
         });
 

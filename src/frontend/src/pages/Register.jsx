@@ -141,14 +141,15 @@ const Register = () => {
                 }, 5000);
             } else {
                 // Parse specific backend errors
-                if (data.error.includes('email')) {
+                const errMsg = data.error || '';
+                if (errMsg === 'email already registered') {
                     setError('❌ This email is already registered. Please use a different email or try logging in');
-                } else if (data.error.includes('username')) {
+                } else if (errMsg === 'username already taken') {
                     setError('❌ This username is already taken. Please choose a different username');
-                } else if (data.error.includes('phone')) {
+                } else if (errMsg === 'phone number already registered') {
                     setError('❌ This phone number is already registered');
                 } else {
-                    setError(`❌ ${data.error || 'Registration failed. Please try again'}`);
+                    setError(`❌ ${errMsg || 'Registration failed. Please try again'}`);
                 }
             }
         } catch (err) {
