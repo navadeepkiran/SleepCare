@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdAdminPanelSettings, MdPeople, MdQrCode2, MdLogout, MdCheck, MdClose, MdRefresh, MdAssignment, MdHistory } from 'react-icons/md';
 import { logout } from '../utils/roleAuth';
+import { authFetch } from '../utils/auth';
 import sleepalfalogo from '../assets/sleepalfalogo.png';
 
 /* ─── design tokens (shared with DoctorsListPage) ────── */
@@ -42,7 +43,7 @@ const AdminDashboard = () => {
     const [showLogoutModal, setShowLogoutModal] = useState(false);
     const navigate = useNavigate(); const fetchPendingRequests = async () => {
         try {
-            const response = await fetch('/api/admin/pending-requests');
+            const response = await authFetch('/api/admin/pending-requests');
             const data = await response.json();
             if (data.success) {
                 setPendingRequests(data.requests);
@@ -52,7 +53,7 @@ const AdminDashboard = () => {
         }
     }; const fetchPendingDoctors = async () => {
         try {
-            const response = await fetch('/api/admin/pending-doctors');
+            const response = await authFetch('/api/admin/pending-doctors');
             const data = await response.json();
             if (data.success) {
                 setPendingDoctors(data.doctors);
@@ -64,7 +65,7 @@ const AdminDashboard = () => {
 
     const fetchTotalDoctors = async () => {
         try {
-            const response = await fetch('/api/admin/doctors');
+            const response = await authFetch('/api/admin/doctors');
             const data = await response.json();
             if (data.success) {
                 // Only count approved doctors
@@ -79,7 +80,7 @@ const AdminDashboard = () => {
 
     const fetchFormResponses = async () => {
         try {
-            const response = await fetch('/api/responses');
+            const response = await authFetch('/api/responses');
             const data = await response.json();
             if (data.success) {
                 setFormResponses(data.responses);
@@ -91,7 +92,7 @@ const AdminDashboard = () => {
 
     const fetchLogs = async () => {
         try {
-            const response = await fetch('/api/admin/logs');
+            const response = await authFetch('/api/admin/logs');
             const data = await response.json();
             if (data.success) setLogs(data.logs);
         } catch (error) {
@@ -104,7 +105,7 @@ const AdminDashboard = () => {
             if (request.type === 'clinic' && request.clinicId) {
                 body.clinicId = request.clinicId;
             }
-            const response = await fetch('/api/admin/approve-request', {
+            const response = await authFetch('/api/admin/approve-request', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
@@ -131,7 +132,7 @@ const AdminDashboard = () => {
                     if (request.type === 'clinic' && request.clinicId) {
                         body.clinicId = request.clinicId;
                     }
-                    const response = await fetch('/api/admin/reject-request', {
+                    const response = await authFetch('/api/admin/reject-request', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(body)
@@ -153,7 +154,7 @@ const AdminDashboard = () => {
     }; const approveDoctor = async (doctorId) => {
         setLoading(true);
         try {
-            const response = await fetch('/api/admin/approve-doctor', {
+            const response = await authFetch('/api/admin/approve-doctor', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ doctorId })
@@ -174,7 +175,7 @@ const AdminDashboard = () => {
             onConfirm: async (reason) => {
                 setLoading(true);
                 try {
-                    const response = await fetch('/api/admin/reject-doctor', {
+                    const response = await authFetch('/api/admin/reject-doctor', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ doctorId, reason })

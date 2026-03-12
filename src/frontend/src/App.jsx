@@ -15,6 +15,7 @@ import FormResponsesPage from './pages/FormResponsesPage'
 import PatientResponsesPage from './pages/PatientResponsesPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import SleepForm from './components/SleepForm'
+import PrivacyPolicy from './pages/PrivacyPolicy'
 import './App.css'
 
 function DashboardLayout() {
@@ -87,6 +88,7 @@ function App() {
           }
         />
         <Route path="/" element={<LandingPage />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       </Routes>
     </Router>
   )

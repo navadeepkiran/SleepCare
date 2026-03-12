@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { MdDescription, MdStar, MdTrendingUp } from 'react-icons/md';
+import { authFetch } from '../utils/auth';
 import './DrRewards.css';
 
 const DrRewards = () => {
@@ -22,7 +23,7 @@ const DrRewards = () => {
       }
 
       // Fetch chart data to get actual form submission count
-      const response = await fetch(`/api/doctors/${userId}/chart-data`);
+      const response = await authFetch(`/api/doctors/${userId}/chart-data`);
       const data = await response.json();
 
       if (data && data.scansData) {

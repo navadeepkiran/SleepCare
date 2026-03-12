@@ -13,3 +13,16 @@ export const getToken = () => {
 export const isAuthenticated = () => {
     return !!getToken();
 };
+
+/**
+ * Wrapper around fetch that automatically attaches the Authorization header
+ * when a JWT token is present in localStorage.
+ */
+export const authFetch = (url, options = {}) => {
+    const token = getToken();
+    const headers = {
+        ...(options.headers || {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+    return fetch(url, { ...options, headers });
+};

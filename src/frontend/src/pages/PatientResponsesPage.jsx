@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { MdArrowBack, MdPerson, MdOpenInNew } from 'react-icons/md';
+import { authFetch } from '../utils/auth';
 
 const T = {
     bg: '#050506',
@@ -36,7 +37,7 @@ const PatientResponsesPage = () => {
         }
 
         setLoading(true);
-        fetch(`/api/doctors/${doctorId}/patients/${patientId}/responses`)
+        authFetch(`/api/doctors/${doctorId}/patients/${patientId}/responses`)
             .then(r => r.json())
             .then(data => {
                 if (data.success) {

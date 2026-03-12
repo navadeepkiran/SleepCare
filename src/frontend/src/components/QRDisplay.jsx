@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { MdQrCode2, MdDownload, MdContentCopy, MdCheck, MdAdd, MdVisibility, MdVisibilityOff, MdStore } from 'react-icons/md';
 import { getUser } from '../utils/roleAuth';
+import { authFetch } from '../utils/auth';
 import './QRDisplay.css';
 
 const QRDisplay = () => {
@@ -16,7 +17,7 @@ const QRDisplay = () => {
 
     const fetchClinics = async () => {
         try {
-            const response = await fetch(`/api/qr/clinics/${doctorId}`);
+            const response = await authFetch(`/api/qr/clinics/${doctorId}`);
             const data = await response.json();
             if (data.success) setClinics(data.clinics || []);
         } catch (err) {
@@ -29,7 +30,7 @@ const QRDisplay = () => {
         setLoading(true);
         setError('');
         try {
-            const response = await fetch('/api/qr/request-clinic', {
+            const response = await authFetch('/api/qr/request-clinic', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ doctorId, clinicName: newClinicData.clinicName, location: newClinicData.location }),

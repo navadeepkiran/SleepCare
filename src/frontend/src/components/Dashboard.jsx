@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import StatsCard from './StatsCard';
 import ChartComponent from './Chart';
 import './Dashboard.css';
+import { authFetch } from '../utils/auth';
 
 const Dashboard = () => {
   const [formStats, setFormStats] = useState({
@@ -24,7 +25,7 @@ const Dashboard = () => {
   const fetchClinics = async () => {
     if (!doctorId) return;
     try {
-      const res = await fetch(`/api/qr/clinics/${doctorId}`);
+      const res = await authFetch(`/api/qr/clinics/${doctorId}`);
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
@@ -44,7 +45,7 @@ const Dashboard = () => {
       const url = selectedClinicId === 'all'
         ? `/api/doctors/${doctorId}/responses`
         : `/api/doctors/${doctorId}/responses?clinicId=${selectedClinicId}`;
-      const response = await fetch(url);
+      const response = await authFetch(url);
       if (response.ok) {
         const result = await response.json();
         const data = result.responses || result;
@@ -67,7 +68,7 @@ const Dashboard = () => {
       const url = selectedClinicId === 'all'
         ? `/api/doctors/${doctorId}/chart-data`
         : `/api/doctors/${doctorId}/chart-data?clinicId=${selectedClinicId}`;
-      const response = await fetch(url);
+      const response = await authFetch(url);
       if (response.ok) {
         const data = await response.json();
         setChartData({ rewardsData: data.rewardsData, scansData: data.scansData, loading: false });

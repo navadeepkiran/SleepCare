@@ -37,6 +37,8 @@ const SleepForm = () => {
   const [doctorVerified, setDoctorVerified] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  // GDPR Art. 7 – explicit consent must be captured before processing health data
+  const [consentGiven, setConsentGiven] = useState(false);
 
   const questions = [
     // Section 1: Baseline Sleep Metrics
@@ -404,6 +406,13 @@ const SleepForm = () => {
     setMessage('');
     setError('');
 
+    // GDPR Art. 9 – explicit consent required for special-category health data
+    if (!consentGiven) {
+      setError('You must consent to data processing before submitting.');
+      setLoading(false);
+      return;
+    }
+
     if (!doctorId) {
       setError('Invalid QR code. Doctor ID is missing.');
       setLoading(false);
@@ -422,6 +431,8 @@ const SleepForm = () => {
           ...formData,
           sleepScore: calculatedScore,
           doctorId,
+          consentGiven,
+          consentTimestamp: new Date().toISOString(),
         }),
       });
 
@@ -641,14 +652,31 @@ const SleepForm = () => {
                 Next →
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={handleSubmit}
-                className="nav-btn submit-btn"
-                disabled={loading}
-              >
-                {loading ? 'Submitting...' : 'Submit ✓'}
-              </button>
+              <>
+                {/* GDPR Art. 13 – privacy notice + Art. 9 – explicit consent for health data */}
+                <div style={{ marginBottom: '16px', padding: '14px', background: '#f0f9f6', borderRadius: '8px', fontSize: '13px', lineHeight: '1.6', color: '#333' }}>
+                  <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={consentGiven}
+                      onChange={(e) => setConsentGiven(e.target.checked)}
+                      style={{ marginTop: '3px', flexShrink: 0 }}
+                    />
+                    <span>
+                      I freely give my <strong>informed consent</strong> to the processing of my personal and health data (including special-category data on physical and mental conditions) for the purpose of this sleep assessment. I understand that my data will be stored securely, shared only with the doctor indicated by the QR code, and that I may request erasure or a copy of my data at any time. See our{' '}
+                      <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" style={{ color: '#00bfa5' }}>Privacy Policy</a>.
+                    </span>
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  className="nav-btn submit-btn"
+                  disabled={loading || !consentGiven}
+                >
+                  {loading ? 'Submitting...' : 'Submit ✓'}
+                </button>
+              </>
             )}
           </div>
         </div>
