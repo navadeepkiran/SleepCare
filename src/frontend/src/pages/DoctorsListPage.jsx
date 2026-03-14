@@ -4,17 +4,17 @@ import { MdArrowBack, MdPeople, MdRefresh, MdToggleOn, MdToggleOff, MdBlock, MdD
 
 /* ─── design tokens ─────────────────────────────────────── */
 const T = {
-    bg:         '#050506',
+    bg: '#050506',
     bgElevated: '#0a0a0c',
-    surface:    'rgba(255,255,255,0.05)',
-    surfaceHover:'rgba(255,255,255,0.08)',
-    border:     'rgba(255,255,255,0.06)',
-    borderHover:'rgba(255,255,255,0.10)',
-    fg:         '#EDEDEF',
-    fgMuted:    '#8A8F98',
-    accent:     '#5E6AD2',
-    accentBright:'#6872D9',
-    accentGlow: 'rgba(94,106,210,0.3)',
+    surface: 'rgba(255,255,255,0.05)',
+    surfaceHover: 'rgba(255,255,255,0.08)',
+    border: 'rgba(255,255,255,0.06)',
+    borderHover: 'rgba(255,255,255,0.10)',
+    fg: '#EDEDEF',
+    fgMuted: '#8A8F98',
+    accent: 'rgba(0,200,220,0.9)',
+    accentBright: 'rgba(0,230,255,1)',
+    accentGlow: 'rgba(0,200,220,0.3)',
 };
 
 const card = {
@@ -26,14 +26,14 @@ const card = {
 
 const statusColors = {
     approved: { bg: 'rgba(16,185,129,0.12)', text: '#34d399', border: 'rgba(16,185,129,0.25)' },
-    pending:  { bg: 'rgba(245,158,11,0.12)', text: '#fbbf24', border: 'rgba(245,158,11,0.25)' },
-    rejected: { bg: 'rgba(239,68,68,0.12)',  text: '#f87171', border: 'rgba(239,68,68,0.25)' },
+    pending: { bg: 'rgba(245,158,11,0.12)', text: '#fbbf24', border: 'rgba(245,158,11,0.25)' },
+    rejected: { bg: 'rgba(239,68,68,0.12)', text: '#f87171', border: 'rgba(239,68,68,0.25)' },
 };
 
 const clinicStatusColors = {
-    generated:{ bg: 'rgba(16,185,129,0.12)', text: '#34d399', border: 'rgba(16,185,129,0.2)' },
-    pending:  { bg: 'rgba(245,158,11,0.12)', text: '#fbbf24', border: 'rgba(245,158,11,0.2)' },
-    revoked:  { bg: 'rgba(239,68,68,0.12)',  text: '#f87171', border: 'rgba(239,68,68,0.2)' },
+    generated: { bg: 'rgba(16,185,129,0.12)', text: '#34d399', border: 'rgba(16,185,129,0.2)' },
+    pending: { bg: 'rgba(245,158,11,0.12)', text: '#fbbf24', border: 'rgba(245,158,11,0.2)' },
+    rejected: { bg: 'rgba(239,68,68,0.12)', text: '#f87171', border: 'rgba(239,68,68,0.2)' },
 };
 
 const DoctorsListPage = () => {
@@ -126,10 +126,11 @@ const DoctorsListPage = () => {
         }
     };
 
-    const revokeClinic = (clinicId, clinicName, doctorName) => {
+    // doctorId is passed so we can remove the deleted clinic from local state directly
+    const revokeClinic = (clinicId, clinicName, doctorId, doctorName) => {
         setModalConfig({
             title: 'Revoke Clinic QR',
-            message: `Revoke the QR code for clinic "${clinicName}" (${doctorName})?`,
+            message: `Revoke the QR code for clinic "${clinicName}" (${doctorName})? This will permanently delete the clinic.`,
             onConfirm: async () => {
                 try {
                     const res = await fetch(`/api/admin/clinics/${clinicId}/revoke`, {
@@ -138,12 +139,13 @@ const DoctorsListPage = () => {
                     });
                     const data = await res.json();
                     if (data.success) {
-                        const doctorId = data.clinic?.doctorId;
-                        if (doctorId) {
-                            const r2 = await fetch(`/api/admin/doctors/${doctorId}/clinics`);
-                            const d2 = await r2.json();
-                            if (d2.success) setDoctorClinics(prev => ({ ...prev, [doctorId]: d2.clinics }));
-                        }
+                        // Row is deleted — remove it from local state directly (no re-fetch needed)
+                        setDoctorClinics(prev => ({
+                            ...prev,
+                            [doctorId]: (prev[doctorId] || []).filter(c => c.id !== clinicId)
+                        }));
+                    } else {
+                        console.error('Revoke failed:', data.message);
                     }
                 } catch (e) { console.error('Error revoking clinic:', e); }
                 setShowModal(false);
@@ -213,7 +215,7 @@ const DoctorsListPage = () => {
                         {[
                             { label: 'Total Doctors', value: doctors.length, color: T.accent },
                             { label: 'Approved', value: doctors.filter(d => d.status === 'approved').length, color: '#34d399' },
-                            { label: 'Access Enabled', value: doctors.filter(d => d.allowAccess).length, color: '#818cf8' },
+                            { label: 'Access Enabled', value: doctors.filter(d => d.allowAccess).length, color: 'rgba(0,230,255,0.9)' },
                         ].map(({ label, value, color }) => (
                             <div key={label}>
                                 <p style={{ color: T.fgMuted, fontSize: '0.78rem', margin: '0 0 4px', fontWeight: '500', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</p>
@@ -249,84 +251,84 @@ const DoctorsListPage = () => {
                                         const sc = statusColors[doctor.status] || statusColors.pending;
                                         return (
                                             <>
-                                            <tr key={doctor.id} style={{ borderBottom: expandedDoctors.has(doctor.id) ? 'none' : '1px solid rgba(255,255,255,0.04)', transition: 'background 0.15s' }}
-                                                onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.025)'}
-                                                onMouseOut={e => e.currentTarget.style.background = 'transparent'}
-                                            >
-                                                <td style={{ padding: '14px 16px', color: T.fg, fontWeight: '500', fontSize: '0.9rem' }}>
-                                                    Dr. {doctor.firstName} {doctor.middleName} {doctor.lastName}
-                                                </td>
-                                                <td style={{ padding: '14px 16px', color: T.fgMuted, fontSize: '0.85rem' }}>{doctor.email}</td>
-                                                <td style={{ padding: '14px 16px', color: T.fgMuted, fontSize: '0.85rem' }}>{doctor.hospitalLocation}</td>
-                                                <td style={{ padding: '14px 16px' }}>
-                                                    <span style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '0.72rem', fontWeight: '700', background: sc.bg, color: sc.text, border: `1px solid ${sc.border}` }}>
-                                                        {doctor.status}
-                                                    </span>
-                                                </td>
-                                                <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                                                    <button onClick={() => toggleAccess(doctor.id)} disabled={doctor.status !== 'approved'} style={{ background: 'transparent', border: 'none', cursor: doctor.status === 'approved' ? 'pointer' : 'not-allowed', display: 'inline-flex', alignItems: 'center', opacity: doctor.status === 'approved' ? 1 : 0.35 }}>
-                                                        {doctor.allowAccess
-                                                            ? <MdToggleOn size={38} style={{ color: '#34d399', filter: 'drop-shadow(0 0 6px rgba(52,211,153,0.5))' }} />
-                                                            : <MdToggleOff size={38} style={{ color: T.fgMuted }} />
-                                                        }
-                                                    </button>
-                                                </td>
-                                                <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                                                    <button
-                                                        onClick={() => deleteDoctor(doctor.id, `Dr. ${doctor.firstName} ${doctor.lastName}`)}
-                                                        style={{ padding: '6px 14px', background: 'rgba(239,68,68,0.12)', color: '#f87171', border: '1px solid rgba(239,68,68,0.25)', borderRadius: '7px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem', fontWeight: '600', transition: 'all 0.2s', fontFamily: "'Inter', system-ui, sans-serif" }}
-                                                        onMouseOver={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.22)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.4)'; }}
-                                                        onMouseOut={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.12)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.25)'; }}
-                                                    >
-                                                        <MdDelete size={14} /> Delete
-                                                    </button>
-                                                </td>
-                                                <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                                                    <button
-                                                        onClick={() => toggleExpandDoctor(doctor.id)}
-                                                        style={{ padding: '6px 12px', background: expandedDoctors.has(doctor.id) ? 'rgba(94,106,210,0.15)' : T.surface, border: `1px solid ${expandedDoctors.has(doctor.id) ? 'rgba(94,106,210,0.3)' : 'rgba(255,255,255,0.07)'}`, borderRadius: '7px', cursor: 'pointer', color: expandedDoctors.has(doctor.id) ? '#818cf8' : T.fgMuted, display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.8rem', fontFamily: "'Inter', system-ui, sans-serif", fontWeight: '500', transition: 'all 0.2s' }}
-                                                    >
-                                                        <MdLocalHospital size={14} /> QRs
-                                                        {expandedDoctors.has(doctor.id) ? <MdExpandLess size={14} /> : <MdExpandMore size={14} />}
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                            {expandedDoctors.has(doctor.id) && (
-                                                <tr key={`${doctor.id}-clinics`} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                                                    <td colSpan={7} style={{ padding: '0 16px 16px 48px', background: 'rgba(94,106,210,0.03)' }}>
-                                                        {!doctorClinics[doctor.id] ? (
-                                                            <p style={{ color: T.fgMuted, fontSize: '0.85rem', margin: '14px 0' }}>Loading clinics…</p>
-                                                        ) : doctorClinics[doctor.id].length === 0 ? (
-                                                            <p style={{ color: T.fgMuted, fontSize: '0.85rem', margin: '14px 0' }}>No clinics registered for this doctor.</p>
-                                                        ) : (
-                                                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', paddingTop: '14px' }}>
-                                                                {doctorClinics[doctor.id].map(clinic => {
-                                                                    const cc = clinicStatusColors[clinic.status] || clinicStatusColors.pending;
-                                                                    return (
-                                                                        <div key={clinic.id} style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '12px', padding: '12px 16px', minWidth: '220px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', transition: 'border-color 0.2s' }}
-                                                                            onMouseOver={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)'}
-                                                                            onMouseOut={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)'}
-                                                                        >
-                                                                            <div>
-                                                                                <p style={{ margin: 0, fontWeight: '600', color: T.fg, fontSize: '0.9rem' }}>{clinic.clinicName}</p>
-                                                                                <p style={{ margin: '2px 0 6px', color: T.fgMuted, fontSize: '0.78rem' }}>{clinic.location}</p>
-                                                                                <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: '99px', fontSize: '0.7rem', fontWeight: '700', background: cc.bg, color: cc.text, border: `1px solid ${cc.border}` }}>{clinic.status}</span>
-                                                                            </div>
-                                                                            <button
-                                                                                onClick={() => revokeClinic(clinic.id, clinic.clinicName, `Dr. ${doctor.firstName} ${doctor.lastName}`)}
-                                                                                disabled={clinic.status !== 'generated'}
-                                                                                style={{ padding: '6px 12px', background: clinic.status === 'generated' ? 'rgba(245,158,11,0.15)' : 'rgba(255,255,255,0.04)', color: clinic.status === 'generated' ? '#fbbf24' : T.fgMuted, border: `1px solid ${clinic.status === 'generated' ? 'rgba(245,158,11,0.3)' : 'rgba(255,255,255,0.06)'}`, borderRadius: '7px', cursor: clinic.status === 'generated' ? 'pointer' : 'not-allowed', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.78rem', fontWeight: '600', whiteSpace: 'nowrap', fontFamily: "'Inter', system-ui, sans-serif" }}
-                                                                            >
-                                                                                <MdBlock size={12} /> Revoke QR
-                                                                            </button>
-                                                                        </div>
-                                                                    );
-                                                                })}
-                                                            </div>
-                                                        )}
+                                                <tr key={doctor.id} style={{ borderBottom: expandedDoctors.has(doctor.id) ? 'none' : '1px solid rgba(255,255,255,0.04)', transition: 'background 0.15s' }}
+                                                    onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.025)'}
+                                                    onMouseOut={e => e.currentTarget.style.background = 'transparent'}
+                                                >
+                                                    <td style={{ padding: '14px 16px', color: T.fg, fontWeight: '500', fontSize: '0.9rem' }}>
+                                                        Dr. {doctor.firstName} {doctor.middleName} {doctor.lastName}
+                                                    </td>
+                                                    <td style={{ padding: '14px 16px', color: T.fgMuted, fontSize: '0.85rem' }}>{doctor.email}</td>
+                                                    <td style={{ padding: '14px 16px', color: T.fgMuted, fontSize: '0.85rem' }}>{doctor.hospitalLocation}</td>
+                                                    <td style={{ padding: '14px 16px' }}>
+                                                        <span style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '0.72rem', fontWeight: '700', background: sc.bg, color: sc.text, border: `1px solid ${sc.border}` }}>
+                                                            {doctor.status}
+                                                        </span>
+                                                    </td>
+                                                    <td style={{ padding: '14px 16px', textAlign: 'center' }}>
+                                                        <button onClick={() => toggleAccess(doctor.id)} disabled={doctor.status !== 'approved'} style={{ background: 'transparent', border: 'none', cursor: doctor.status === 'approved' ? 'pointer' : 'not-allowed', display: 'inline-flex', alignItems: 'center', opacity: doctor.status === 'approved' ? 1 : 0.35 }}>
+                                                            {doctor.allowAccess
+                                                                ? <MdToggleOn size={38} style={{ color: '#34d399', filter: 'drop-shadow(0 0 6px rgba(52,211,153,0.5))' }} />
+                                                                : <MdToggleOff size={38} style={{ color: T.fgMuted }} />
+                                                            }
+                                                        </button>
+                                                    </td>
+                                                    <td style={{ padding: '14px 16px', textAlign: 'center' }}>
+                                                        <button
+                                                            onClick={() => deleteDoctor(doctor.id, `Dr. ${doctor.firstName} ${doctor.lastName}`)}
+                                                            style={{ padding: '6px 14px', background: 'rgba(239,68,68,0.12)', color: '#f87171', border: '1px solid rgba(239,68,68,0.25)', borderRadius: '7px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem', fontWeight: '600', transition: 'all 0.2s', fontFamily: "'Inter', system-ui, sans-serif" }}
+                                                            onMouseOver={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.22)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.4)'; }}
+                                                            onMouseOut={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.12)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.25)'; }}
+                                                        >
+                                                            <MdDelete size={14} /> Delete
+                                                        </button>
+                                                    </td>
+                                                    <td style={{ padding: '14px 16px', textAlign: 'center' }}>
+                                                        <button
+                                                            onClick={() => toggleExpandDoctor(doctor.id)}
+                                                            style={{ padding: '6px 12px', background: expandedDoctors.has(doctor.id) ? 'rgba(0,200,220,0.12)' : T.surface, border: `1px solid ${expandedDoctors.has(doctor.id) ? 'rgba(0,200,220,0.3)' : 'rgba(255,255,255,0.07)'}`, borderRadius: '7px', cursor: 'pointer', color: expandedDoctors.has(doctor.id) ? 'rgba(0,230,255,0.9)' : T.fgMuted, display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.8rem', fontFamily: "'Inter', system-ui, sans-serif", fontWeight: '500', transition: 'all 0.2s' }}
+                                                        >
+                                                            <MdLocalHospital size={14} /> QRs
+                                                            {expandedDoctors.has(doctor.id) ? <MdExpandLess size={14} /> : <MdExpandMore size={14} />}
+                                                        </button>
                                                     </td>
                                                 </tr>
-                                            )}
+                                                {expandedDoctors.has(doctor.id) && (
+                                                    <tr key={`${doctor.id}-clinics`} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                                                        <td colSpan={7} style={{ padding: '0 16px 16px 48px', background: 'rgba(94,106,210,0.03)' }}>
+                                                            {!doctorClinics[doctor.id] ? (
+                                                                <p style={{ color: T.fgMuted, fontSize: '0.85rem', margin: '14px 0' }}>Loading clinics…</p>
+                                                            ) : doctorClinics[doctor.id].length === 0 ? (
+                                                                <p style={{ color: T.fgMuted, fontSize: '0.85rem', margin: '14px 0' }}>No clinics registered for this doctor.</p>
+                                                            ) : (
+                                                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', paddingTop: '14px' }}>
+                                                                    {doctorClinics[doctor.id].map(clinic => {
+                                                                        const cc = clinicStatusColors[clinic.status] || clinicStatusColors.pending;
+                                                                        return (
+                                                                            <div key={clinic.id} style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '12px', padding: '12px 16px', minWidth: '220px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', transition: 'border-color 0.2s' }}
+                                                                                onMouseOver={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)'}
+                                                                                onMouseOut={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)'}
+                                                                            >
+                                                                                <div>
+                                                                                    <p style={{ margin: 0, fontWeight: '600', color: T.fg, fontSize: '0.9rem' }}>{clinic.clinicName}</p>
+                                                                                    <p style={{ margin: '2px 0 6px', color: T.fgMuted, fontSize: '0.78rem' }}>{clinic.location}</p>
+                                                                                    <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: '99px', fontSize: '0.7rem', fontWeight: '700', background: cc.bg, color: cc.text, border: `1px solid ${cc.border}` }}>{clinic.status}</span>
+                                                                                </div>
+                                                                                <button
+                                                                                    onClick={() => revokeClinic(clinic.id, clinic.clinicName, doctor.id, `Dr. ${doctor.firstName} ${doctor.lastName}`)}
+                                                                                    disabled={clinic.status !== 'generated' && clinic.status !== 'rejected'}
+                                                                                    style={{ padding: '6px 12px', background: clinic.status === 'generated' ? 'rgba(245,158,11,0.15)' : 'rgba(255,255,255,0.04)', color: clinic.status === 'generated' ? '#fbbf24' : T.fgMuted, border: `1px solid ${clinic.status === 'generated' ? 'rgba(245,158,11,0.3)' : 'rgba(255,255,255,0.06)'}`, borderRadius: '7px', cursor: clinic.status === 'generated' ? 'pointer' : 'not-allowed', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.78rem', fontWeight: '600', whiteSpace: 'nowrap', fontFamily: "'Inter', system-ui, sans-serif" }}
+                                                                                >
+                                                                                    <MdBlock size={12} /> Revoke QR
+                                                                                </button>
+                                                                            </div>
+                                                                        );
+                                                                    })}
+                                                                </div>
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                )}
                                             </>
                                         );
                                     })}

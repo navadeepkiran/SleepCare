@@ -10,8 +10,8 @@ const T = {
     borderHover: 'rgba(255,255,255,0.10)',
     fg: '#EDEDEF',
     fgMuted: '#8A8F98',
-    accent: '#5E6AD2',
-    accentLight: '#818cf8',
+    accent: 'rgba(0,200,220,0.9)',
+    accentLight: 'rgba(0,230,255,0.9)',
     card: {
         background: 'linear-gradient(to bottom, rgba(255,255,255,0.07), rgba(255,255,255,0.02))',
         border: '1px solid rgba(255,255,255,0.06)',

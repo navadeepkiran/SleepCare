@@ -103,7 +103,7 @@ const LandingPage = () => {
 /* ── Shared button styles ─────────────────────── */
 const btnPrimary = {
   padding: '10px 22px',
-  background: '#5E6AD2',
+  background: 'rgba(0,200,220,0.85)',
   color: '#fff',
   border: 'none',
   borderRadius: '9px',
@@ -111,7 +111,7 @@ const btnPrimary = {
   fontSize: '0.875rem',
   cursor: 'pointer',
   fontFamily: "'Inter', system-ui, sans-serif",
-  boxShadow: '0 0 0 1px rgba(94,106,210,0.5), 0 4px 14px rgba(94,106,210,0.3)',
+  boxShadow: '0 0 0 1px rgba(0,200,220,0.5), 0 4px 14px rgba(0,200,220,0.3)',
   transition: 'background 0.2s, transform 0.15s',
 };
 

@@ -6,17 +6,17 @@ import sleepalfalogo from '../assets/sleepalfalogo.png';
 
 /* ─── design tokens (shared with DoctorsListPage) ────── */
 const T = {
-    bg:         '#050506',
+    bg: '#050506',
     bgElevated: '#0a0a0c',
-    surface:    'rgba(255,255,255,0.05)',
-    surfaceHover:'rgba(255,255,255,0.08)',
-    border:     'rgba(255,255,255,0.06)',
-    borderHover:'rgba(255,255,255,0.10)',
-    fg:         '#EDEDEF',
-    fgMuted:    '#8A8F98',
-    accent:     '#5E6AD2',
-    accentBright:'#6872D9',
-    accentGlow: 'rgba(94,106,210,0.3)',
+    surface: 'rgba(255,255,255,0.05)',
+    surfaceHover: 'rgba(255,255,255,0.08)',
+    border: 'rgba(255,255,255,0.06)',
+    borderHover: 'rgba(255,255,255,0.10)',
+    fg: '#EDEDEF',
+    fgMuted: '#8A8F98',
+    accent: 'rgba(0,200,220,0.9)',
+    accentBright: 'rgba(0,230,255,1)',
+    accentGlow: 'rgba(0,200,220,0.3)',
 };
 
 const card = {
@@ -229,8 +229,8 @@ const AdminDashboard = () => {
             `}</style>
 
             {/* Ambient blobs */}
-            <div style={{ position: 'fixed', top: '-200px', left: '50%', transform: 'translateX(-50%)', width: '1000px', height: '700px', background: 'radial-gradient(ellipse, rgba(94,106,210,0.18) 0%, transparent 70%)', filter: 'blur(100px)', borderRadius: '100%', pointerEvents: 'none', zIndex: 0, animation: 'adBlobFloat 10s ease-in-out infinite' }} />
-            <div style={{ position: 'fixed', bottom: '0', right: '-100px', width: '500px', height: '400px', background: 'radial-gradient(ellipse, rgba(129,140,248,0.08) 0%, transparent 70%)', filter: 'blur(80px)', borderRadius: '100%', pointerEvents: 'none', zIndex: 0 }} />
+            <div style={{ position: 'fixed', top: '-200px', left: '50%', transform: 'translateX(-50%)', width: '1000px', height: '700px', background: 'radial-gradient(ellipse, rgba(0,200,220,0.18) 0%, transparent 70%)', filter: 'blur(100px)', borderRadius: '100%', pointerEvents: 'none', zIndex: 0, animation: 'adBlobFloat 10s ease-in-out infinite' }} />
+            <div style={{ position: 'fixed', bottom: '0', right: '-100px', width: '500px', height: '400px', background: 'radial-gradient(ellipse, rgba(0,200,220,0.08) 0%, transparent 70%)', filter: 'blur(80px)', borderRadius: '100%', pointerEvents: 'none', zIndex: 0 }} />
 
             <div style={{ position: 'relative', zIndex: 1, padding: '32px 40px', maxWidth: '1600px', margin: '0 auto' }}>
 
@@ -240,7 +240,7 @@ const AdminDashboard = () => {
                         <img
                             src={sleepalfalogo}
                             alt="SleepAlfa Logo"
-                            style={{ height: '44px', width: 'auto', objectFit: 'contain', filter: 'brightness(1.6) drop-shadow(0 0 8px rgba(94,106,210,0.35))' }}
+                            style={{ height: '44px', width: 'auto', objectFit: 'contain', filter: 'brightness(1.6) drop-shadow(0 0 8px rgba(0,200,220,0.35))' }}
                         />
                         <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -269,7 +269,7 @@ const AdminDashboard = () => {
                             { label: 'Total Doctors', value: totalDoctors, color: T.accent, onClick: () => navigate('/admin/doctors') },
                             { label: 'Form Responses', value: formResponses.length, color: '#34d399', onClick: () => navigate('/admin/responses') },
                             { label: 'QR Requests', value: pendingRequests.length, color: '#fbbf24', onClick: () => setActiveTab('qr') },
-                            { label: 'Pending Doctors', value: pendingDoctors.length, color: '#818cf8', onClick: () => setActiveTab('doctors') },
+                            { label: 'Pending Doctors', value: pendingDoctors.length, color: 'rgba(0,200,220,0.9)', onClick: () => setActiveTab('doctors') },
                         ].map(({ label, value, color, onClick }) => (
                             <div key={label} onClick={onClick} style={{ cursor: 'pointer' }}>
                                 <p style={{ color: T.fgMuted, fontSize: '0.78rem', margin: '0 0 4px', fontWeight: '500', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</p>
@@ -354,7 +354,7 @@ const AdminDashboard = () => {
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
                                                 <span style={{ color: T.fg, fontWeight: '600', fontSize: '0.9rem' }}>{request.doctorName}</span>
                                                 {request.type === 'clinic' && (
-                                                    <span style={{ fontSize: '0.68rem', padding: '2px 8px', borderRadius: '99px', background: 'rgba(94,106,210,0.15)', color: '#818cf8', fontWeight: 600, border: '1px solid rgba(94,106,210,0.25)' }}>
+                                                    <span style={{ fontSize: '0.68rem', padding: '2px 8px', borderRadius: '99px', background: 'rgba(0,200,220,0.12)', color: 'rgba(0,230,255,0.9)', fontWeight: 600, border: '1px solid rgba(0,200,220,0.25)' }}>
                                                         Clinic QR
                                                     </span>
                                                 )}
@@ -501,12 +501,12 @@ const AdminDashboard = () => {
                             <div>
                                 {logs.map((log, i) => {
                                     const colors = {
-                                        qr_approve:    { bg: 'rgba(16,185,129,0.12)', text: '#34d399', label: 'QR Approved' },
-                                        qr_reject:     { bg: 'rgba(239,68,68,0.12)',  text: '#f87171', label: 'QR Rejected' },
-                                        qr_revoke:     { bg: 'rgba(245,158,11,0.12)', text: '#fbbf24', label: 'QR Revoked' },
+                                        qr_approve: { bg: 'rgba(16,185,129,0.12)', text: '#34d399', label: 'QR Approved' },
+                                        qr_reject: { bg: 'rgba(239,68,68,0.12)', text: '#f87171', label: 'QR Rejected' },
+                                        qr_revoke: { bg: 'rgba(245,158,11,0.12)', text: '#fbbf24', label: 'QR Revoked' },
                                         clinic_revoke: { bg: 'rgba(245,158,11,0.12)', text: '#fbbf24', label: 'Clinic Revoked' },
-                                        doctor_approve:{ bg: 'rgba(94,106,210,0.12)',  text: '#818cf8', label: 'Doctor Approved' },
-                                        doctor_reject: { bg: 'rgba(239,68,68,0.12)',  text: '#f87171', label: 'Doctor Rejected' },
+                                        doctor_approve: { bg: 'rgba(0,200,220,0.12)', text: 'rgba(0,230,255,0.9)', label: 'Doctor Approved' },
+                                        doctor_reject: { bg: 'rgba(239,68,68,0.12)', text: '#f87171', label: 'Doctor Rejected' },
                                         doctor_delete: { bg: 'rgba(168,85,247,0.12)', text: '#c084fc', label: 'Doctor Deleted' },
                                     };
                                     const c = colors[log.action] || { bg: T.surface, text: T.fgMuted, label: log.action };

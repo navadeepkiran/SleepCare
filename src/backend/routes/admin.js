@@ -228,7 +228,7 @@ router.post('/approve-request', async (req, res) => {
 
         // Automatically generate QR code after approval
         const formUrl = `${FRONTEND_URL}/form?docId=${doctorId}`;
-        
+
         // Generate QR code as buffer
         const qrCodeBuffer = await QRCode.toBuffer(formUrl, {
             errorCorrectionLevel: 'H',
@@ -303,11 +303,11 @@ router.post('/approve-request', async (req, res) => {
 
     } catch (error) {
         console.error('Error approving and generating QR:', error);
-        
+
         // Revert to approved status if generation fails
         request.status = 'approved';
         qrRequests.set(doctorId, request);
-        
+
         return res.status(500).json({
             success: false,
             message: 'Approved but QR generation failed',
@@ -887,24 +887,38 @@ router.get('/doctors/:doctorId/clinics', async (req, res) => {
 });
 
 /**
- * Revoke a clinic QR code (Admin only)
+ * Revoke a clinic QR code (Admin only) — deletes the clinic row entirely
  * POST /api/admin/clinics/:clinicId/revoke
  */
 router.post('/clinics/:clinicId/revoke', async (req, res) => {
     const { clinicId } = req.params;
     try {
-        const clinic = await prisma.clinic.update({
+        // Fetch clinic details before deleting (for the audit log)
+        const clinic = await prisma.clinic.findUnique({
             where: { id: clinicId },
-            data: { status: 'revoked', qrCode: null, qrCodeImageUrl: null },
             include: { doctor: { select: { id: true, firstName: true, lastName: true } } }
         });
-        addLog('clinic_revoke', {
-            clinicId,
-            clinicName: clinic.clinicName,
-            doctorId: clinic.doctor.id,
-            doctorName: `${clinic.doctor.firstName} ${clinic.doctor.lastName}`.trim()
-        });
-        return res.json({ success: true, message: 'Clinic QR revoked', clinic });
+
+        if (!clinic) {
+            return res.status(404).json({ success: false, message: 'Clinic not found' });
+        }
+
+        if (clinic.isDefault) {
+            return res.status(400).json({
+                success: false,
+                message: 'Cannot delete the default clinic. Delete the doctor instead.'
+            });
+        }
+
+        const doctorId = clinic.doctor.id;
+        const doctorName = `${clinic.doctor.firstName} ${clinic.doctor.lastName}`.trim();
+
+        // Hard-delete the clinic row
+        await prisma.clinic.delete({ where: { id: clinicId } });
+
+        addLog('clinic_revoke', { clinicId, clinicName: clinic.clinicName, doctorId, doctorName });
+
+        return res.json({ success: true, message: 'Clinic deleted successfully', doctorId });
     } catch (error) {
         console.error('Error revoking clinic:', error);
         return res.status(500).json({ success: false, message: 'Failed to revoke clinic' });

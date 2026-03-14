@@ -4,17 +4,17 @@ import { MdArrowBack, MdRefresh, MdAssignment, MdClose, MdSearch, MdKeyboardArro
 
 /* ─── design tokens (shared with DoctorsListPage) ────── */
 const T = {
-    bg:         '#050506',
+    bg: '#050506',
     bgElevated: '#0a0a0c',
-    surface:    'rgba(255,255,255,0.05)',
-    surfaceHover:'rgba(255,255,255,0.08)',
-    border:     'rgba(255,255,255,0.06)',
-    borderHover:'rgba(255,255,255,0.10)',
-    fg:         '#EDEDEF',
-    fgMuted:    '#8A8F98',
-    accent:     '#5E6AD2',
-    accentBright:'#6872D9',
-    accentGlow: 'rgba(94,106,210,0.3)',
+    surface: 'rgba(255,255,255,0.05)',
+    surfaceHover: 'rgba(255,255,255,0.08)',
+    border: 'rgba(255,255,255,0.06)',
+    borderHover: 'rgba(255,255,255,0.10)',
+    fg: '#EDEDEF',
+    fgMuted: '#8A8F98',
+    accent: 'rgba(0,200,220,0.9)',
+    accentBright: 'rgba(0,230,255,1)',
+    accentGlow: 'rgba(0,200,220,0.3)',
 };
 
 const card = {
@@ -61,8 +61,8 @@ const MultiSelectFilter = ({ label, items, selectedIds, onToggle, searchValue, o
                     {items.filter(item => selectedIds.has(item.id)).map(item => (
                         <span key={item.id} style={{
                             display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px',
-                            background: 'rgba(94,106,210,0.15)', color: '#818cf8',
-                            borderRadius: '20px', fontSize: '0.75rem', fontWeight: '500', border: '1px solid rgba(94,106,210,0.25)',
+                            background: 'rgba(0,200,220,0.12)', color: 'rgba(0,230,255,0.9)',
+                            borderRadius: '20px', fontSize: '0.75rem', fontWeight: '500', border: '1px solid rgba(0,200,220,0.25)',
                         }}>
                             {getLabel(item)}
                             <MdClose size={12} style={{ cursor: 'pointer' }} onClick={() => onToggle(item.id)} />
@@ -102,7 +102,7 @@ const MultiSelectFilter = ({ label, items, selectedIds, onToggle, searchValue, o
                                 <label key={item.id} style={{
                                     display: 'flex', alignItems: 'center', gap: '10px',
                                     padding: '10px 14px', cursor: 'pointer',
-                                    background: checked ? 'rgba(94,106,210,0.12)' : 'transparent',
+                                    background: checked ? 'rgba(0,200,220,0.10)' : 'transparent',
                                     transition: 'background 0.15s',
                                 }}>
                                     <input type="checkbox" checked={checked} onChange={() => onToggle(item.id)}
@@ -220,8 +220,8 @@ const FormResponsesPage = () => {
             `}</style>
 
             {/* Ambient blobs */}
-            <div style={{ position: 'fixed', top: '-200px', left: '50%', transform: 'translateX(-50%)', width: '1000px', height: '700px', background: 'radial-gradient(ellipse, rgba(94,106,210,0.18) 0%, transparent 70%)', filter: 'blur(100px)', borderRadius: '100%', pointerEvents: 'none', zIndex: 0, animation: 'frBlobFloat 10s ease-in-out infinite' }} />
-            <div style={{ position: 'fixed', bottom: '0', right: '-100px', width: '500px', height: '400px', background: 'radial-gradient(ellipse, rgba(129,140,248,0.08) 0%, transparent 70%)', filter: 'blur(80px)', borderRadius: '100%', pointerEvents: 'none', zIndex: 0 }} />
+            <div style={{ position: 'fixed', top: '-200px', left: '50%', transform: 'translateX(-50%)', width: '1000px', height: '700px', background: 'radial-gradient(ellipse, rgba(0,200,220,0.18) 0%, transparent 70%)', filter: 'blur(100px)', borderRadius: '100%', pointerEvents: 'none', zIndex: 0, animation: 'frBlobFloat 10s ease-in-out infinite' }} />
+            <div style={{ position: 'fixed', bottom: '0', right: '-100px', width: '500px', height: '400px', background: 'radial-gradient(ellipse, rgba(0,200,220,0.08) 0%, transparent 70%)', filter: 'blur(80px)', borderRadius: '100%', pointerEvents: 'none', zIndex: 0 }} />
 
             <div style={{ position: 'relative', zIndex: 1, padding: '32px 40px', maxWidth: '1600px', margin: '0 auto' }}>
 
@@ -336,7 +336,7 @@ const FormResponsesPage = () => {
                             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
                                     <tr>
-                                        {['Patient Name', 'Doctor', 'Hospital', 'Contact', 'Date Submitted', 'Actions'].map(col => (
+                                        {['Patient Name', 'Doctor Name', 'Hospital', 'Email', 'Date Submitted', 'Report'].map(col => (
                                             <th key={col} style={{
                                                 padding: '14px 16px', textAlign: 'left',
                                                 background: 'rgba(255,255,255,0.02)',
