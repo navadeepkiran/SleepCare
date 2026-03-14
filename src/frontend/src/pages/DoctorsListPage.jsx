@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdArrowBack, MdPeople, MdRefresh, MdToggleOn, MdToggleOff, MdBlock, MdDelete, MdExpandMore, MdExpandLess, MdLocalHospital } from 'react-icons/md';
+import { authFetch } from '../utils/auth';
 
 /* ─── design tokens ─────────────────────────────────────── */
 const T = {
@@ -48,7 +49,7 @@ const DoctorsListPage = () => {
     const fetchDoctors = async () => {
         setLoading(true);
         try {
-            const response = await fetch('/api/admin/doctors');
+            const response = await authFetch('/api/admin/doctors');
             const data = await response.json();
             if (data.success) setDoctors(data.doctors);
         } catch (error) { console.error('Error fetching doctors:', error); }
@@ -57,7 +58,7 @@ const DoctorsListPage = () => {
 
     const toggleAccess = async (doctorId) => {
         try {
-            const response = await fetch(`/api/admin/doctors/${doctorId}/toggle-access`, {
+            const response = await authFetch(`/api/admin/doctors/${doctorId}/toggle-access`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' }
             });
@@ -76,7 +77,7 @@ const DoctorsListPage = () => {
             message: `Revoke the QR code for ${doctorName}? They will need to request a new one.`,
             onConfirm: async () => {
                 try {
-                    const response = await fetch(`/api/admin/doctors/${doctorId}/revoke-qr`, {
+                    const response = await authFetch(`/api/admin/doctors/${doctorId}/revoke-qr`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' }
                     });
@@ -95,7 +96,7 @@ const DoctorsListPage = () => {
             message: `Permanently delete ${doctorName}? This action cannot be undone.`,
             onConfirm: async () => {
                 try {
-                    const response = await fetch(`/api/admin/doctors/${doctorId}`, {
+                    const response = await authFetch(`/api/admin/doctors/${doctorId}`, {
                         method: 'DELETE',
                         headers: { 'Content-Type': 'application/json' }
                     });
@@ -118,7 +119,7 @@ const DoctorsListPage = () => {
             setExpandedDoctors(next);
             if (!doctorClinics[doctorId]) {
                 try {
-                    const res = await fetch(`/api/admin/doctors/${doctorId}/clinics`);
+                    const res = await authFetch(`/api/admin/doctors/${doctorId}/clinics`);
                     const data = await res.json();
                     if (data.success) setDoctorClinics(prev => ({ ...prev, [doctorId]: data.clinics }));
                 } catch (e) { console.error('Error fetching clinics:', e); }
@@ -133,7 +134,7 @@ const DoctorsListPage = () => {
             message: `Revoke the QR code for clinic "${clinicName}" (${doctorName})? This will permanently delete the clinic.`,
             onConfirm: async () => {
                 try {
-                    const res = await fetch(`/api/admin/clinics/${clinicId}/revoke`, {
+                    const res = await authFetch(`/api/admin/clinics/${clinicId}/revoke`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' }
                     });

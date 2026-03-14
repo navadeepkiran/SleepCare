@@ -23,6 +23,8 @@ const Register = () => {
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState(false);
+    // GDPR Art. 7 – explicit consent before storing personal data
+    const [privacyConsent, setPrivacyConsent] = useState(false);
     const navigate = useNavigate();
 
     const handleChange = (e) => {
@@ -108,6 +110,12 @@ const Register = () => {
         // If there are validation errors, display all of them and return
         if (errors.length > 0) {
             setError(errors);
+            return;
+        }
+
+        // GDPR Art. 7 – consent must be verified before processing personal data
+        if (!privacyConsent) {
+            setError('You must accept the Privacy Policy and consent to data processing before registering.');
             return;
         }
 
@@ -774,8 +782,26 @@ const Register = () => {
                         </div>
                     </div>
 
+                    {/* GDPR Art. 13 – privacy notice and consent (required before registration) */}
+                    <div style={{ padding: '14px 16px', background: 'rgba(0,191,165,0.08)', border: '1px solid rgba(0,191,165,0.25)', borderRadius: '8px', marginTop: '0.5rem' }}>
+                        <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer', color: '#c9d1d9', fontSize: '13px', lineHeight: '1.6' }}>
+                            <input
+                                type="checkbox"
+                                checked={privacyConsent}
+                                onChange={(e) => setPrivacyConsent(e.target.checked)}
+                                style={{ marginTop: '3px', flexShrink: 0, accentColor: '#00bfa5' }}
+                            />
+                            <span>
+                                I have read and agree to the{' '}
+                                <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" style={{ color: '#00bfa5' }}>Privacy Policy</a>.
+                                I consent to the collection and processing of my personal data (name, email, phone, age, gender) for the purpose of operating this doctor portal. I understand I can request erasure of my data at any time.
+                            </span>
+                        </label>
+                    </div>
+
                     <button
                         type="submit"
+                        disabled={!privacyConsent}
                         style={{
                             padding: '0.875rem',
                             background: 'rgba(0, 200, 220, 0.85)',

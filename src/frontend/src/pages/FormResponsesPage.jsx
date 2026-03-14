@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdArrowBack, MdRefresh, MdAssignment, MdClose, MdSearch, MdKeyboardArrowDown } from 'react-icons/md';
+import { authFetch } from '../utils/auth';
 
 /* ─── design tokens (shared with DoctorsListPage) ────── */
 const T = {
@@ -133,7 +134,7 @@ const FormResponsesPage = () => {
     const fetchFormResponses = async () => {
         setLoading(true);
         try {
-            const response = await fetch('/api/responses');
+            const response = await authFetch('/api/responses');
             const data = await response.json();
             if (data.success) {
                 setFormResponses(data.responses);
@@ -147,7 +148,7 @@ const FormResponsesPage = () => {
 
     const fetchAllDoctors = async () => {
         try {
-            const response = await fetch('/api/admin/doctors');
+            const response = await authFetch('/api/admin/doctors');
             const data = await response.json();
             if (data.success) {
                 setAllDoctors(data.doctors.filter(d => d.status === 'approved'));

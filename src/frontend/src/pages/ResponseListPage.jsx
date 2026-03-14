@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdFeed } from 'react-icons/md';
+import { authFetch } from '../utils/auth';
 import './ResponseListPage.css';
 import '../pages/DrRewards.css';
 
@@ -25,7 +26,7 @@ const ResponseListPage = ({ onClose, darkMode }) => {
       .then(data => { if (data.allowAccess !== undefined) setDoctorAllowAccess(data.allowAccess); })
       .catch(err => console.error('Error fetching doctor info:', err));
 
-    fetch(`/api/doctors/${doctorId}/responses`)
+    authFetch(`/api/doctors/${doctorId}/responses`)
       .then(r => r.json())
       .then(data => { setResponses(data?.responses ?? []); })
       .catch(() => setError('Failed to load responses'))

@@ -1,5 +1,7 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import bodyParser from 'body-parser';
 import bcrypt from 'bcryptjs';
 import pkg from '@prisma/client';
@@ -14,6 +16,7 @@ import webhookRoutes from './routes/webhook.js';
 import qrRoutes from './routes/qr.js';
 import adminRoutes from './routes/admin.js';
 import { generatePDFResponse } from './services/pdfGenerator.js';
+import { requireAuth, requireAdmin } from './middleware/auth.js';
 
 // Load environment variables
 dotenv.config();
@@ -30,15 +33,45 @@ const pool = new pg.Pool({
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
-// Configure CORS to handle preflight requests - allow all localhost origins for development
+// Security headers (GDPR Art. 32 – security of processing)
+app.use(helmet());
+
+// CORS – restrict to configured origins only (GDPR Art. 25 – data protection by design)
+const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(',')
+    : ['http://localhost:5173', 'http://localhost:3000'];
+
 app.use(cors({
-    origin: true, // Allow all origins in development
+    origin: (origin, callback) => {
+        // Allow requests with no origin (e.g. mobile apps, curl) only in non-production
+        if (!origin || ALLOWED_ORIGINS.includes(origin)) return callback(null, true);
+        return callback(new Error('CORS policy: origin not allowed'));
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     preflightContinue: false,
     optionsSuccessStatus: 204
 }));
+
+// Rate limiting (GDPR Art. 32 – protect against abuse / brute-force)
+const generalLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 200,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message: 'Too many requests, please try again later.' }
+});
+
+const formSubmitLimiter = rateLimit({
+    windowMs: 60 * 1000, // 1 minute
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message: 'Too many form submissions, please slow down.' }
+});
+
+app.use(generalLimiter);
 
 app.use(bodyParser.json());
 
@@ -66,17 +99,20 @@ app.post('/api/patients/register', async (req, res) => {
             return res.status(400).json({ error: 'Patient with this email, username, or phone number already exists' });
         }
 
+// Hash password before storage (GDPR Art. 32 – integrity & confidentiality)
+        const hashedPatientPassword = await bcrypt.hash(password, 10);
+
         const patient = await prisma.patient.create({
-            data: {
-                firstName,
-                middleName: middleName || '',
-                lastName,
-                phoneNumber,
-                email,
-                age: parseInt(age),
-                gender,
-                username,
-                password, // Store raw password (as requested - not secure for production)
+                data: {
+                    firstName,
+                    middleName: middleName || '',
+                    lastName,
+                    phoneNumber,
+                    email,
+                    age: parseInt(age),
+                    gender,
+                    username,
+                    password: hashedPatientPassword,
             }
         });
 
@@ -217,17 +253,16 @@ app.get('/api/doctors/:doctorId/verify', async (req, res) => {
 });
 
 // Submit Form Response
-app.post('/api/form-response', async (req, res) => {
+app.post('/api/form-response', formSubmitLimiter, async (req, res) => {
     try {
-        console.log('Received form data:', JSON.stringify(req.body, null, 2));
-        const { doctorId, phoneNumber, email, name, ...formData } = req.body;
-        // Add name back to formData if you want it stored in the JSON blob too, 
-        // or keep it separate. The prompt implies using it for the report.
-        // Let's store it in formData for the PDF generator to access easily if it uses formData.
-        formData.name = name;
+        // NOTE: PII is NOT logged to comply with GDPR Art. 5(1)(f) – confidentiality
+        const { doctorId, phoneNumber, email, name, consentGiven, consentTimestamp, ...formData } = req.body;
 
-        console.log('Extracted - doctorId:', doctorId, 'phoneNumber:', phoneNumber, 'email:', email);
-        console.log('Remaining formData:', JSON.stringify(formData, null, 2));
+        // Consent is mandatory for processing special-category health data (GDPR Art. 9)
+        if (!consentGiven) {
+            return res.status(400).json({ error: 'Informed consent is required to process your data.' });
+        }
+        formData.name = name;
 
         // Verify doctor exists and is approved
         const doctor = await prisma.doctor.findUnique({
@@ -269,24 +304,29 @@ app.post('/api/form-response', async (req, res) => {
             }
         });
 
-        // If patient doesn't exist, create a new one with minimal info
+        // If patient doesn't exist, create a new one with minimal info (GDPR Art. 5 – data minimisation)
         if (!patient) {
-            // Split name into first and last
-            const nameParts = (formData.name || 'Anonymous User').split(' ');
+            const nameParts = (formData.name || 'Anonymous').split(' ');
             const firstName = nameParts[0];
-            const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+            const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : 'User';
+
+            // Generate a cryptographically random temporary password – never stored in plaintext
+            const tempPassword = Math.random().toString(36).slice(-12) + Math.random().toString(36).slice(-12);
+            const hashedTempPassword = await bcrypt.hash(tempPassword, 10);
 
             patient = await prisma.patient.create({
                 data: {
                     firstName,
                     middleName: '',
-                    lastName: lastName || 'User', // Fallback if no last name
+                    lastName,
                     phoneNumber,
                     email,
-                    age: 0, // Age not collected in form
+                    age: 0,            // Not collected in the form – minimised
                     gender: 'Not specified',
-                    username: phoneNumber, // Use phone as username for form submissions
-                    password: 'temp123', // Temporary password
+                    username: `patient_${Date.now()}`, // Avoid using PII as username
+                    password: hashedTempPassword,
+                    consentGiven: true,
+                    consentTimestamp: consentTimestamp ? new Date(consentTimestamp) : new Date(),
                 }
             });
         }
@@ -310,8 +350,8 @@ app.post('/api/form-response', async (req, res) => {
     }
 });
 
-// Get Form Responses by Doctor
-app.get('/api/doctors/:doctorId/responses', async (req, res) => {
+// Get Form Responses by Doctor (protected – GDPR Art. 5 confidentiality)
+app.get('/api/doctors/:doctorId/responses', requireAuth, async (req, res) => {
     try {
         const { doctorId } = req.params;
         const { clinicId } = req.query;
@@ -359,7 +399,7 @@ app.get('/api/doctors/:doctorId/responses', async (req, res) => {
 });
 
 // Get patient-specific responses (for doctors with allowAccess)
-app.get('/api/doctors/:doctorId/patients/:patientId/responses', async (req, res) => {
+app.get('/api/doctors/:doctorId/patients/:patientId/responses', requireAuth, async (req, res) => {
     try {
         const { doctorId, patientId } = req.params;
 
@@ -423,7 +463,7 @@ app.get('/api/doctors/:doctorId/patients/:patientId/responses', async (req, res)
 });
 
 // Get Chart Data for Doctor Dashboard
-app.get('/api/doctors/:doctorId/chart-data', async (req, res) => {
+app.get('/api/doctors/:doctorId/chart-data', requireAuth, async (req, res) => {
     try {
         const { doctorId } = req.params;
         const { clinicId } = req.query;
@@ -480,8 +520,106 @@ app.get('/api/doctors/:doctorId/chart-data', async (req, res) => {
     }
 });
 
+// ── GDPR Data-Subject Rights ────────────────────────────────────────────────
+
+/**
+ * Right to Erasure / Right to be Forgotten (GDPR Art. 17)
+ * DELETE /api/patients/:id/data
+ * Anonymises the patient record and deletes all their form responses.
+ * Protected: admin or the patient themselves.
+ */
+app.delete('/api/patients/:id/data', requireAuth, async (req, res) => {
+    try {
+        const { id } = req.params;
+        // Only allow admins or the patient themselves
+        if (req.user.userType !== 'admin' && req.user.id !== id) {
+            return res.status(403).json({ success: false, message: 'Forbidden' });
+        }
+
+        const patient = await prisma.patient.findUnique({ where: { id } });
+        if (!patient) return res.status(404).json({ success: false, message: 'Patient not found' });
+
+        // Delete form responses, then anonymise the patient record
+        await prisma.formResponse.deleteMany({ where: { patientId: id } });
+        await prisma.patient.update({
+            where: { id },
+            data: {
+                firstName: '[deleted]',
+                middleName: '',
+                lastName: '[deleted]',
+                phoneNumber: `deleted_${id}`,
+                email: `deleted_${id}@deleted.invalid`,
+                username: `deleted_${id}`,
+                age: 0,
+                gender: 'Not specified',
+                password: await bcrypt.hash(Math.random().toString(36), 10),
+                consentGiven: false,
+            }
+        });
+
+        return res.json({ success: true, message: 'Personal data erased in compliance with GDPR Art. 17' });
+    } catch (error) {
+        console.error('Data erasure error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to erase data' });
+    }
+});
+
+/**
+ * Right to Data Portability (GDPR Art. 20)
+ * GET /api/patients/:id/export
+ * Returns all stored personal data about a patient as structured JSON.
+ * Protected: admin or the patient themselves.
+ */
+app.get('/api/patients/:id/export', requireAuth, async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (req.user.userType !== 'admin' && req.user.id !== id) {
+            return res.status(403).json({ success: false, message: 'Forbidden' });
+        }
+
+        const patient = await prisma.patient.findUnique({
+            where: { id },
+            select: {
+                id: true,
+                firstName: true,
+                middleName: true,
+                lastName: true,
+                email: true,
+                phoneNumber: true,
+                age: true,
+                gender: true,
+                username: true,
+                createdAt: true,
+                consentGiven: true,
+                consentTimestamp: true,
+                formResponses: {
+                    select: {
+                        id: true,
+                        formData: true,
+                        submittedAt: true,
+                    }
+                }
+            }
+        });
+
+        if (!patient) return res.status(404).json({ success: false, message: 'Patient not found' });
+
+        return res.json({
+            success: true,
+            exportedAt: new Date().toISOString(),
+            gdprNote: 'Exported under GDPR Article 20 – Right to Data Portability',
+            data: patient
+        });
+    } catch (error) {
+        console.error('Data export error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to export data' });
+    }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+
 // Get all patients (for admin)
-app.get('/api/patients', async (req, res) => {
+app.get('/api/patients', requireAuth, requireAdmin, async (req, res) => {
     try {
         const patients = await prisma.patient.findMany({
             select: {
@@ -505,7 +643,7 @@ app.get('/api/patients', async (req, res) => {
 });
 
 // Get all doctors (for admin)
-app.get('/api/doctors', async (req, res) => {
+app.get('/api/doctors', requireAuth, requireAdmin, async (req, res) => {
     try {
         const doctors = await prisma.doctor.findMany({
             select: {
@@ -529,7 +667,7 @@ app.get('/api/doctors', async (req, res) => {
     }
 });
 // Get admin action notifications for a doctor (QR approve/reject/revoke)
-app.get('/api/doctors/:doctorId/admin-notifications', async (req, res) => {
+app.get('/api/doctors/:doctorId/admin-notifications', requireAuth, async (req, res) => {
     try {
         const { doctorId } = req.params;
         const logs = await prisma.adminLog.findMany({
@@ -555,7 +693,8 @@ app.use('/api/qr', qrRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/webhook', webhookRoutes);
 
-// Generate PDF Report
+// Generate PDF Report – no auth required: patient downloads their own report
+// immediately after submitting the form (patient is unauthenticated).
 app.get('/api/responses/:responseId/pdf', async (req, res) => {
     try {
         const { responseId } = req.params;

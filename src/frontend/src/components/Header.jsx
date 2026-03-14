@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { MdMail, MdNotifications } from 'react-icons/md';
 import { getUser } from '../utils/roleAuth';
+import { authFetch } from '../utils/auth';
 import sleepalfalogo from '../assets/sleepalfalogo.png';
 import './Header.css';
 
@@ -37,7 +38,7 @@ const Header = () => {
     if (!doctorId) return;
 
     try {
-      const response = await fetch(`/api/doctors/${doctorId}/responses`);
+      const response = await authFetch(`/api/doctors/${doctorId}/responses`);
       if (response.ok) {
         const result = await response.json();
         const responses = result.responses || [];
@@ -110,7 +111,7 @@ const Header = () => {
     if (!doctorId) return;
 
     try {
-      const response = await fetch(`/api/doctors/${doctorId}/admin-notifications`);
+      const response = await authFetch(`/api/doctors/${doctorId}/admin-notifications`);
       if (response.ok) {
         const result = await response.json();
         const adminNotifs = result.notifications || [];
