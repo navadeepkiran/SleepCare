@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdArrowBack, MdRefresh, MdAssignment, MdClose, MdSearch, MdKeyboardArrowDown } from 'react-icons/md';
 import { authFetch } from '../utils/auth';
+import { printPDFReport } from '../utils/pdfGenerator';
 
 /* ─── design tokens (shared with DoctorsListPage) ────── */
 const T = {
@@ -374,21 +375,24 @@ const FormResponsesPage = () => {
                                                 {new Date(response.date).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })}
                                             </td>
                                             <td style={{ padding: '14px 16px' }}>
-                                                <a
-                                                    href={`/api/responses/${response.id}/pdf`}
-                                                    target="_blank" rel="noopener noreferrer"
+                                                <button
+                                                    onClick={() => printPDFReport(
+                                                        response.patientName || 'Patient',
+                                                        response.date || response.submittedAt || new Date().toISOString(),
+                                                        response.formData || {}
+                                                    )}
                                                     style={{
                                                         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                                                         padding: '5px 14px', borderRadius: '7px',
                                                         background: 'rgba(16,185,129,0.12)', color: '#34d399',
-                                                        textDecoration: 'none', fontSize: '0.8rem', fontWeight: '600',
-                                                        border: '1px solid rgba(16,185,129,0.25)', transition: 'all 0.2s',
+                                                        border: '1px solid rgba(16,185,129,0.25)', cursor: 'pointer',
+                                                        fontSize: '0.8rem', fontWeight: '600', transition: 'all 0.2s',
                                                     }}
                                                     onMouseOver={e => e.currentTarget.style.background = 'rgba(16,185,129,0.22)'}
                                                     onMouseOut={e => e.currentTarget.style.background = 'rgba(16,185,129,0.12)'}
                                                 >
                                                     PDF
-                                                </a>
+                                                </button>
                                             </td>
                                         </tr>
                                     ))}

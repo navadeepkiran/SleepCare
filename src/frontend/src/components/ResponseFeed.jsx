@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 
+const API_BASE = import.meta.env.VITE_API_URL || '';
+
 const ResponseFeed = ({ visible, onClose, darkMode }) => {
   const [responses, setResponses] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -14,7 +16,7 @@ const ResponseFeed = ({ visible, onClose, darkMode }) => {
     }
 
     setLoading(true);
-    fetch(`/api/doctors/${doctorId}/responses`)
+    fetch(`${API_BASE}/api/doctors/${doctorId}/responses`)
       .then((r) => r.json())
       .then((data) => {
         if (data && data.responses) setResponses(data.responses);

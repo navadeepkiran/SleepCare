@@ -1,6 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { printPDFReport } from '../utils/pdfGenerator';
 import './SleepForm.css';
+
+// In deployed mode (Vercel), VITE_API_URL points to the Render backend.
+// In local dev mode it is empty and the vite proxy handles /api/* routing.
+const API_BASE = import.meta.env.VITE_API_URL || '';
 
 const SleepForm = () => {
   const [searchParams] = useSearchParams();
@@ -254,7 +259,7 @@ const SleepForm = () => {
       }
 
       try {
-        const response = await fetch(`/api/doctors/${doctorId}/verify`);
+        const response = await fetch(`${API_BASE}/api/doctors/${doctorId}/verify`);
         const data = await response.json();
 
         if (!response.ok) {
@@ -422,7 +427,7 @@ const SleepForm = () => {
     const calculatedScore = calculateScore();
 
     try {
-      const response = await fetch('/api/form-response', {
+      const response = await fetch(`${API_BASE}/api/form-response`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -441,6 +446,7 @@ const SleepForm = () => {
       if (response.ok) {
         setMessage(`Thank you! Your assessment has been submitted successfully.`);
         setResponseId(data.responseId);
+        setSubmittedFormData({ ...formData });
         // Reset form
         setFormData({
           fallAsleepTime: '',
@@ -536,6 +542,7 @@ const SleepForm = () => {
   };
 
   const [responseId, setResponseId] = useState(null);
+  const [submittedFormData, setSubmittedFormData] = useState(null);
 
   if (message) {
     return (
@@ -545,11 +552,13 @@ const SleepForm = () => {
           <h2>Assessment Complete</h2>
           <p>{message}</p>
 
-          {responseId && (
-            <a
-              href={`/api/responses/${responseId}/pdf`}
-              target="_blank"
-              rel="noopener noreferrer"
+          {submittedFormData && (
+            <button
+              onClick={() => {
+                const name = submittedFormData.name || 'Guest User';
+                const date = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+                printPDFReport(name, date, submittedFormData);
+              }}
               className="download-btn"
               style={{
                 display: 'inline-block',
@@ -557,15 +566,16 @@ const SleepForm = () => {
                 color: 'white',
                 padding: '12px 24px',
                 borderRadius: '6px',
-                textDecoration: 'none',
+                border: 'none',
                 fontWeight: 'bold',
                 marginTop: '15px',
                 marginBottom: '15px',
-                cursor: 'pointer'
+                cursor: 'pointer',
+                fontSize: '16px'
               }}
             >
-              Download PDF Report
-            </a>
+              📄 Download PDF Report
+            </button>
           )}
 
           <button

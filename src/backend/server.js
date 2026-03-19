@@ -15,7 +15,6 @@ import webhookRoutes from './routes/webhook.js';
 
 import qrRoutes from './routes/qr.js';
 import adminRoutes from './routes/admin.js';
-import { generatePDFResponse } from './services/pdfGenerator.js';
 import { requireAuth, requireAdmin } from './middleware/auth.js';
 
 // Load environment variables
@@ -689,51 +688,9 @@ app.get('/api/doctors/:doctorId/admin-notifications', requireAuth, async (req, r
     }
 });
 
-app.use('/api/qr', qrRoutes);
-app.use('/api/admin', adminRoutes);
+app.use('/api/qr', requireAuth, qrRoutes);
+app.use('/api/admin', requireAuth, requireAdmin, adminRoutes);
 app.use('/api/webhook', webhookRoutes);
-
-// Generate PDF Report – no auth required: patient downloads their own report
-// immediately after submitting the form (patient is unauthenticated).
-app.get('/api/responses/:responseId/pdf', async (req, res) => {
-    try {
-        const { responseId } = req.params;
-
-        const response = await prisma.formResponse.findUnique({
-            where: { id: responseId },
-            include: {
-                patient: true
-            }
-        });
-
-        if (!response) {
-            return res.status(404).json({ error: 'Response not found' });
-        }
-
-        const formDataName = response.formData?.name;
-        const dbName = `${response.patient.firstName || ''} ${response.patient.lastName || ''}`.trim();
-
-        // Use form data name if available, otherwise DB name, otherwise Guest
-        let patientName = formDataName || (dbName !== 'Anonymous User' ? dbName : 'Guest User');
-        if (!patientName || patientName === 'Anonymous User') patientName = 'Guest User';
-
-        const date = new Date(response.submittedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-
-        const pdfBuffer = await generatePDFResponse(patientName, date, response.formData);
-
-        res.set({
-            'Content-Type': 'application/pdf',
-            'Content-Disposition': `attachment; filename="SleepAssessment-${patientName.replace(/\s+/g, '-')}.pdf"`,
-            'Content-Length': pdfBuffer.length
-        });
-
-        res.send(pdfBuffer);
-
-    } catch (error) {
-        console.error('PDF Generation Error:', error);
-        res.status(500).json({ error: 'Failed to generate report' });
-    }
-});
 
 app.get('/', (req, res) => {
     res.send('Doctor Portal API is running');

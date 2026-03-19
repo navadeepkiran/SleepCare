@@ -22,7 +22,6 @@
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.18.0",
     "prisma": "^7.3.0",
-    "puppeteer": "^24.37.3",
     "qrcode": "^1.5.4"
   },
   "prisma": {

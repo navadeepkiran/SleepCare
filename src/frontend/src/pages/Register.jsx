@@ -4,6 +4,8 @@ import { MdVisibility, MdVisibilityOff, MdArrowBack } from 'react-icons/md';
 import '../index.css';
 import bgImage from '../assets/bg.png';
 
+const API_BASE = import.meta.env.VITE_API_URL || '';
+
 const Register = () => {
     const [formData, setFormData] = useState({
         firstName: '',
@@ -120,7 +122,7 @@ const Register = () => {
         }
 
         try {
-            const response = await fetch('/api/doctors/register', {
+            const response = await fetch(`${API_BASE}/api/doctors/register`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

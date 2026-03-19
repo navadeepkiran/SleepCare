@@ -5,6 +5,8 @@ import { authFetch } from '../utils/auth';
 import './ResponseListPage.css';
 import '../pages/DrRewards.css';
 
+const API_BASE = import.meta.env.VITE_API_URL || '';
+
 const ResponseListPage = ({ onClose, darkMode }) => {
   const [responses, setResponses] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -21,7 +23,7 @@ const ResponseListPage = ({ onClose, darkMode }) => {
       return;
     }
     setLoading(true);
-    fetch(`/api/doctors/${doctorId}`)
+    fetch(`${API_BASE}/api/doctors/${doctorId}`)
       .then(r => r.json())
       .then(data => { if (data.allowAccess !== undefined) setDoctorAllowAccess(data.allowAccess); })
       .catch(err => console.error('Error fetching doctor info:', err));

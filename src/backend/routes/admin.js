@@ -19,6 +19,10 @@ const prisma = new PrismaClient({ adapter });
 
 const BUCKET_NAME = 'qr_codes';
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
+// In deployed mode, QR codes point to the Vercel wake-up function which pings
+// Render (to wake it from sleep) then redirects to /form. In local mode it
+// points directly to /form so the dev workflow is unchanged.
+const QR_BASE_URL = process.env.QR_REDIRECT_BASE_URL || `${FRONTEND_URL}/form`;
 
 // ─── Persistent admin action log (stored in DB) ───
 async function addLog(action, details) {
@@ -117,7 +121,7 @@ router.post('/approve-request', async (req, res) => {
             }
 
             // Generate QR code for this clinic
-            const formUrl = `${FRONTEND_URL}/form?docId=${doctorId}&clinicId=${clinicId}`;
+            const formUrl = `${QR_BASE_URL}?docId=${doctorId}&clinicId=${clinicId}`;
 
             const qrCodeBuffer = await QRCode.toBuffer(formUrl, {
                 errorCorrectionLevel: 'H',
@@ -227,7 +231,7 @@ router.post('/approve-request', async (req, res) => {
         approvedDoctors.add(doctorId);
 
         // Automatically generate QR code after approval
-        const formUrl = `${FRONTEND_URL}/form?docId=${doctorId}`;
+        const formUrl = `${QR_BASE_URL}?docId=${doctorId}`;
 
         // Generate QR code as buffer
         const qrCodeBuffer = await QRCode.toBuffer(formUrl, {
@@ -579,7 +583,7 @@ router.post('/approve-doctor', async (req, res) => {
         // Auto-create a default clinic with QR code for the newly approved doctor
         try {
             const clinicName = doctor.hospitalLocation || 'Default Clinic';
-            const formUrl = `${FRONTEND_URL}/form?docId=${doctorId}`;
+            const formUrl = `${QR_BASE_URL}?docId=${doctorId}`;
 
             const qrCodeBuffer = await QRCode.toBuffer(formUrl, {
                 errorCorrectionLevel: 'H',
@@ -623,7 +627,7 @@ router.post('/approve-doctor', async (req, res) => {
                 });
 
                 // Re-generate QR with clinicId embedded
-                const formUrlWithClinic = `${FRONTEND_URL}/form?docId=${doctorId}&clinicId=${defaultClinic.id}`;
+                const formUrlWithClinic = `${QR_BASE_URL}?docId=${doctorId}&clinicId=${defaultClinic.id}`;
                 const qrBuf2 = await QRCode.toBuffer(formUrlWithClinic, {
                     errorCorrectionLevel: 'H', type: 'png', quality: 0.95,
                     margin: 4, width: 500, color: { dark: '#000000', light: '#FFFFFF' }

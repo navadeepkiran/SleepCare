@@ -26,6 +26,8 @@ const doctorQRCodes = new Map();
 // Supabase bucket name
 const BUCKET_NAME = 'qr_codes';
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
+// In deployed mode, QR codes go through the Vercel wake-up function.
+const QR_BASE_URL = process.env.QR_REDIRECT_BASE_URL || `${FRONTEND_URL}/form`;
 
 /**
  * Request QR code generation (Doctor submits request)

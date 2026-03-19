@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { MdArrowBack, MdPerson, MdOpenInNew } from 'react-icons/md';
 import { authFetch } from '../utils/auth';
+import { printPDFReport } from '../utils/pdfGenerator';
 
 const T = {
     bg: '#050506',
@@ -207,10 +208,11 @@ const PatientResponsesPage = () => {
                                     </div>
                                     {renderFormData(response.formData)}
                                     <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end' }}>
-                                        <a
-                                            href={`/api/responses/${response.id}/pdf`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
+                                        <button
+                                            onClick={() => {
+                                                const pName = response.formData?.firstName ? `${response.formData.firstName} ${response.formData.lastName || ''}`.trim() : 'Patient Report';
+                                                printPDFReport(pName, response.submittedAt || response.date || new Date().toISOString(), response.formData || {});
+                                            }}
                                             style={{
                                                 display: 'inline-flex',
                                                 alignItems: 'center',
@@ -218,16 +220,16 @@ const PatientResponsesPage = () => {
                                                 padding: '8px 16px',
                                                 background: 'rgba(16,185,129,0.1)',
                                                 color: '#34d399',
-                                                textDecoration: 'none',
+                                                border: '1px solid rgba(16,185,129,0.2)',
                                                 borderRadius: '8px',
+                                                cursor: 'pointer',
                                                 fontSize: '0.8rem',
                                                 fontWeight: '600',
-                                                border: '1px solid rgba(16,185,129,0.2)',
                                                 transition: 'all 0.15s',
                                             }}
                                         >
                                             <MdOpenInNew size={15} /> Download Report
-                                        </a>
+                                        </button>
                                     </div>
                                 </div>
                             ))}

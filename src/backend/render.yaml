@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: dass-sleepalfa-backend
+    runtime: node
+    buildCommand: npm install && npx prisma generate
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        sync: false   # Set in Render dashboard
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false   # Set to your Vercel app URL, e.g. https://your-app.vercel.app
+      - key: FRONTEND_URL
+        sync: false   # Same as ALLOWED_ORIGINS
+      - key: QR_REDIRECT_BASE_URL
+        sync: false   # e.g. https://your-app.vercel.app/api/wake
+      - key: PORT
+        value: "5001"
+      - key: DEPLOYMENT_MODE
+        value: deployed

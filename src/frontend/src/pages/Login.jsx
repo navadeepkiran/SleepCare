@@ -5,6 +5,8 @@ import { login } from '../utils/roleAuth';
 import '../index.css';
 import bgImage from '../assets/bg.png';
 
+const API_BASE = import.meta.env.VITE_API_URL || '';
+
 const Login = () => {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
@@ -32,7 +34,7 @@ const Login = () => {
         setError('');
         setChecking(true);
         try {
-            const response = await fetch('/api/auth/check-username', {
+            const response = await fetch(`${API_BASE}/api/auth/check-username`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username: username.trim() }),
@@ -64,7 +66,7 @@ const Login = () => {
         setError('');
         setChecking(true);
         try {
-            const response = await fetch('/api/auth/login', {
+            const response = await fetch(`${API_BASE}/api/auth/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username: verifiedUser, password }),
