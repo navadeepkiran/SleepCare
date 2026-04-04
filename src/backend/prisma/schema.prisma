@@ -44,14 +44,14 @@ model Doctor {
   lastName         String
   phoneNumber      String         @unique
   email            String         @unique
-  age              Int
-  gender           String
-  hospitalLocation String
+  age              Int?           // Filled in step-2 profile completion
+  gender           String?        // Filled in step-2 profile completion
+  hospitalLocation String?        // Filled in step-2 profile completion
   username         String         @unique
   password         String
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
-  status           String         @default("pending")
+  status           String         @default("pending_initial_approval")
   approvedAt       DateTime?
   approvedBy       String?
   qrCode           String?        @map("qr_code")

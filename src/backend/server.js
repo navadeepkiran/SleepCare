@@ -129,10 +129,14 @@ app.post('/api/patients/register', async (req, res) => {
     }
 });
 
-// Doctor Registration
+// Doctor Registration – Step 1 (basic info + credentials only)
 app.post('/api/doctors/register', async (req, res) => {
     try {
-        const { firstName, middleName, lastName, phoneNumber, email, age, gender, clinicName, hospitalLocation, username, password } = req.body;
+        const { firstName, middleName, lastName, phoneNumber, email, username, password } = req.body;
+
+        if (!firstName || !lastName || !phoneNumber || !email || !username || !password) {
+            return res.status(400).json({ error: 'Missing required fields' });
+        }
 
         // Check if doctor already exists (check each field separately for specific errors)
         const [emailExists, usernameExists, phoneExists] = await Promise.all([
@@ -154,6 +158,7 @@ app.post('/api/doctors/register', async (req, res) => {
         // Hash password
         const hashedPassword = await bcrypt.hash(password, 10);
 
+        // Create doctor with step-1 data only; clinic/age/gender collected in step 2
         const doctor = await prisma.doctor.create({
             data: {
                 firstName,
@@ -161,25 +166,14 @@ app.post('/api/doctors/register', async (req, res) => {
                 lastName,
                 phoneNumber,
                 email,
-                age: parseInt(age),
-                gender,
-                hospitalLocation,
                 username,
                 password: hashedPassword,
-                status: 'pending', // Explicitly set to pending for admin approval
-                clinics: {
-                    create: {
-                        clinicName,
-                        location: hospitalLocation,
-                        isDefault: true,
-                        status: 'pending'
-                    }
-                }
+                status: 'pending_initial_approval',
             }
         });
 
         res.status(201).json({
-            message: 'Doctor registered successfully. Your account is pending admin approval.',
+            message: 'Registration submitted. Your account is pending admin approval.',
             doctor: {
                 id: doctor.id,
                 username: doctor.username,
@@ -190,6 +184,62 @@ app.post('/api/doctors/register', async (req, res) => {
     } catch (error) {
         console.error('Doctor registration error:', error);
         res.status(500).json({ error: 'Failed to register doctor' });
+    }
+});
+
+// Doctor Profile Completion – Step 2 (age, gender, clinic details)
+app.post('/api/doctors/complete-profile', requireAuth, async (req, res) => {
+    try {
+        const { age, gender, clinicName, hospitalLocation } = req.body;
+        const doctorId = req.user.id;
+
+        if (!age || !gender || !clinicName || !hospitalLocation) {
+            return res.status(400).json({ error: 'All profile fields are required' });
+        }
+
+        const doctor = await prisma.doctor.findUnique({ where: { id: doctorId } });
+
+        if (!doctor) {
+            return res.status(404).json({ error: 'Doctor not found' });
+        }
+
+        const allowedStatuses = ['approved_initial', 'approved'];
+        if (!allowedStatuses.includes(doctor.status)) {
+            return res.status(403).json({
+                error: 'Profile completion is not available for your current account status',
+                status: doctor.status
+            });
+        }
+
+        // Update doctor with step-2 profile details and set status to pending_final_approval
+        const updatedDoctor = await prisma.doctor.update({
+            where: { id: doctorId },
+            data: {
+                age: parseInt(age),
+                gender,
+                hospitalLocation,
+                status: 'pending_final_approval',
+            }
+        });
+
+        // Create the clinic entry (pending admin QR approval)
+        await prisma.clinic.create({
+            data: {
+                doctorId,
+                clinicName,
+                location: hospitalLocation,
+                isDefault: true,
+                status: 'pending',
+            }
+        });
+
+        res.status(200).json({
+            message: 'Profile submitted successfully. Awaiting admin final approval.',
+            status: updatedDoctor.status
+        });
+    } catch (error) {
+        console.error('Profile completion error:', error);
+        res.status(500).json({ error: 'Failed to submit profile' });
     }
 });
 
@@ -240,10 +290,12 @@ app.get('/api/doctors/:doctorId/verify', async (req, res) => {
             return res.status(404).json({ error: 'Doctor not found' });
         }
 
+        // Treat both 'approved' (legacy) and 'fully_approved' as verified
+        const isVerified = doctor.status === 'approved' || doctor.status === 'fully_approved';
         res.json({
             status: doctor.status,
             doctorName: `Dr. ${doctor.firstName} ${doctor.lastName}`,
-            verified: doctor.status === 'approved'
+            verified: isVerified
         });
     } catch (error) {
         console.error('Error verifying doctor:', error);
@@ -278,8 +330,9 @@ app.post('/api/form-response', formSubmitLimiter, async (req, res) => {
             return res.status(404).json({ error: 'Invalid doctor ID' });
         }
 
-        // Ensure doctor is approved
-        if (doctor.status !== 'approved') {
+        // Ensure doctor is fully approved (support legacy 'approved' and new 'fully_approved')
+        const isFullyApproved = doctor.status === 'approved' || doctor.status === 'fully_approved';
+        if (!isFullyApproved) {
             return res.status(403).json({
                 error: 'This doctor is not approved to collect form responses',
                 doctorStatus: doctor.status

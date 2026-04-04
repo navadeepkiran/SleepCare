@@ -45,7 +45,9 @@ router.post('/check-username', async (req, res) => {
 
         const doctor = await prisma.doctor.findUnique({ where: { username } });
         if (doctor) {
-            if (doctor.status !== 'approved') {
+            // Only block login UI for statuses that the login endpoint itself will reject
+            const blockedStatuses = ['pending_initial_approval', 'pending', 'rejected'];
+            if (blockedStatuses.includes(doctor.status)) {
                 return res.json({ success: true, exists: true, pending: true });
             }
             return res.json({ success: true, exists: true });
@@ -127,19 +129,32 @@ router.post('/login', async (req, res) => {
             }
 
             if (isValidPassword) {
-                // Check if doctor is approved
-                if (doctor.status !== 'approved') {
-                    return res.status(403).json({ 
-                        success: false, 
-                        message: "Your account is pending admin approval. Please contact the administrator." 
+                // Block doctors that haven't been initially approved yet
+                if (doctor.status === 'pending_initial_approval' || doctor.status === 'pending' || doctor.status === 'rejected') {
+                    const msg = doctor.status === 'rejected'
+                        ? 'Your registration was rejected. Please contact the administrator.'
+                        : 'Your account is pending admin approval. Please contact the administrator.';
+                    return res.status(403).json({ success: false, message: msg });
+                }
+
+                // Allow approved_initial doctors to log in but flag profile completion required
+                const requiresProfileCompletion = doctor.status === 'approved_initial';
+
+                // Block doctors whose profile is under final review
+                if (doctor.status === 'pending_final_approval') {
+                    return res.status(403).json({
+                        success: false,
+                        message: 'Your profile details are under admin review. Please wait for final approval.'
                     });
                 }
 
+                // Treat legacy 'approved' and new 'fully_approved' as full access
                 const token = jwt.sign(
                     { 
                         id: doctor.id,
                         username: doctor.username,
-                        userType: 'doctor'
+                        userType: 'doctor',
+                        status: doctor.status
                     }, 
                     SECRET_KEY, 
                     { expiresIn: '1h' }
@@ -149,11 +164,14 @@ router.post('/login', async (req, res) => {
                     token,
                     userType: 'doctor',
                     userId: doctor.id,
+                    status: doctor.status,
+                    requiresProfileCompletion,
                     user: {
                         id: doctor.id,
                         firstName: doctor.firstName,
                         lastName: doctor.lastName,
-                        hospitalLocation: doctor.hospitalLocation
+                        hospitalLocation: doctor.hospitalLocation,
+                        status: doctor.status
                     }
                 });
             }

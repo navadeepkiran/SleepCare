@@ -76,8 +76,14 @@ const Login = () => {
                 login(data.token, data.user, data.userType);
                 if (data.userId) localStorage.setItem('userId', data.userId);
                 if (data.userType) localStorage.setItem('userType', data.userType);
-                if (data.userType === 'admin') navigate('/admin/dashboard');
-                else navigate('/doctor/dashboard');
+                if (data.status) localStorage.setItem('doctorStatus', data.status);
+                if (data.userType === 'admin') {
+                    navigate('/admin/dashboard');
+                } else if (data.requiresProfileCompletion) {
+                    navigate('/profile-completion');
+                } else {
+                    navigate('/doctor/dashboard');
+                }
             } else {
                 setError(data.message || 'Invalid password');
             }

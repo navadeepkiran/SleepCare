@@ -16,6 +16,7 @@ import PatientResponsesPage from './pages/PatientResponsesPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import SleepForm from './components/SleepForm'
 import PrivacyPolicy from './pages/PrivacyPolicy'
+import ProfileCompletion from './pages/ProfileCompletion'
 import './App.css'
 
 function DashboardLayout() {
@@ -55,6 +56,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/form" element={<SleepForm />} />
+        <Route path="/profile-completion" element={<ProfileCompletion />} />
         <Route
           path="/doctor/*"
           element={

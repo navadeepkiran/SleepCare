@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MdAdminPanelSettings, MdPeople, MdQrCode2, MdLogout, MdCheck, MdClose, MdRefresh, MdAssignment, MdHistory } from 'react-icons/md';
+import { MdAdminPanelSettings, MdPeople, MdQrCode2, MdLogout, MdCheck, MdClose, MdRefresh, MdHistory, MdVerifiedUser } from 'react-icons/md';
 import { logout } from '../utils/roleAuth';
 import { authFetch } from '../utils/auth';
 import sleepalfalogo from '../assets/sleepalfalogo.png';
@@ -31,6 +31,7 @@ const AdminDashboard = () => {
     const [activeTab, setActiveTab] = useState('qr');
     const [pendingRequests, setPendingRequests] = useState([]);
     const [pendingDoctors, setPendingDoctors] = useState([]);
+    const [pendingFinalDoctors, setPendingFinalDoctors] = useState([]);
     const [totalDoctors, setTotalDoctors] = useState(0);
     const [formResponses, setFormResponses] = useState([]);
     const [allDoctors, setAllDoctors] = useState([]);
@@ -41,26 +42,30 @@ const AdminDashboard = () => {
     const [inputValue, setInputValue] = useState('');
     const [logs, setLogs] = useState([]);
     const [showLogoutModal, setShowLogoutModal] = useState(false);
-    const navigate = useNavigate(); const fetchPendingRequests = async () => {
+    const navigate = useNavigate();
+
+    const fetchPendingRequests = async () => {
         try {
             const response = await authFetch('/api/admin/pending-requests');
             const data = await response.json();
-            if (data.success) {
-                setPendingRequests(data.requests);
-            }
-        } catch (error) {
-            console.error('Error fetching requests:', error);
-        }
-    }; const fetchPendingDoctors = async () => {
+            if (data.success) setPendingRequests(data.requests);
+        } catch (error) { console.error('Error fetching requests:', error); }
+    };
+
+    const fetchPendingDoctors = async () => {
         try {
             const response = await authFetch('/api/admin/pending-doctors');
             const data = await response.json();
-            if (data.success) {
-                setPendingDoctors(data.doctors);
-            }
-        } catch (error) {
-            console.error('Error fetching pending doctors:', error);
-        }
+            if (data.success) setPendingDoctors(data.doctors);
+        } catch (error) { console.error('Error fetching pending doctors:', error); }
+    };
+
+    const fetchPendingFinalDoctors = async () => {
+        try {
+            const response = await authFetch('/api/admin/pending-final-doctors');
+            const data = await response.json();
+            if (data.success) setPendingFinalDoctors(data.doctors);
+        } catch (error) { console.error('Error fetching pending final doctors:', error); }
     };
 
     const fetchTotalDoctors = async () => {
@@ -68,10 +73,10 @@ const AdminDashboard = () => {
             const response = await authFetch('/api/admin/doctors');
             const data = await response.json();
             if (data.success) {
-                // Only count approved doctors
-                const approvedCount = data.doctors.filter(d => d.status === 'approved').length;
+            // Count all approved variants
+                const approvedCount = data.doctors.filter(d => d.status === 'approved' || d.status === 'fully_approved' || d.status === 'approved_initial' || d.status === 'pending_final_approval').length;
                 setTotalDoctors(approvedCount);
-                setAllDoctors(data.doctors.filter(d => d.status === 'approved'));
+                setAllDoctors(data.doctors.filter(d => d.status === 'approved' || d.status === 'fully_approved'));
             }
         } catch (error) {
             console.error('Error fetching total doctors:', error);
@@ -199,12 +204,14 @@ const AdminDashboard = () => {
     useEffect(() => {
         fetchPendingRequests();
         fetchPendingDoctors();
+        fetchPendingFinalDoctors();
         fetchTotalDoctors();
         fetchFormResponses();
         fetchLogs();
         const interval = setInterval(() => {
             fetchPendingRequests();
             fetchPendingDoctors();
+            fetchPendingFinalDoctors();
             fetchTotalDoctors();
             fetchFormResponses();
             fetchLogs();
@@ -265,12 +272,13 @@ const AdminDashboard = () => {
 
                 {/* ── Stats ── */}
                 <div style={{ ...card, padding: '20px 28px', marginBottom: '24px' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '28px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '28px' }}>
                         {[
                             { label: 'Total Doctors', value: totalDoctors, color: T.accent, onClick: () => navigate('/admin/doctors') },
                             { label: 'Form Responses', value: formResponses.length, color: '#34d399', onClick: () => navigate('/admin/responses') },
                             { label: 'QR Requests', value: pendingRequests.length, color: '#fbbf24', onClick: () => setActiveTab('qr') },
-                            { label: 'Pending Doctors', value: pendingDoctors.length, color: 'rgba(0,200,220,0.9)', onClick: () => setActiveTab('doctors') },
+                            { label: 'Initial Pending', value: pendingDoctors.length, color: 'rgba(0,200,220,0.9)', onClick: () => setActiveTab('doctors') },
+                            { label: 'Final Pending', value: pendingFinalDoctors.length, color: '#a78bfa', onClick: () => setActiveTab('final') },
                         ].map(({ label, value, color, onClick }) => (
                             <div key={label} onClick={onClick} style={{ cursor: 'pointer' }}>
                                 <p style={{ color: T.fgMuted, fontSize: '0.78rem', margin: '0 0 4px', fontWeight: '500', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</p>
@@ -284,7 +292,8 @@ const AdminDashboard = () => {
                 <div style={{ display: 'flex', gap: '2px', marginBottom: '24px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                     {[
                         { key: 'qr', icon: <MdQrCode2 size={16} />, label: 'QR Requests' },
-                        { key: 'doctors', icon: <MdPeople size={16} />, label: 'Registrations' },
+                        { key: 'doctors', icon: <MdPeople size={16} />, label: `Initial Approvals${pendingDoctors.length > 0 ? ` (${pendingDoctors.length})` : ''}` },
+                        { key: 'final', icon: <MdVerifiedUser size={16} />, label: `Final Approvals${pendingFinalDoctors.length > 0 ? ` (${pendingFinalDoctors.length})` : ''}` },
                         { key: 'logs', icon: <MdHistory size={16} />, label: 'Logs' },
                     ].map(tab => (
                         <button
@@ -396,12 +405,12 @@ const AdminDashboard = () => {
                     </div>
                 )}
 
-                {/* ── Doctor Registrations Tab ── */}
+                {/* ── Doctor Initial Registrations Tab ── */}
                 {activeTab === 'doctors' && (
                     <div style={{ ...card, padding: '0', overflow: 'hidden' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 24px', borderBottom: '1px solid rgba(255,255,255,0.06)', background: 'rgba(255,255,255,0.02)' }}>
                             <h2 style={{ fontSize: '1rem', color: T.fg, margin: 0, fontWeight: '700', letterSpacing: '-0.02em' }}>
-                                Pending Doctor Registrations
+                                Pending Initial Registrations
                             </h2>
                             <button
                                 onClick={fetchPendingDoctors}
@@ -418,7 +427,7 @@ const AdminDashboard = () => {
                         {pendingDoctors.length === 0 ? (
                             <div style={{ textAlign: 'center', padding: '64px 24px', color: T.fgMuted }}>
                                 <MdPeople size={48} style={{ opacity: 0.15, display: 'block', margin: '0 auto 16px' }} />
-                                <p style={{ fontSize: '0.95rem', margin: 0 }}>No pending registrations</p>
+                                <p style={{ fontSize: '0.95rem', margin: 0 }}>No pending initial registrations</p>
                             </div>
                         ) : (
                             <div>
@@ -426,9 +435,7 @@ const AdminDashboard = () => {
                                     <div
                                         key={doctor.id}
                                         style={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'center',
+                                            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                                             padding: '16px 24px',
                                             borderBottom: i < pendingDoctors.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none',
                                             transition: 'background 0.15s',
@@ -444,7 +451,7 @@ const AdminDashboard = () => {
                                                 {doctor.email} · {doctor.phoneNumber}
                                             </p>
                                             <p style={{ margin: '2px 0', color: T.fgMuted, fontSize: '0.82rem' }}>
-                                                {doctor.hospitalLocation} · {doctor.username}
+                                                @{doctor.username}
                                             </p>
                                             <p style={{ margin: '6px 0 0', color: T.fgMuted, fontSize: '0.75rem' }}>
                                                 {new Date(doctor.createdAt).toLocaleDateString('en-GB')} · {new Date(doctor.createdAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
@@ -455,8 +462,8 @@ const AdminDashboard = () => {
                                                 onClick={() => approveDoctor(doctor.id)}
                                                 disabled={loading}
                                                 style={{ padding: '7px 16px', background: 'rgba(16,185,129,0.12)', color: '#34d399', border: '1px solid rgba(16,185,129,0.25)', borderRadius: '7px', cursor: loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: '600', fontSize: '0.8rem', opacity: loading ? 0.5 : 1, fontFamily: "'Inter', system-ui, sans-serif", transition: 'all 0.2s' }}
-                                                onMouseOver={e => { if (!loading) { e.currentTarget.style.background = 'rgba(16,185,129,0.22)'; } }}
-                                                onMouseOut={e => { e.currentTarget.style.background = 'rgba(16,185,129,0.12)'; }}
+                                                onMouseOver={e => { if (!loading) e.currentTarget.style.background = 'rgba(16,185,129,0.22)'; }}
+                                                onMouseOut={e => e.currentTarget.style.background = 'rgba(16,185,129,0.12)'}
                                             >
                                                 <MdCheck size={16} /> Approve
                                             </button>
@@ -464,14 +471,101 @@ const AdminDashboard = () => {
                                                 onClick={() => rejectDoctor(doctor.id)}
                                                 disabled={loading}
                                                 style={{ padding: '7px 16px', background: 'rgba(245,158,11,0.12)', color: '#fbbf24', border: '1px solid rgba(245,158,11,0.25)', borderRadius: '7px', cursor: loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: '600', fontSize: '0.8rem', opacity: loading ? 0.5 : 1, fontFamily: "'Inter', system-ui, sans-serif", transition: 'all 0.2s' }}
-                                                onMouseOver={e => { if (!loading) { e.currentTarget.style.background = 'rgba(245,158,11,0.22)'; } }}
-                                                onMouseOut={e => { e.currentTarget.style.background = 'rgba(245,158,11,0.12)'; }}
+                                                onMouseOver={e => { if (!loading) e.currentTarget.style.background = 'rgba(245,158,11,0.22)'; }}
+                                                onMouseOut={e => e.currentTarget.style.background = 'rgba(245,158,11,0.12)'}
                                             >
                                                 <MdClose size={16} /> Reject
                                             </button>
                                         </div>
                                     </div>
                                 ))}
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* ── Final Approvals Tab ── */}
+                {activeTab === 'final' && (
+                    <div style={{ ...card, padding: '0', overflow: 'hidden' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 24px', borderBottom: '1px solid rgba(255,255,255,0.06)', background: 'rgba(255,255,255,0.02)' }}>
+                            <div>
+                                <h2 style={{ fontSize: '1rem', color: T.fg, margin: '0 0 2px', fontWeight: '700', letterSpacing: '-0.02em' }}>Pending Final Approvals</h2>
+                                <p style={{ margin: 0, fontSize: '0.75rem', color: T.fgMuted }}>Doctors who completed their profile — approve to grant full access & generate QR</p>
+                            </div>
+                            <button
+                                onClick={fetchPendingFinalDoctors}
+                                style={{ padding: '7px 14px', background: T.surface, border: '1px solid rgba(255,255,255,0.07)', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', color: T.fgMuted, fontSize: '0.8rem', fontWeight: '500', fontFamily: "'Inter', system-ui, sans-serif", transition: 'all 0.2s' }}
+                                onMouseOver={e => e.currentTarget.style.background = T.surfaceHover}
+                                onMouseOut={e => e.currentTarget.style.background = T.surface}
+                            >
+                                <MdRefresh size={15} /> Refresh
+                            </button>
+                        </div>
+
+                        {loading && <div style={{ padding: '24px', color: T.fgMuted, fontSize: '0.85rem' }}>Processing…</div>}
+
+                        {pendingFinalDoctors.length === 0 ? (
+                            <div style={{ textAlign: 'center', padding: '64px 24px', color: T.fgMuted }}>
+                                <MdVerifiedUser size={48} style={{ opacity: 0.15, display: 'block', margin: '0 auto 16px' }} />
+                                <p style={{ fontSize: '0.95rem', margin: 0 }}>No pending final approvals</p>
+                            </div>
+                        ) : (
+                            <div>
+                                {pendingFinalDoctors.map((doctor, i) => {
+                                    const clinic = doctor.clinics?.[0];
+                                    return (
+                                        <div
+                                            key={doctor.id}
+                                            style={{
+                                                display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
+                                                padding: '16px 24px',
+                                                borderBottom: i < pendingFinalDoctors.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none',
+                                                transition: 'background 0.15s', gap: '16px',
+                                            }}
+                                            onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.025)'}
+                                            onMouseOut={e => e.currentTarget.style.background = 'transparent'}
+                                        >
+                                            <div style={{ flex: 1 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                                                    <p style={{ margin: 0, color: T.fg, fontWeight: '600', fontSize: '0.9rem' }}>
+                                                        Dr. {doctor.firstName} {doctor.middleName} {doctor.lastName}
+                                                    </p>
+                                                    <span style={{ fontSize: '0.65rem', padding: '2px 8px', borderRadius: '99px', background: 'rgba(167,139,250,0.12)', color: '#a78bfa', border: '1px solid rgba(167,139,250,0.25)', fontWeight: 600 }}>Profile Review</span>
+                                                </div>
+                                                <p style={{ margin: '2px 0', color: T.fgMuted, fontSize: '0.82rem' }}>{doctor.email} · {doctor.phoneNumber}</p>
+                                                <div style={{ display: 'flex', gap: '16px', marginTop: '6px', flexWrap: 'wrap' }}>
+                                                    <span style={{ fontSize: '0.78rem', color: T.fgMuted }}>Age: <span style={{ color: T.fg }}>{doctor.age}</span></span>
+                                                    <span style={{ fontSize: '0.78rem', color: T.fgMuted }}>Gender: <span style={{ color: T.fg }}>{doctor.gender}</span></span>
+                                                    {clinic && <span style={{ fontSize: '0.78rem', color: T.fgMuted }}>Clinic: <span style={{ color: T.fg }}>{clinic.clinicName}</span></span>}
+                                                    <span style={{ fontSize: '0.78rem', color: T.fgMuted }}>Location: <span style={{ color: T.fg }}>{doctor.hospitalLocation}</span></span>
+                                                </div>
+                                                <p style={{ margin: '6px 0 0', color: T.fgMuted, fontSize: '0.75rem' }}>
+                                                    Submitted {new Date(doctor.createdAt).toLocaleDateString('en-GB')}
+                                                </p>
+                                            </div>
+                                            <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+                                                <button
+                                                    onClick={() => approveDoctor(doctor.id)}
+                                                    disabled={loading}
+                                                    style={{ padding: '7px 16px', background: 'rgba(16,185,129,0.12)', color: '#34d399', border: '1px solid rgba(16,185,129,0.25)', borderRadius: '7px', cursor: loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: '600', fontSize: '0.8rem', opacity: loading ? 0.5 : 1, fontFamily: "'Inter', system-ui, sans-serif", transition: 'all 0.2s' }}
+                                                    onMouseOver={e => { if (!loading) e.currentTarget.style.background = 'rgba(16,185,129,0.22)'; }}
+                                                    onMouseOut={e => e.currentTarget.style.background = 'rgba(16,185,129,0.12)'}
+                                                >
+                                                    <MdCheck size={16} /> Approve & Generate QR
+                                                </button>
+                                                <button
+                                                    onClick={() => rejectDoctor(doctor.id)}
+                                                    disabled={loading}
+                                                    style={{ padding: '7px 16px', background: 'rgba(239,68,68,0.12)', color: '#f87171', border: '1px solid rgba(239,68,68,0.25)', borderRadius: '7px', cursor: loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: '600', fontSize: '0.8rem', opacity: loading ? 0.5 : 1, fontFamily: "'Inter', system-ui, sans-serif", transition: 'all 0.2s' }}
+                                                    onMouseOver={e => { if (!loading) e.currentTarget.style.background = 'rgba(239,68,68,0.22)'; }}
+                                                    onMouseOut={e => e.currentTarget.style.background = 'rgba(239,68,68,0.12)'}
+                                                >
+                                                    <MdClose size={16} /> Send Back
+                                                </button>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         )}
                     </div>
@@ -506,8 +600,11 @@ const AdminDashboard = () => {
                                         qr_reject: { bg: 'rgba(239,68,68,0.12)', text: '#f87171', label: 'QR Rejected' },
                                         qr_revoke: { bg: 'rgba(245,158,11,0.12)', text: '#fbbf24', label: 'QR Revoked' },
                                         clinic_revoke: { bg: 'rgba(245,158,11,0.12)', text: '#fbbf24', label: 'Clinic Revoked' },
+                                        doctor_initial_approve: { bg: 'rgba(0,200,220,0.12)', text: 'rgba(0,230,255,0.9)', label: 'Initial Approved' },
+                                        doctor_final_approve: { bg: 'rgba(16,185,129,0.12)', text: '#34d399', label: 'Fully Approved' },
                                         doctor_approve: { bg: 'rgba(0,200,220,0.12)', text: 'rgba(0,230,255,0.9)', label: 'Doctor Approved' },
                                         doctor_reject: { bg: 'rgba(239,68,68,0.12)', text: '#f87171', label: 'Doctor Rejected' },
+                                        doctor_final_reject: { bg: 'rgba(245,158,11,0.12)', text: '#fbbf24', label: 'Profile Sent Back' },
                                         doctor_delete: { bg: 'rgba(168,85,247,0.12)', text: '#c084fc', label: 'Doctor Deleted' },
                                     };
                                     const c = colors[log.action] || { bg: T.surface, text: T.fgMuted, label: log.action };
