@@ -70,6 +70,9 @@ const LandingPage = () => {
         </p>
 
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <button onClick={() => navigate('/booking')} style={{ ...btnOutline, fontSize: '1rem', padding: '14px 32px' }}>
+            Book Session
+          </button>
           <button onClick={() => navigate('/register')} style={{ ...btnPrimary, fontSize: '1rem', padding: '14px 32px' }}>
             Create free account
           </button>

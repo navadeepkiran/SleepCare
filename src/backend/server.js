@@ -12,6 +12,7 @@ import dotenv from 'dotenv';
 import authRoutes from './routes/auth.js';
 import responsesRoutes from './routes/responses.js';
 import webhookRoutes from './routes/webhook.js';
+import bookingRoutes from './routes/booking.js';
 
 import qrRoutes from './routes/qr.js';
 import adminRoutes from './routes/admin.js';
@@ -77,6 +78,7 @@ app.use(bodyParser.json());
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/responses', responsesRoutes);
+app.use('/api/booking', bookingRoutes);
 
 // Patient Registration
 app.post('/api/patients/register', async (req, res) => {
