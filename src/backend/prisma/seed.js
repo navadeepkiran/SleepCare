@@ -220,19 +220,26 @@ async function main() {
     const gender = genders[Math.floor(Math.random() * genders.length)];
     const age = Math.floor(Math.random() * 50) + 20; // Age between 20-69
 
-    const patient = await prisma.patient.create({
-      data: {
-        firstName: firstName,
-        middleName: Math.random() > 0.5 ? randomChoice(['Kumar', 'Singh', 'Devi', '']) : '',
-        lastName: lastName,
-        phoneNumber: `+9191234${String(56780 + i).padStart(5, '0')}`,
-        email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}${i}@email.com`,
-        age: age,
-        gender: gender,
-        username: `${firstName.toLowerCase()}_${lastName.toLowerCase()}${i}`,
-        password: 'patient123',
-      },
-    });
+    const username = `${firstName.toLowerCase()}_${lastName.toLowerCase()}${i}`;
+    const phoneNumber = `+9191234${String(56780 + i).padStart(5, '0')}`;
+    const email = `${firstName.toLowerCase()}.${lastName.toLowerCase()}${i}@email.com`;
+
+    let patient = await prisma.patient.findUnique({ where: { username } });
+    if (!patient) {
+      patient = await prisma.patient.create({
+        data: {
+          firstName: firstName,
+          middleName: Math.random() > 0.5 ? randomChoice(['Kumar', 'Singh', 'Devi', '']) : '',
+          lastName: lastName,
+          phoneNumber,
+          email,
+          age: age,
+          gender: gender,
+          username,
+          password: 'patient123',
+        },
+      });
+    }
     patients.push(patient);
   }
   console.log(`Created ${patients.length} patients`);
@@ -255,18 +262,24 @@ async function main() {
     formData.email = patients[i].email;
     formData.phoneNumber = patients[i].phoneNumber;
 
-    const response = await prisma.formResponse.create({
-      data: {
-        patientId: patients[i].id,
-        doctorId: doctors[doctorIndex].id,
-        clinicId: clinics[doctorIndex].id,
-        formData: formData,
-        submittedAt: submittedAt,
-      },
+    const existingResponse = await prisma.formResponse.findFirst({
+      where: { patientId: patients[i].id }
     });
-    formResponses.push(response);
+
+    if (!existingResponse) {
+      const response = await prisma.formResponse.create({
+        data: {
+          patientId: patients[i].id,
+          doctorId: doctors[doctorIndex].id,
+          clinicId: clinics[doctorIndex].id,
+          formData: formData,
+          submittedAt: submittedAt,
+        },
+      });
+      formResponses.push(response);
+    }
   }
-  console.log(`Created ${formResponses.length} form responses`);
+  console.log(`Created ${formResponses.length} new form responses`);
 
   console.log('Seed completed successfully!');
 }

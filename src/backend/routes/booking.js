@@ -59,7 +59,7 @@ function buildCalendarClient() {
   const auth = new google.auth.JWT({
     email: clientEmail,
     key: privateKey,
-    scopes: ['https://www.googleapis.com/auth/calendar.readonly'],
+    scopes: ['https://www.googleapis.com/auth/calendar'],
     subject
   });
 
@@ -112,21 +112,6 @@ function coachFreeForInterval(coach, busyByCalendar, startAt, endAt, localBookin
   return !localConflict;
 }
 
-async function fetchDayBookings(dayStart, dayEnd) {
-  return prisma.coachBooking.findMany({
-    where: {
-      status: 'booked',
-      startAt: { lt: dayEnd },
-      endAt: { gt: dayStart }
-    },
-    select: {
-      coachId: true,
-      startAt: true,
-      endAt: true
-    }
-  });
-}
-
 router.get('/slots', async (req, res) => {
   try {
     const { date } = req.query;
@@ -156,14 +141,12 @@ router.get('/slots', async (req, res) => {
     const dayStart = toDate(date, '00:00');
     const dayEnd = toDate(date, '23:59');
 
-    const [busyByCalendar, dayBookings] = await Promise.all([
-      getBusyByCalendar(calendar, coaches, dayStart, dayEnd),
-      fetchDayBookings(dayStart, dayEnd)
-    ]);
+    const busyByCalendar = await getBusyByCalendar(calendar, coaches, dayStart, dayEnd);
 
     const coachLoadById = new Map();
-    dayBookings.forEach(b => {
-      coachLoadById.set(b.coachId, (coachLoadById.get(b.coachId) || 0) + 1);
+    coaches.forEach(c => {
+      const busyCount = (busyByCalendar[c.calendarId]?.busy || []).length;
+      coachLoadById.set(c.id, busyCount);
     });
 
     const now = new Date();
@@ -179,7 +162,7 @@ router.get('/slots', async (req, res) => {
         continue;
       }
 
-      const availableCoaches = coaches.filter(c => coachFreeForInterval(c, busyByCalendar, startAt, endAt, dayBookings));
+      const availableCoaches = coaches.filter(c => coachFreeForInterval(c, busyByCalendar, startAt, endAt, []));
       if (!availableCoaches.length) {
         continue;
       }
@@ -250,43 +233,51 @@ router.post('/', async (req, res) => {
     const dayStart = toDate(date, '00:00');
     const dayEnd = toDate(date, '23:59');
 
-    const [busyByCalendar, dayBookings] = await Promise.all([
-      getBusyByCalendar(calendar, coaches, dayStart, dayEnd),
-      fetchDayBookings(dayStart, dayEnd)
-    ]);
+    const busyByCalendar = await getBusyByCalendar(calendar, coaches, dayStart, dayEnd);
 
-    const availableCoaches = coaches.filter(c => coachFreeForInterval(c, busyByCalendar, startAt, endAt, dayBookings));
+    const availableCoaches = coaches.filter(c => coachFreeForInterval(c, busyByCalendar, startAt, endAt, []));
     if (!availableCoaches.length) {
       return res.status(409).json({ success: false, message: 'No coach is free in this slot' });
     }
 
     const coachLoadById = new Map();
-    dayBookings.forEach(b => {
-      coachLoadById.set(b.coachId, (coachLoadById.get(b.coachId) || 0) + 1);
+    coaches.forEach(c => {
+      const busyCount = (busyByCalendar[c.calendarId]?.busy || []).length;
+      coachLoadById.set(c.id, busyCount);
     });
 
     const chosenCoach = chooseLowestWorkload(availableCoaches, coachLoadById);
 
-    const booking = await prisma.coachBooking.create({
-      data: {
-        coachId: chosenCoach.id,
-        patientName: patientName.trim(),
-        patientEmail: patientEmail?.trim() || null,
-        patientPhone: patientPhone?.trim() || null,
-        notes: notes?.trim() || null,
-        startAt,
-        endAt,
-        status: 'booked'
+    const createdEvent = await calendar.events.insert({
+      calendarId: chosenCoach.calendarId,
+      sendUpdates: 'none',
+      requestBody: {
+        summary: `Sleep Coach Session - ${patientName.trim()}`,
+        description: [
+          `Patient Name: ${patientName.trim()}`,
+          `Patient Email: ${patientEmail?.trim() || '-'}`,
+          `Patient Phone: ${patientPhone?.trim() || '-'}`,
+          `Notes: ${notes?.trim() || '-'}`
+        ].join('\n'),
+        start: {
+          dateTime: startAt.toISOString(),
+          timeZone: CALENDAR_TIMEZONE
+        },
+        end: {
+          dateTime: endAt.toISOString(),
+          timeZone: CALENDAR_TIMEZONE
+        }
       }
     });
 
     return res.status(201).json({
       success: true,
       booking: {
-        id: booking.id,
+        id: createdEvent.data.id,
         date,
         startTime,
         endTime,
+        calendarEventLink: createdEvent.data.htmlLink || null,
         assignedCoach: {
           id: chosenCoach.id,
           name: `${chosenCoach.firstName} ${chosenCoach.lastName}`,
@@ -295,9 +286,6 @@ router.post('/', async (req, res) => {
       }
     });
   } catch (error) {
-    if (error?.code === 'P2002') {
-      return res.status(409).json({ success: false, message: 'Slot just got booked. Please choose another slot.' });
-    }
     console.error('Error creating booking:', error);
     return res.status(500).json({ success: false, message: 'Failed to create booking' });
   }

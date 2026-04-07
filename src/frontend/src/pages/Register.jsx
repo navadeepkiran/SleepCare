@@ -211,7 +211,7 @@ const Register = () => {
                 margin: '2rem 0', zIndex: 10
             }}>
                 <button
-                    onClick={() => navigate('/login')}
+                    onClick={() => navigate('/')}
                     style={{
                         background: 'none', border: 'none', color: '#8A8F98', fontSize: '0.9rem',
                         cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem',
@@ -220,7 +220,7 @@ const Register = () => {
                     onMouseEnter={(e) => e.target.style.color = 'rgba(0, 230, 255, 0.9)'}
                     onMouseLeave={(e) => e.target.style.color = '#8A8F98'}
                 >
-                    <MdArrowBack /> Back to Login
+                    <MdArrowBack /> Back to Home
                 </button>
 
                 {/* Step indicator */}

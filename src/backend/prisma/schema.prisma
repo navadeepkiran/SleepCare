@@ -68,6 +68,43 @@ model Doctor {
   @@index([status])
 }
 
+model SleepCoach {
+  id           String        @id @default(uuid())
+  firstName    String
+  lastName     String
+  email        String        @unique
+  calendarId   String        @unique
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  bookings     CoachBooking[]
+
+  @@index([isActive])
+}
+
+model CoachBooking {
+  id             String      @id @default(uuid())
+  coachId        String
+  patientName    String
+  patientEmail   String?
+  patientPhone   String?
+  notes          String?
+  startAt        DateTime
+  endAt          DateTime
+  status         String      @default("booked")
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  coach          SleepCoach  @relation(fields: [coachId], references: [id], onDelete: Cascade)
+
+  @@index([coachId])
+  @@index([startAt])
+  @@index([status])
+  @@index([startAt, endAt])
+  @@unique([coachId, startAt])
+}
+
 model FormResponse {
   id          String   @id @default(uuid())
   patientId   String

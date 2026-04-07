@@ -18,6 +18,7 @@ import SleepForm from './components/SleepForm'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import ProfileCompletion from './pages/ProfileCompletion'
 import BookingPage from './pages/BookingPage'
+import SleepCoachesPage from './pages/SleepCoachesPage'
 import './App.css'
 
 function DashboardLayout() {
@@ -88,6 +89,14 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={['admin']}>
               <FormResponsesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/sleep-coaches"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <SleepCoachesPage />
             </ProtectedRoute>
           }
         />

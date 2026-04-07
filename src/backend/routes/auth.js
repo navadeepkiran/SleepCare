@@ -67,6 +67,13 @@ router.post('/check-username', async (req, res) => {
  */
 router.post('/login', async (req, res) => {
     try {
+        if (!SECRET_KEY) {
+            return res.status(500).json({
+                success: false,
+                message: 'Server misconfiguration: SECRET_KEY is not set'
+            });
+        }
+
         const { username, password } = req.body;
 
         if (!username || !password) {

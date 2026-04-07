@@ -24,6 +24,29 @@ const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 // points directly to /form so the dev workflow is unchanged.
 const QR_BASE_URL = process.env.QR_REDIRECT_BASE_URL || `${FRONTEND_URL}/form`;
 
+function extractCalendarId(calendarInput) {
+    if (!calendarInput || typeof calendarInput !== 'string') return null;
+
+    const raw = calendarInput.trim();
+    if (!raw) return null;
+
+    // If admin directly pastes calendar id, accept it.
+    if (raw.includes('@') && !raw.startsWith('http')) return raw;
+
+    try {
+        const url = new URL(raw);
+        const cid = url.searchParams.get('cid');
+        if (cid) return decodeURIComponent(cid);
+
+        const src = url.searchParams.get('src');
+        if (src) return decodeURIComponent(src);
+    } catch {
+        return null;
+    }
+
+    return null;
+}
+
 // ─── Persistent admin action log (stored in DB) ───
 async function addLog(action, details) {
     prisma.adminLog.create({
@@ -1016,6 +1039,122 @@ router.post('/clinics/:clinicId/revoke', async (req, res) => {
     } catch (error) {
         console.error('Error revoking clinic:', error);
         return res.status(500).json({ success: false, message: 'Failed to revoke clinic' });
+    }
+});
+
+/**
+ * Get all sleep coaches (Admin only)
+ * GET /api/admin/sleep-coaches
+ */
+router.get('/sleep-coaches', async (req, res) => {
+    try {
+        const coaches = await prisma.sleepCoach.findMany({
+            orderBy: [{ createdAt: 'desc' }],
+            select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+                calendarId: true,
+                isActive: true,
+                createdAt: true
+            }
+        });
+
+        return res.json({ success: true, coaches });
+    } catch (error) {
+        console.error('Error fetching sleep coaches:', error);
+        return res.status(500).json({ success: false, message: 'Failed to fetch sleep coaches' });
+    }
+});
+
+/**
+ * Add a sleep coach (Admin only)
+ * POST /api/admin/sleep-coaches
+ * Body: { firstName, lastName, email, calendarLink }
+ */
+router.post('/sleep-coaches', async (req, res) => {
+    try {
+        const { firstName, lastName, email, calendarLink } = req.body;
+
+        if (!firstName || !lastName || !email || !calendarLink) {
+            return res.status(400).json({
+                success: false,
+                message: 'firstName, lastName, email and calendarLink are required'
+            });
+        }
+
+        const calendarId = extractCalendarId(calendarLink);
+        if (!calendarId) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid Google Calendar link. Use a public or shareable calendar URL containing cid/src.'
+            });
+        }
+
+        const coach = await prisma.sleepCoach.create({
+            data: {
+                firstName: firstName.trim(),
+                lastName: lastName.trim(),
+                email: email.trim().toLowerCase(),
+                calendarId,
+                isActive: true
+            },
+            select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+                calendarId: true,
+                isActive: true,
+                createdAt: true
+            }
+        });
+
+        return res.status(201).json({ success: true, coach });
+    } catch (error) {
+        if (error?.code === 'P2002') {
+            return res.status(409).json({
+                success: false,
+                message: 'Coach email or calendar is already registered'
+            });
+        }
+        console.error('Error creating sleep coach:', error);
+        return res.status(500).json({ success: false, message: 'Failed to create sleep coach' });
+    }
+});
+
+/**
+ * Toggle sleep coach active status (Admin only)
+ * PATCH /api/admin/sleep-coaches/:coachId/toggle
+ */
+router.patch('/sleep-coaches/:coachId/toggle', async (req, res) => {
+    const { coachId } = req.params;
+
+    try {
+        const existing = await prisma.sleepCoach.findUnique({ where: { id: coachId } });
+        if (!existing) {
+            return res.status(404).json({ success: false, message: 'Sleep coach not found' });
+        }
+
+        const updated = await prisma.sleepCoach.update({
+            where: { id: coachId },
+            data: { isActive: !existing.isActive },
+            select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+                calendarId: true,
+                isActive: true,
+                createdAt: true
+            }
+        });
+
+        return res.json({ success: true, coach: updated });
+    } catch (error) {
+        console.error('Error toggling sleep coach:', error);
+        return res.status(500).json({ success: false, message: 'Failed to update sleep coach status' });
     }
 });
 

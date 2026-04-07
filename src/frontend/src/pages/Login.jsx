@@ -173,6 +173,20 @@ const Login = () => {
                 boxShadow: '0 8px 48px rgba(0,0,0,0.60), inset 0 1px 0 rgba(255,255,255,0.07)',
                 zIndex: 20,
             }}>
+                <button
+                    type="button"
+                    onClick={() => navigate('/')}
+                    style={{
+                        background: 'none', border: 'none', color: '#8A8F98', fontSize: '0.9rem',
+                        cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem',
+                        padding: '0.5rem 0', marginBottom: '1rem', transition: 'color 0.2s'
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.color = 'rgba(0, 230, 255, 0.9)'}
+                    onMouseLeave={(e) => e.currentTarget.style.color = '#8A8F98'}
+                >
+                    <MdArrowBack /> Back to Home
+                </button>
+
                 {/* Title row */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '1.5rem' }}>
                     {step === 'password' && (

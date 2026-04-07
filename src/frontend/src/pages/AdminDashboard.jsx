@@ -260,14 +260,24 @@ const AdminDashboard = () => {
                             <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: T.fgMuted }}>Manage doctors, approvals, and system settings</p>
                         </div>
                     </div>
-                    <button
-                        onClick={handleLogout}
-                        style={{ padding: '9px 18px', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '7px', color: '#f87171', fontWeight: '600', fontSize: '0.85rem', fontFamily: "'Inter', system-ui, sans-serif", transition: 'all 0.2s' }}
-                        onMouseOver={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.22)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.4)'; }}
-                        onMouseOut={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.12)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.25)'; }}
-                    >
-                        <MdLogout size={16} /> Logout
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <button
+                            onClick={() => navigate('/admin/sleep-coaches')}
+                            style={{ padding: '9px 14px', background: 'rgba(0,200,220,0.12)', border: '1px solid rgba(0,200,220,0.35)', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '7px', color: 'rgba(0,230,255,0.95)', fontWeight: '600', fontSize: '0.85rem', fontFamily: "'Inter', system-ui, sans-serif", transition: 'all 0.2s' }}
+                            onMouseOver={e => { e.currentTarget.style.background = 'rgba(0,200,220,0.22)'; }}
+                            onMouseOut={e => { e.currentTarget.style.background = 'rgba(0,200,220,0.12)'; }}
+                        >
+                            <MdPeople size={16} /> Sleep Coaches
+                        </button>
+                        <button
+                            onClick={handleLogout}
+                            style={{ padding: '9px 18px', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '7px', color: '#f87171', fontWeight: '600', fontSize: '0.85rem', fontFamily: "'Inter', system-ui, sans-serif", transition: 'all 0.2s' }}
+                            onMouseOver={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.22)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.4)'; }}
+                            onMouseOut={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.12)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.25)'; }}
+                        >
+                            <MdLogout size={16} /> Logout
+                        </button>
+                    </div>
                 </div>
 
                 {/* ── Stats ── */}
