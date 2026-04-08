@@ -270,7 +270,8 @@ router.post('/request-clinic', async (req, res) => {
             return res.status(404).json({ success: false, message: 'Doctor not found' });
         }
 
-        if (doctor.status !== 'approved') {
+        const canRequestClinicQr = doctor.status === 'approved' || doctor.status === 'fully_approved';
+        if (!canRequestClinicQr) {
             return res.status(403).json({
                 success: false,
                 message: 'Your doctor account must be approved before requesting a QR code'

@@ -78,7 +78,15 @@ router.get('/pending-requests', async (req, res) => {
 
         // DB-backed clinic requests
         const pendingClinics = await prisma.clinic.findMany({
-            where: { status: 'pending' },
+            // Only show true QR requests from already approved doctors.
+            // Final-approval profile clinics (doctor status: pending_final_approval)
+            // must stay in the Final Approvals tab, not QR Requests.
+            where: {
+                status: 'pending',
+                doctor: {
+                    status: { in: ['approved', 'fully_approved'] }
+                }
+            },
             include: {
                 doctor: {
                     select: { firstName: true, lastName: true }
@@ -139,7 +147,8 @@ router.post('/approve-request', async (req, res) => {
                 return res.status(404).json({ success: false, message: 'Clinic request not found' });
             }
 
-            if (clinic.doctor.status !== 'approved') {
+            const canApproveClinicQr = clinic.doctor.status === 'approved' || clinic.doctor.status === 'fully_approved';
+            if (!canApproveClinicQr) {
                 return res.status(403).json({ success: false, message: 'Doctor must be approved first' });
             }
 
