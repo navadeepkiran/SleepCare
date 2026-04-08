@@ -39,6 +39,22 @@ const Login = () => {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username: username.trim() }),
             });
+
+            // Avoid mislabeling transient backend failures as "username not found".
+            if (!response.ok) {
+                let message = 'Unable to verify username right now. Please try again.';
+                try {
+                    const errorData = await response.json();
+                    if (errorData?.message) {
+                        message = errorData.message;
+                    }
+                } catch {
+                    // Keep fallback message when response body is not JSON.
+                }
+                setError(message);
+                return;
+            }
+
             const data = await response.json();
             if (data.success && data.exists) {
                 if (data.pending) {
@@ -47,8 +63,10 @@ const Login = () => {
                     setVerifiedUser(username.trim());
                     setStep('password');
                 }
-            } else {
+            } else if (data.success && !data.exists) {
                 setError('Username not found. Please check or sign up.');
+            } else {
+                setError(data.message || 'Unable to verify username right now. Please try again.');
             }
         } catch {
             setError('Something went wrong. Please try again.');
