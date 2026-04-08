@@ -105,9 +105,7 @@ const BookingPage = () => {
         return;
       }
 
-      setSuccess(
-        `Booked for ${data.booking.date} at ${data.booking.startTime}. Assigned coach: ${data.booking.assignedCoach.name}.`
-      );
+      setSuccess(`Booked for ${data.booking.date} at ${data.booking.startTime}.`);
       setSelectedSlot(null);
       setForm({ patientName: '', patientEmail: '', patientPhone: '', notes: '' });
       await loadSlots(date);
@@ -161,11 +159,7 @@ const BookingPage = () => {
             </p>
           )}
 
-          {selectedSlot?.assignedCoachPreview && (
-            <p className="booking-subtitle" style={{ marginTop: '0.8rem' }}>
-              Suggested coach: {selectedSlot.assignedCoachPreview.name}
-            </p>
-          )}
+
         </section>
 
         <section className="booking-panel">
