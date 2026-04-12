@@ -124,12 +124,31 @@ const QRDisplay = () => {
                     </h3>
                     <p className="qr-display-subtitle">Manage and share QR codes for your clinics</p>
                 </div>
-                {!showNewClinicForm && (
+                {!showNewClinicForm && user?.status !== 'pending_final_approval' && (
                     <button onClick={() => setShowNewClinicForm(true)} className="qr-btn qr-btn-primary">
                         <MdAdd /> Request New Clinic
                     </button>
                 )}
             </div>
+
+            {/* Account Under Process Alert */}
+            {user?.status === 'pending_final_approval' && (
+                <div style={{
+                    background: 'rgba(0, 200, 220, 0.08)',
+                    border: '1px solid rgba(0, 200, 220, 0.2)',
+                    borderRadius: '12px',
+                    padding: '24px',
+                    marginBottom: '24px',
+                    textAlign: 'center'
+                }}>
+                    <div style={{ fontSize: '32px', marginBottom: '12px' }}>🕐</div>
+                    <h4 style={{ color: 'rgba(0, 230, 255, 0.9)', margin: '0 0 8px 0', fontSize: '1.1rem' }}>Profile Under Review</h4>
+                    <p style={{ color: '#8A8F98', margin: 0, fontSize: '0.9rem', lineHeight: 1.5 }}>
+                        Your details are being reviewed for final activation.
+                        Your unique QR code will appear here automatically once approved.
+                    </p>
+                </div>
+            )}
 
             {error && <div className="qr-error">{error}</div>}
 

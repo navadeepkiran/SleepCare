@@ -97,6 +97,9 @@ const Login = () => {
                 if (data.status) localStorage.setItem('doctorStatus', data.status);
                 if (data.userType === 'admin') {
                     navigate('/admin/dashboard');
+                } else if (data.status === 'pending_final_approval') {
+                    // Lead doctors awaiting final review directly to dashboard
+                    navigate('/doctor/dashboard');
                 } else if (data.requiresProfileCompletion) {
                     navigate('/profile-completion');
                 } else {

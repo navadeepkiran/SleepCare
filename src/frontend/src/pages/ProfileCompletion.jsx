@@ -80,10 +80,14 @@ const ProfileCompletion = () => {
             const data = await response.json();
 
             if (response.ok) {
-                // Update stored status so ProtectedRoute knows state changed
-                const stored = JSON.parse(localStorage.getItem('authUser') || '{}');
-                localStorage.setItem('authUser', JSON.stringify({ ...stored, status: 'pending_final_approval', requiresProfileCompletion: false }));
-                setSubmitted(true);
+                // Update stored status so Dashboard knows state changed
+                const stored = JSON.parse(localStorage.getItem('user') || '{}');
+                const updatedUser = { ...stored, status: 'pending_final_approval' };
+                localStorage.setItem('user', JSON.stringify(updatedUser));
+                localStorage.setItem('doctorStatus', 'pending_final_approval');
+                
+                // Navigate to dashboard immediately
+                navigate('/doctor/dashboard');
             } else {
                 setError(data.error || 'Failed to submit profile. Please try again.');
             }
@@ -118,39 +122,6 @@ const ProfileCompletion = () => {
         margin: '2rem 0', zIndex: 10
     };
 
-    if (submitted) {
-        return (
-            <div style={containerStyle}>
-                <div style={overlayStyle} />
-                <div style={{ ...cardStyle, textAlign: 'center' }}>
-                    <div style={{ fontSize: '60px', marginBottom: '20px' }}>🕐</div>
-                    <h2 style={{ color: 'rgba(0, 230, 255, 0.9)', fontFamily: "'Bricolage Grotesque', sans-serif", fontSize: '1.5rem', marginBottom: '1rem' }}>
-                        Profile Submitted!
-                    </h2>
-                    <p style={{ color: '#F0F0F0', marginBottom: '1rem', lineHeight: 1.6 }}>
-                        Your clinic details have been submitted for <strong>final admin approval</strong>.
-                    </p>
-                    <p style={{ color: '#8A8F98', fontSize: '14px', marginBottom: '2rem', lineHeight: 1.6 }}>
-                        Once the admin reviews and approves your profile, you will receive full access to the doctor portal including your unique QR code.
-                    </p>
-                    <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-                        <button
-                            onClick={() => { logout(); navigate('/login'); }}
-                            style={{
-                                padding: '0.75rem 1.5rem', background: 'rgba(239,68,68,0.12)',
-                                color: '#f87171', border: '1px solid rgba(239,68,68,0.25)',
-                                borderRadius: '8px', cursor: 'pointer', fontWeight: '600',
-                                fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '6px',
-                                fontFamily: "'Inter', system-ui, sans-serif"
-                            }}
-                        >
-                            <MdLogout size={16} /> Logout
-                        </button>
-                    </div>
-                </div>
-            </div>
-        );
-    }
 
     return (
         <div style={containerStyle}>

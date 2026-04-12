@@ -147,13 +147,9 @@ router.post('/login', async (req, res) => {
                 // Allow approved_initial doctors to log in but flag profile completion required
                 const requiresProfileCompletion = doctor.status === 'approved_initial';
 
-                // Block doctors whose profile is under final review
-                if (doctor.status === 'pending_final_approval') {
-                    return res.status(403).json({
-                        success: false,
-                        message: 'Your profile details are under admin review. Please wait for final approval.'
-                    });
-                }
+                // Allow doctors whose profile is under final review to log in
+                // They will see a "Pending" status in the dashboard
+                const isUnderFinalReview = doctor.status === 'pending_final_approval';
 
                 // Treat legacy 'approved' and new 'fully_approved' as full access
                 const token = jwt.sign(
