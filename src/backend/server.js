@@ -57,7 +57,7 @@ app.use(cors({
 // Rate limiting (GDPR Art. 32 – protect against abuse / brute-force)
 const generalLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 200,
+    max: 10000,
     standardHeaders: true,
     legacyHeaders: false,
     message: { success: false, message: 'Too many requests, please try again later.' }

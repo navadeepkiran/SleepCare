@@ -467,6 +467,8 @@ router.get('/doctors', async (req, res) => {
                 qrCodeImageUrl: true,
                 createdAt: true,
                 approvedAt: true,
+                subscription: true,
+                subscriptionDate: true,
             },
             orderBy: { createdAt: 'desc' }
         });
@@ -1164,6 +1166,80 @@ router.patch('/sleep-coaches/:coachId/toggle', async (req, res) => {
     } catch (error) {
         console.error('Error toggling sleep coach:', error);
         return res.status(500).json({ success: false, message: 'Failed to update sleep coach status' });
+    }
+});
+
+/**
+ * Update doctor subscription tier
+ * POST /api/admin/update-subscription
+ * Body: { doctorId, subscription }
+ */
+router.post('/update-subscription', async (req, res) => {
+    const { doctorId, subscription } = req.body;
+
+    if (!doctorId || !subscription) {
+        return res.status(400).json({
+            success: false,
+            message: 'Doctor ID and subscription tier are required'
+        });
+    }
+
+    const validTiers = ['none', 'Essential', 'Pro', 'Supreme'];
+    if (!validTiers.includes(subscription)) {
+        return res.status(400).json({
+            success: false,
+            message: `Invalid subscription tier. Must be one of: ${validTiers.join(', ')}`
+        });
+    }
+
+    try {
+        const doctor = await prisma.doctor.findUnique({
+            where: { id: doctorId }
+        });
+
+        if (!doctor) {
+            return res.status(404).json({
+                success: false,
+                message: 'Doctor not found'
+            });
+        }
+
+        const updated = await prisma.doctor.update({
+            where: { id: doctorId },
+            data: {
+                subscription: subscription,
+                subscriptionDate: new Date()
+            }
+        });
+
+        // Log the action (non-blocking)
+        try {
+            await prisma.adminLog.create({
+                data: {
+                    action: 'subscription_updated',
+                    doctorId,
+                    doctorName: `${updated.firstName} ${updated.lastName}`.trim()
+                }
+            });
+        } catch (logError) {
+            console.error('Failed to log subscription update:', logError);
+        }
+
+        return res.json({
+            success: true,
+            message: 'Subscription updated successfully',
+            doctor: {
+                id: updated.id,
+                subscription: updated.subscription,
+                subscriptionDate: updated.subscriptionDate
+            }
+        });
+    } catch (error) {
+        console.error('Error updating subscription:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to update subscription: ' + error.message
+        });
     }
 });
 

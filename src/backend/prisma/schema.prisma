@@ -6,6 +6,13 @@ datasource db {
   provider = "postgresql"
 }
 
+enum SubscriptionTier {
+  none
+  Essential
+  Pro
+  Supreme
+}
+
 model Admin {
   id        String   @id @default(uuid())
   username  String   @unique
@@ -61,6 +68,8 @@ model Doctor {
   todayScans       Int            @default(0) @map("today_scans")
   specialty        String         @default("General Medicine")
   allowAccess      Boolean        @default(false)
+  subscription     SubscriptionTier?
+  subscriptionDate DateTime?
 
   clinics          Clinic[]
   formResponses    FormResponse[]
