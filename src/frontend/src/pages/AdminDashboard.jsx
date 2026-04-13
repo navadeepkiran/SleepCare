@@ -38,6 +38,7 @@ const AdminDashboard = () => {
     const [allDoctors, setAllDoctors] = useState([]);
     const [selectedDoctorFilter, setSelectedDoctorFilter] = useState('all');
     const [loading, setLoading] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
     const [showInputModal, setShowInputModal] = useState(false);
     const [inputModalConfig, setInputModalConfig] = useState({ title: '', message: '', onConfirm: null });
     const [inputValue, setInputValue] = useState('');
@@ -104,7 +105,22 @@ const AdminDashboard = () => {
         } catch (error) {
             console.error('Error fetching logs:', error);
         }
-    }; const approveRequest = async (request) => {
+    };
+
+    const refreshAll = async () => {
+        setRefreshing(true);
+        await Promise.all([
+            fetchPendingRequests(),
+            fetchPendingDoctors(),
+            fetchPendingFinalDoctors(),
+            fetchTotalDoctors(),
+            fetchFormResponses(),
+            fetchLogs(),
+        ]);
+        setRefreshing(false);
+    };
+
+    const approveRequest = async (request) => {
         setLoading(true);
         try {
             const body = { doctorId: request.doctorId };
@@ -235,6 +251,7 @@ const AdminDashboard = () => {
             <style>{`
                 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
                 @keyframes adBlobFloat { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-24px); } }
+                @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
             `}</style>
 
             {/* Ambient blobs */}
@@ -338,12 +355,12 @@ const AdminDashboard = () => {
                                 Pending Additional QR Requests
                             </h2>
                             <button
-                                onClick={fetchPendingRequests}
+                                onClick={refreshAll} disabled={refreshing}
                                 style={{ padding: '7px 14px', background: T.surface, border: '1px solid rgba(255,255,255,0.07)', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', color: T.fgMuted, fontSize: '0.8rem', fontWeight: '500', fontFamily: "'Inter', system-ui, sans-serif", transition: 'all 0.2s' }}
                                 onMouseOver={e => e.currentTarget.style.background = T.surfaceHover}
                                 onMouseOut={e => e.currentTarget.style.background = T.surface}
                             >
-                                <MdRefresh size={15} /> Refresh
+                                <MdRefresh size={15} style={{ animation: refreshing ? 'spin 0.7s linear infinite' : 'none' }} /> {refreshing ? 'Refreshing…' : 'Refresh'}
                             </button>
                         </div>
 
@@ -457,10 +474,10 @@ const AdminDashboard = () => {
                                         <p style={{ margin: 0, fontSize: '0.75rem', color: T.fgMuted }}>Basic information submitted by new doctors</p>
                                     </div>
                                     <button
-                                        onClick={fetchPendingDoctors}
+                                        onClick={refreshAll} disabled={refreshing}
                                         style={{ padding: '7px 14px', background: T.surface, border: '1px solid rgba(255,255,255,0.07)', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', color: T.fgMuted, fontSize: '0.8rem', fontWeight: '500', transition: 'all 0.2s' }}
                                     >
-                                        <MdRefresh size={15} /> Refresh
+                                        <MdRefresh size={15} style={{ animation: refreshing ? 'spin 0.7s linear infinite' : 'none' }} /> {refreshing ? 'Refreshing…' : 'Refresh'}
                                     </button>
                                 </div>
                                 {loading && <div style={{ padding: '24px', color: T.fgMuted, fontSize: '0.85rem' }}>Processing…</div>}
@@ -528,10 +545,10 @@ const AdminDashboard = () => {
                                         <p style={{ margin: 0, fontSize: '0.75rem', color: T.fgMuted }}>Doctors who completed their profile — approve to grant full access & issue QR</p>
                                     </div>
                                     <button
-                                        onClick={fetchPendingFinalDoctors}
+                                        onClick={refreshAll} disabled={refreshing}
                                         style={{ padding: '7px 14px', background: T.surface, border: '1px solid rgba(255,255,255,0.07)', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', color: T.fgMuted, fontSize: '0.8rem', fontWeight: '500', transition: 'all 0.2s' }}
                                     >
-                                        <MdRefresh size={15} /> Refresh
+                                        <MdRefresh size={15} style={{ animation: refreshing ? 'spin 0.7s linear infinite' : 'none' }} /> {refreshing ? 'Refreshing…' : 'Refresh'}
                                     </button>
                                 </div>
                                 {loading && <div style={{ padding: '24px', color: T.fgMuted, fontSize: '0.85rem' }}>Processing…</div>}
@@ -608,12 +625,12 @@ const AdminDashboard = () => {
                                 Admin Action Logs
                             </h2>
                             <button
-                                onClick={fetchLogs}
+                                onClick={refreshAll} disabled={refreshing}
                                 style={{ padding: '7px 14px', background: T.surface, border: '1px solid rgba(255,255,255,0.07)', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', color: T.fgMuted, fontSize: '0.8rem', fontWeight: '500', fontFamily: "'Inter', system-ui, sans-serif", transition: 'all 0.2s' }}
                                 onMouseOver={e => e.currentTarget.style.background = T.surfaceHover}
                                 onMouseOut={e => e.currentTarget.style.background = T.surface}
                             >
-                                <MdRefresh size={15} /> Refresh
+                                <MdRefresh size={15} style={{ animation: refreshing ? 'spin 0.7s linear infinite' : 'none' }} /> {refreshing ? 'Refreshing…' : 'Refresh'}
                             </button>
                         </div>
                         {logs.length === 0 ? (
