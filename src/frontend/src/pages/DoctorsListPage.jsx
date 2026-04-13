@@ -26,9 +26,13 @@ const card = {
 };
 
 const statusColors = {
-    approved: { bg: 'rgba(16,185,129,0.12)', text: '#34d399', border: 'rgba(16,185,129,0.25)' },
-    pending: { bg: 'rgba(245,158,11,0.12)', text: '#fbbf24', border: 'rgba(245,158,11,0.25)' },
-    rejected: { bg: 'rgba(239,68,68,0.12)', text: '#f87171', border: 'rgba(239,68,68,0.25)' },
+    approved:                  { bg: 'rgba(16,185,129,0.12)',   text: '#34d399',              border: 'rgba(16,185,129,0.25)'  },
+    approved_initial:          { bg: 'rgba(0,200,220,0.12)',    text: 'rgba(0,230,255,0.9)',   border: 'rgba(0,200,220,0.25)'   },
+    fully_approved:            { bg: 'rgba(16,185,129,0.18)',   text: '#6ee7b7',              border: 'rgba(16,185,129,0.35)'  },
+    pending:                   { bg: 'rgba(245,158,11,0.12)',   text: '#fbbf24',              border: 'rgba(245,158,11,0.25)'  },
+    pending_initial_approval:  { bg: 'rgba(245,158,11,0.12)',   text: '#fbbf24',              border: 'rgba(245,158,11,0.25)'  },
+    pending_final_approval:    { bg: 'rgba(99,102,241,0.15)',   text: '#a5b4fc',              border: 'rgba(99,102,241,0.3)'   },
+    rejected:                  { bg: 'rgba(239,68,68,0.12)',    text: '#f87171',              border: 'rgba(239,68,68,0.25)'   },
 };
 
 const clinicStatusColors = {
@@ -238,7 +242,7 @@ const DoctorsListPage = () => {
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '28px' }}>
                         {[
                             { label: 'Total Doctors', value: doctors.length, color: T.accent },
-                            { label: 'Approved', value: doctors.filter(d => d.status === 'approved').length, color: '#34d399' },
+                            { label: 'Approved', value: doctors.filter(d => d.status === 'approved' || d.status === 'fully_approved').length, color: '#34d399' },
                             { label: 'Access Enabled', value: doctors.filter(d => d.allowAccess).length, color: 'rgba(0,230,255,0.9)' },
                         ].map(({ label, value, color }) => (
                             <div key={label}>
@@ -314,7 +318,7 @@ const DoctorsListPage = () => {
                                                         </select>
                                                     </td>
                                                     <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                                                        <button onClick={() => toggleAccess(doctor.id)} disabled={doctor.status !== 'approved'} style={{ background: 'transparent', border: 'none', cursor: doctor.status === 'approved' ? 'pointer' : 'not-allowed', display: 'inline-flex', alignItems: 'center', opacity: doctor.status === 'approved' ? 1 : 0.35 }}>
+                                                        <button onClick={() => toggleAccess(doctor.id)} disabled={doctor.status !== 'approved' && doctor.status !== 'fully_approved'} style={{ background: 'transparent', border: 'none', cursor: (doctor.status === 'approved' || doctor.status === 'fully_approved') ? 'pointer' : 'not-allowed', display: 'inline-flex', alignItems: 'center', opacity: (doctor.status === 'approved' || doctor.status === 'fully_approved') ? 1 : 0.35 }}>
                                                             {doctor.allowAccess
                                                                 ? <MdToggleOn size={38} style={{ color: '#34d399', filter: 'drop-shadow(0 0 6px rgba(52,211,153,0.5))' }} />
                                                                 : <MdToggleOff size={38} style={{ color: T.fgMuted }} />

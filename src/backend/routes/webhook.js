@@ -20,42 +20,65 @@ const DEDUP_TTL_MS = 60000; // 60 seconds
 
 /**
  * YouForm question text → internal field name mapping.
- * Keys are LOWERCASE versions of the YouForm question text (for fuzzy matching).
- * Values are the internal field names used by pdfGenerator.js.
+ * Keys match the exact (lowercased, normalised) YouForm question text.
+ * Longer keys are listed first so the fuzzy fallback picks the most specific match.
  */
 const QUESTION_MAP = {
-    // Personal info
-    'what should we call you': { fields: ['firstName', 'lastName'], type: 'name' },
-    'how old are you': { field: 'age', type: 'single' },
-    'what is your gender': { field: 'gender', type: 'single' },
-    'what is your height': { field: 'height', type: 'single' },
-    'what is your weight': { field: 'weight', type: 'single' },
+    // ── Contact / identity ───────────────────────────────────────────────────
+    // YouForm "Group" / "Contact Info" block sends an object with sub-fields
+    'please fill the following':        { fields: ['firstName', 'phoneNumber'], type: 'contact' },
+    'how can we get in touch':          { fields: ['email', 'phoneNumber'],     type: 'contact' },
+    'what should we call you':          { fields: ['firstName', 'lastName'],    type: 'name'    },
+    'what is your name':                { fields: ['firstName', 'lastName'],    type: 'name'    },
 
-    // Sleep quality and duration
-    'how long does it typically take you to fall asleep': { field: 'fallAsleepTime', type: 'single' },
-    'what is your average sleep duration on a typical night': { field: 'sleepDuration', type: 'single' },
-    'how often do you wake up feeling refreshed': { field: 'wakeUpRefreshed', type: 'single' },
+    // ── STOP-Bang (8 items, all Yes / No except gender) ──────────────────────
+    // S
+    'do you snore loudly':
+        { field: 'sb_snore',    type: 'single' },
+    // T
+    'do you often feel tired, fatigued, or sleepy during the daytime':
+        { field: 'sb_tired',    type: 'single' },
+    // O
+    'has anyone observed you stop breathing during your sleep':
+        { field: 'sb_observed', type: 'single' },
+    // P
+    'do you have or are you being treated for high blood pressure':
+        { field: 'sb_pressure', type: 'single' },
+    // B
+    'is your bmi greater than 35':
+        { field: 'sb_bmi',      type: 'single' },
+    // A
+    'are you older than 50 years':
+        { field: 'sb_age',      type: 'single' },
+    // N
+    'is your neck circumference greater than 40 cm':
+        { field: 'sb_neck',     type: 'single' },
+    // G
+    'what is your gender':
+        { field: 'sb_gender',   type: 'single' },
 
-    // Sleep health and energy
-    'do you snore': { field: 'snore', type: 'single' },
-    'has anyone observed you stop breathing during sleep': { field: 'stopBreathing', type: 'single' },
-    'do you often feel tired, fatigued, or sleepy during the daytime': { field: 'daytimeTiredness', type: 'single' },
-    'do you consume any medication': { field: 'sleepMeds', type: 'single' },
-    'supplements for sleep': { field: 'sleepMeds', type: 'single' },
-    'how often do you use screens': { field: 'screenUsage', type: 'single' },
-    'physical health conditions': { field: 'physicalConditions', type: 'multi' },
-    'mental health conditions': { field: 'mentalConditions', type: 'multi' },
-
-    // Sleep disruptions
-    'difficulty falling asleep': { field: 'troubleFallingAsleep', type: 'single' },
-    'racing thoughts at night': { field: 'racingThoughts', type: 'single' },
-    'waking up too early': { field: 'wakeUpEarly', type: 'single' },
-    'frequent awakenings at night': { field: 'nightAwakenings', type: 'single' },
-
-    // Contact info
-    'how can we get in touch': { fields: ['email', 'phoneNumber'], type: 'contact' },
-    'which city do you reside in': { field: 'city', type: 'single' },
-    'what languages are you comfortable speaking in': { field: 'languages', type: 'multi' },
+    // ── ISI (7 items) ────────────────────────────────────────────────────────
+    // Q1 — falling asleep (must appear before any shorter "falling asleep" key)
+    'please rate the severity of your difficulty falling asleep':
+        { field: 'isi_falling',      type: 'single' },
+    // Q2 — staying asleep
+    'please rate the severity of your difficulty staying asleep':
+        { field: 'isi_staying',      type: 'single' },
+    // Q3 — early waking
+    'please rate the severity of your problem waking up too early':
+        { field: 'isi_early',        type: 'single' },
+    // Q4 — satisfaction
+    'how satisfied / dissatisfied are you with your current sleep pattern':
+        { field: 'isi_satisfaction', type: 'single' },
+    // Q5 — noticeable
+    'how noticeable to others do you think your sleep problem is':
+        { field: 'isi_noticeable',   type: 'single' },
+    // Q6 — worried
+    'how worried / distressed are you about your current sleep problem':
+        { field: 'isi_worried',      type: 'single' },
+    // Q7 — interfering
+    'to what extent do you consider your sleep problem to interfere with your daily functioning':
+        { field: 'isi_interfering',  type: 'single' },
 };
 
 /**
@@ -82,16 +105,74 @@ function normalizeQuestion(q) {
 }
 
 /**
- * Map the raw YouForm webhook payload to internal form data fields.
- * YouForm sends { "Question Text": "Answer", ... }
+ * Normalise the raw YouForm webhook body into a flat { questionText: answer }
+ * map regardless of which payload shape YouForm used.
+ *
+ * YouForm delivers one of two shapes:
+ *   A) Array body:  [ { question, answer, ... }, ... ]
+ *   B) Object body: { fields: [ { question, answer, ... } ], ...meta }
+ *
+ * Hidden fields (docId, clinicId) appear as regular entries whose `question`
+ * value is the variable name set in the YouForm hidden-field config.
+ *
+ * Returns { flatMap, docId, clinicId }
  */
-function mapYouFormPayload(rawPayload) {
+function normaliseYouFormBody(rawPayload) {
+    let fieldsArray = null;
+
+    if (Array.isArray(rawPayload)) {
+        // Shape A — the whole body is the fields array
+        fieldsArray = rawPayload;
+    } else if (rawPayload && Array.isArray(rawPayload.fields)) {
+        // Shape B — fields are nested under a `fields` key
+        fieldsArray = rawPayload.fields;
+    }
+
+    if (!fieldsArray) {
+        // Fallback: treat the body as a legacy flat { "Question": "Answer" } map
+        return { flatMap: rawPayload, docId: rawPayload.docId || rawPayload.doc_id, clinicId: rawPayload.clinicId };
+    }
+
+    const flatMap = {};
+    let docId = null;
+    let clinicId = null;
+
+    for (const field of fieldsArray) {
+        const q = field.question ?? field.label ?? '';
+        const a = field.answer ?? field.value ?? null;
+        if (!q) continue;
+
+        // Hidden fields come in as plain variable names
+        const qLower = q.toLowerCase().trim();
+        if (qLower === 'docid' || qLower === 'doc_id' || qLower === 'doctorid') {
+            docId = a;
+            continue;
+        }
+        if (qLower === 'clinicid' || qLower === 'clinic_id') {
+            clinicId = a;
+            continue;
+        }
+
+        flatMap[q] = a;
+    }
+
+    // Also honour top-level meta fields from shape B just in case
+    if (!docId)   docId   = rawPayload.docId   || rawPayload.doc_id;
+    if (!clinicId) clinicId = rawPayload.clinicId || rawPayload.clinic_id;
+
+    return { flatMap, docId, clinicId };
+}
+
+/**
+ * Map a normalised flat question→answer map to internal formData fields.
+ */
+function mapYouFormPayload(flatMap) {
     const formData = {};
     const unmapped = {};
 
-    for (const [questionText, answer] of Object.entries(rawPayload)) {
-        // Skip hidden fields (docId, clinicId) and metadata
-        if (['docId', 'clinicId', 'submissionId', 'formId', 'createdAt', 'updatedAt', 'score', 'id'].includes(questionText)) {
+    for (const [questionText, answer] of Object.entries(flatMap)) {
+        // Skip leftover metadata keys
+        if (['submissionId', 'formId', 'createdAt', 'updatedAt', 'score', 'id'].includes(questionText)) {
             continue;
         }
 
@@ -100,7 +181,7 @@ function mapYouFormPayload(rawPayload) {
         // Try exact match first
         let mapping = QUESTION_MAP[normalizedQ];
 
-        // If no exact match, try partial/fuzzy match
+        // Partial / fuzzy fallback
         if (!mapping) {
             for (const [key, val] of Object.entries(QUESTION_MAP)) {
                 if (normalizedQ.includes(key) || key.includes(normalizedQ)) {
@@ -114,16 +195,24 @@ function mapYouFormPayload(rawPayload) {
             if (mapping.type === 'name' && mapping.fields) {
                 if (typeof answer === 'object' && answer !== null) {
                     formData.firstName = answer.firstName || answer.first_name || '';
-                    formData.lastName = answer.lastName || answer.last_name || '';
+                    formData.lastName  = answer.lastName  || answer.last_name  || '';
                 } else if (typeof answer === 'string') {
                     const parts = answer.split(' ');
                     formData.firstName = parts[0] || '';
-                    formData.lastName = parts.slice(1).join(' ') || '';
+                    formData.lastName  = parts.slice(1).join(' ') || '';
                 }
                 formData.name = `${formData.firstName} ${formData.lastName}`.trim();
             } else if (mapping.type === 'contact' && mapping.fields) {
                 if (typeof answer === 'object' && answer !== null) {
+                    // Name sub-fields (YouForm "Group" block: first_name, last_name)
+                    if (answer.first_name || answer.firstName) {
+                        formData.firstName = answer.first_name || answer.firstName || '';
+                        formData.lastName  = answer.last_name  || answer.lastName  || '';
+                        formData.name = `${formData.firstName} ${formData.lastName}`.trim();
+                    }
+                    // Email
                     if (answer.email) formData.email = answer.email;
+                    // Phone — YouForm sends as phone_number or mobile_phone_number
                     if (answer.phone || answer.phoneNumber || answer.phone_number || answer.mobile_phone_number) {
                         formData.phoneNumber = answer.phone || answer.phoneNumber || answer.phone_number || answer.mobile_phone_number;
                     }
@@ -171,22 +260,20 @@ router.post('/youform', async (req, res) => {
         const rawPayload = req.body;
         console.log('📥 YouForm webhook received:', JSON.stringify(rawPayload, null, 2));
 
-        // Extract hidden fields
-        const docId = rawPayload.docId || rawPayload.doc_id || rawPayload.doctorId;
-        const clinicId = rawPayload.clinicId || rawPayload.clinic_id;
+        // Normalise body shape and extract hidden fields (docId / clinicId)
+        const { flatMap, docId, clinicId } = normaliseYouFormBody(rawPayload);
 
         if (!docId) {
-            console.error('❌ YouForm webhook: missing docId');
+            console.error('❌ YouForm webhook: missing docId — ensure the YouForm hidden field "docId" is configured to read from the URL parameter');
             return res.status(400).json({
                 success: false,
-                message: 'Missing docId in submission'
+                message: 'Missing docId — add a hidden field named "docId" in YouForm set to read from the URL parameter'
             });
         }
 
-        // Dedup: build a fingerprint from docId + email/phone
-        const emailRaw = rawPayload['How can we get in touch?']?.email || '';
-        const phoneRaw = rawPayload['How can we get in touch?']?.phone_number || '';
-        const dedupKey = `${docId}|${emailRaw}|${phoneRaw}`;
+        // Dedup: build a fingerprint from docId + a stable answer from the flat map
+        const firstAnswer = Object.values(flatMap)[0] ?? '';
+        const dedupKey = `${docId}|${firstAnswer}`;
 
         if (recentSubmissions.has(dedupKey)) {
             console.log('⚠️ Duplicate submission ignored (dedup cache):', dedupKey);
@@ -214,8 +301,8 @@ router.post('/youform', async (req, res) => {
             });
         }
 
-        if (doctor.status !== 'approved') {
-            console.error('❌ YouForm webhook: doctor not approved:', docId);
+        if (!['approved', 'fully_approved'].includes(doctor.status)) {
+            console.error('❌ YouForm webhook: doctor not approved:', docId, 'status:', doctor.status);
             return res.status(403).json({
                 success: false,
                 message: 'Doctor is not approved'
@@ -235,7 +322,7 @@ router.post('/youform', async (req, res) => {
         }
 
         // Map the payload to internal fields
-        const { formData, unmapped } = mapYouFormPayload(rawPayload);
+        const { formData, unmapped } = mapYouFormPayload(flatMap);
 
         console.log('✅ Mapped formData:', JSON.stringify(formData, null, 2));
 

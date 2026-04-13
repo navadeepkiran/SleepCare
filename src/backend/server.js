@@ -13,6 +13,7 @@ import authRoutes from './routes/auth.js';
 import responsesRoutes from './routes/responses.js';
 import webhookRoutes from './routes/webhook.js';
 import bookingRoutes from './routes/booking.js';
+import { generatePDFResponse, generateHTMLResponse } from './services/pdfGenerator.js';
 
 import qrRoutes from './routes/qr.js';
 import adminRoutes from './routes/admin.js';
@@ -60,6 +61,8 @@ const generalLimiter = rateLimit({
     max: 10000,
     standardHeaders: true,
     legacyHeaders: false,
+    // Skip trusted server-to-server webhook calls so YouForm retries never hit the cap
+    skip: (req) => req.path.startsWith('/api/webhook/'),
     message: { success: false, message: 'Too many requests, please try again later.' }
 });
 
@@ -71,9 +74,13 @@ const formSubmitLimiter = rateLimit({
     message: { success: false, message: 'Too many form submissions, please slow down.' }
 });
 
-app.use(generalLimiter);
-
 app.use(bodyParser.json());
+
+// Webhook routes are registered BEFORE the general rate limiter so YouForm
+// server-to-server POSTs are never throttled regardless of request volume.
+app.use('/api/webhook', webhookRoutes);
+
+app.use(generalLimiter);
 
 // Routes
 app.use('/api/auth', authRoutes);
@@ -745,7 +752,50 @@ app.get('/api/doctors/:doctorId/admin-notifications', requireAuth, async (req, r
 
 app.use('/api/qr', requireAuth, qrRoutes);
 app.use('/api/admin', requireAuth, requireAdmin, adminRoutes);
-app.use('/api/webhook', webhookRoutes);
+// Note: /api/webhook is already mounted before the rate limiter above
+
+/**
+ * POST /api/pdf/generate
+ * Generates a Puppeteer-rendered PDF from submitted form data and streams it
+ * back as a binary download. No auth required — this only generates, not reads.
+ * Body: { patientName: string, date: string, formData: object }
+ */
+app.post('/api/pdf/generate', async (req, res) => {
+    try {
+        const { patientName = 'Patient', date, formData = {} } = req.body;
+        const reportDate = date || new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+        const pdfBuffer = await generatePDFResponse(patientName, reportDate, formData);
+        const safeName = patientName.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+        res.set({
+            'Content-Type': 'application/pdf',
+            'Content-Disposition': `attachment; filename="sleepalfa_report_${safeName}.pdf"`,
+            'Content-Length': pdfBuffer.length,
+        });
+        res.end(pdfBuffer);
+    } catch (err) {
+        console.error('❌ PDF generation error:', err);
+        res.status(500).json({ success: false, message: 'PDF generation failed', error: err.message });
+    }
+});
+
+/**
+ * POST /api/pdf/html
+ * Returns the same HTML string used by /api/pdf/generate, so the browser
+ * print dialog produces an identical report to the downloaded PDF.
+ * Body: { patientName: string, date: string, formData: object }
+ */
+app.post('/api/pdf/html', (req, res) => {
+    try {
+        const { patientName = 'Patient', date, formData = {} } = req.body;
+        const reportDate = date || new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+        const html = generateHTMLResponse(patientName, reportDate, formData);
+        res.set('Content-Type', 'text/html; charset=utf-8');
+        res.send(html);
+    } catch (err) {
+        console.error('❌ PDF HTML generation error:', err);
+        res.status(500).json({ success: false, message: 'HTML generation failed', error: err.message });
+    }
+});
 
 app.get('/', (req, res) => {
     res.send('Doctor Portal API is running');

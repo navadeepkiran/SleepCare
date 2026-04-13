@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { printPDFReport } from '../utils/pdfGenerator';
+import { printPDFReport, downloadPDFReport } from '../utils/pdfGenerator';
 import './SleepForm.css';
 
 // In deployed mode (Vercel), VITE_API_URL points to the Render backend.
@@ -552,31 +552,44 @@ const SleepForm = () => {
           <h2>Assessment Complete</h2>
           <p>{message}</p>
 
-          {submittedFormData && (
-            <button
-              onClick={() => {
-                const name = submittedFormData.name || 'Guest User';
-                const date = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-                printPDFReport(name, date, submittedFormData);
-              }}
-              className="download-btn"
-              style={{
-                display: 'inline-block',
-                backgroundColor: '#00bfa5',
-                color: 'white',
-                padding: '12px 24px',
-                borderRadius: '6px',
-                border: 'none',
-                fontWeight: 'bold',
-                marginTop: '15px',
-                marginBottom: '15px',
-                cursor: 'pointer',
-                fontSize: '16px'
-              }}
-            >
-              📄 Download PDF Report
-            </button>
-          )}
+          {submittedFormData && (() => {
+            const name = submittedFormData.name || 'Guest User';
+            const date = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+            const btnBase = {
+              display: 'inline-flex', alignItems: 'center', gap: '8px',
+              padding: '12px 24px', borderRadius: '6px', border: 'none',
+              fontWeight: 'bold', cursor: 'pointer', fontSize: '15px',
+            };
+            return (
+              <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', marginTop: '15px', marginBottom: '15px', flexWrap: 'wrap' }}>
+                <button
+                  onClick={async (e) => {
+                    const btn = e.currentTarget;
+                    btn.disabled = true; btn.textContent = 'Loading…';
+                    try { await printPDFReport(name, date, submittedFormData); }
+                    catch { alert('Print failed. Please try again.'); }
+                    finally { btn.disabled = false; btn.innerHTML = '🖨️ Print Report'; }
+                  }}
+                  style={{ ...btnBase, backgroundColor: '#1e293b', color: '#e2e8f0', border: '1px solid #334155' }}
+                >
+                  🖨️ Print Report
+                </button>
+                <button
+                  onClick={async (e) => {
+                    const btn = e.currentTarget;
+                    btn.disabled = true;
+                    btn.textContent = 'Generating…';
+                    try { await downloadPDFReport(name, date, submittedFormData); }
+                    catch { alert('PDF generation failed. Please try Print instead.'); }
+                    finally { btn.disabled = false; btn.textContent = '⬇️ Download Report'; }
+                  }}
+                  style={{ ...btnBase, backgroundColor: '#00bfa5', color: 'white' }}
+                >
+                  ⬇️ Download Report
+                </button>
+              </div>
+            );
+          })()}
 
           <button
             className="restart-btn"

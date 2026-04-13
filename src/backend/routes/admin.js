@@ -20,9 +20,10 @@ const prisma = new PrismaClient({ adapter });
 const BUCKET_NAME = 'qr_codes';
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 // In deployed mode, QR codes point to the Vercel wake-up function which pings
-// Render (to wake it from sleep) then redirects to /form. In local mode it
-// points directly to /form so the dev workflow is unchanged.
-const QR_BASE_URL = process.env.QR_REDIRECT_BASE_URL || `${FRONTEND_URL}/form`;
+// YouForm takes priority; fall back to QR_REDIRECT_BASE_URL or local form.
+const QR_BASE_URL = process.env.YOUFORM_FORM_ID
+    ? `https://app.youform.com/forms/${process.env.YOUFORM_FORM_ID}`
+    : process.env.QR_REDIRECT_BASE_URL || `${FRONTEND_URL}/form`;
 
 function extractCalendarId(calendarInput) {
     if (!calendarInput || typeof calendarInput !== 'string') return null;
@@ -248,7 +249,7 @@ router.post('/approve-request', async (req, res) => {
         }
 
         // Ensure doctor is approved before generating QR code
-        if (doctor.status !== 'approved') {
+        if (!['approved', 'fully_approved'].includes(doctor.status)) {
             return res.status(403).json({
                 success: false,
                 message: 'Doctor must be approved before QR code can be generated',

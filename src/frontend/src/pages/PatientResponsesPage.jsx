@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { MdArrowBack, MdPerson, MdOpenInNew } from 'react-icons/md';
 import { authFetch } from '../utils/auth';
-import { printPDFReport } from '../utils/pdfGenerator';
+import { printPDFReport, downloadPDFReport } from '../utils/pdfGenerator';
 
 const T = {
     bg: '#050506',
@@ -207,28 +207,48 @@ const PatientResponsesPage = () => {
                                         </span>
                                     </div>
                                     {renderFormData(response.formData)}
-                                    <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end' }}>
+                                    <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
                                         <button
-                                            onClick={() => {
-                                                const pName = response.formData?.firstName ? `${response.formData.firstName} ${response.formData.lastName || ''}`.trim() : 'Patient Report';
-                                                printPDFReport(pName, response.submittedAt || response.date || new Date().toISOString(), response.formData || {});
+                                            onClick={async (e) => {
+                                                const btn = e.currentTarget;
+                                                btn.disabled = true; btn.textContent = 'Loading…';
+                                                try {
+                                                    const pName = response.formData?.firstName ? `${response.formData.firstName} ${response.formData.lastName || ''}`.trim() : 'Patient Report';
+                                                    await printPDFReport(pName, response.submittedAt || response.date || new Date().toISOString(), response.formData || {});
+                                                } catch { alert('Print failed. Please try again.'); }
+                                                finally { btn.disabled = false; btn.innerHTML = '🖨️ Print Report'; }
                                             }}
                                             style={{
-                                                display: 'inline-flex',
-                                                alignItems: 'center',
-                                                gap: '6px',
+                                                display: 'inline-flex', alignItems: 'center', gap: '6px',
                                                 padding: '8px 16px',
-                                                background: 'rgba(16,185,129,0.1)',
-                                                color: '#34d399',
-                                                border: '1px solid rgba(16,185,129,0.2)',
-                                                borderRadius: '8px',
-                                                cursor: 'pointer',
-                                                fontSize: '0.8rem',
-                                                fontWeight: '600',
-                                                transition: 'all 0.15s',
+                                                background: 'rgba(100,116,139,0.1)', color: '#94a3b8',
+                                                border: '1px solid rgba(100,116,139,0.2)',
+                                                borderRadius: '8px', cursor: 'pointer',
+                                                fontSize: '0.8rem', fontWeight: '600',
                                             }}
                                         >
-                                            <MdOpenInNew size={15} /> Download Report
+                                            🖨️ Print Report
+                                        </button>
+                                        <button
+                                            onClick={async (e) => {
+                                                const pName = response.formData?.firstName ? `${response.formData.firstName} ${response.formData.lastName || ''}`.trim() : 'Patient Report';
+                                                const btn = e.currentTarget;
+                                                btn.disabled = true; btn.textContent = 'Generating…';
+                                                try {
+                                                    await downloadPDFReport(pName, response.submittedAt || response.date || new Date().toISOString(), response.formData || {});
+                                                } catch { alert('PDF generation failed. Please try Print instead.'); }
+                                                finally { btn.disabled = false; btn.innerHTML = '⬇️ Download Report'; }
+                                            }}
+                                            style={{
+                                                display: 'inline-flex', alignItems: 'center', gap: '6px',
+                                                padding: '8px 16px',
+                                                background: 'rgba(16,185,129,0.1)', color: '#34d399',
+                                                border: '1px solid rgba(16,185,129,0.2)',
+                                                borderRadius: '8px', cursor: 'pointer',
+                                                fontSize: '0.8rem', fontWeight: '600',
+                                            }}
+                                        >
+                                            ⬇️ Download Report
                                         </button>
                                     </div>
                                 </div>

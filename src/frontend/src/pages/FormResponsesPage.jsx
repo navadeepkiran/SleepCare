@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdArrowBack, MdRefresh, MdAssignment, MdClose, MdSearch, MdKeyboardArrowDown } from 'react-icons/md';
 import { authFetch } from '../utils/auth';
-import { printPDFReport } from '../utils/pdfGenerator';
+import { printPDFReport, downloadPDFReport } from '../utils/pdfGenerator';
 
 /* ─── design tokens (shared with DoctorsListPage) ────── */
 const T = {
@@ -152,7 +152,7 @@ const FormResponsesPage = () => {
             const response = await authFetch('/api/admin/doctors');
             const data = await response.json();
             if (data.success) {
-                setAllDoctors(data.doctors.filter(d => d.status === 'approved'));
+                setAllDoctors(data.doctors.filter(d => d.status === 'approved' || d.status === 'fully_approved'));
             }
         } catch (error) {
             console.error('Error fetching doctors:', error);
@@ -375,24 +375,56 @@ const FormResponsesPage = () => {
                                                 {new Date(response.date).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })}
                                             </td>
                                             <td style={{ padding: '14px 16px' }}>
-                                                <button
-                                                    onClick={() => printPDFReport(
-                                                        response.patientName || 'Patient',
-                                                        response.date || response.submittedAt || new Date().toISOString(),
-                                                        response.formData || {}
-                                                    )}
-                                                    style={{
-                                                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                                        padding: '5px 14px', borderRadius: '7px',
-                                                        background: 'rgba(16,185,129,0.12)', color: '#34d399',
-                                                        border: '1px solid rgba(16,185,129,0.25)', cursor: 'pointer',
-                                                        fontSize: '0.8rem', fontWeight: '600', transition: 'all 0.2s',
-                                                    }}
-                                                    onMouseOver={e => e.currentTarget.style.background = 'rgba(16,185,129,0.22)'}
-                                                    onMouseOut={e => e.currentTarget.style.background = 'rgba(16,185,129,0.12)'}
-                                                >
-                                                    PDF
-                                                </button>
+                                                <div style={{ display: 'flex', gap: '6px' }}>
+                                                    <button
+                                                        onClick={async (e) => {
+                                                            const btn = e.currentTarget;
+                                                            btn.disabled = true; btn.textContent = '…';
+                                                            try {
+                                                                await printPDFReport(
+                                                                    response.patientName || 'Patient',
+                                                                    response.date || response.submittedAt || new Date().toISOString(),
+                                                                    response.formData || {}
+                                                                );
+                                                            } catch { alert('Print failed.'); }
+                                                            finally { btn.disabled = false; btn.innerHTML = '🖨️ Print'; }
+                                                        }}
+                                                        title="Print report via browser"
+                                                        style={{
+                                                            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px',
+                                                            padding: '5px 10px', borderRadius: '7px',
+                                                            background: 'rgba(100,116,139,0.12)', color: '#94a3b8',
+                                                            border: '1px solid rgba(100,116,139,0.25)', cursor: 'pointer',
+                                                            fontSize: '0.78rem', fontWeight: '600',
+                                                        }}
+                                                    >
+                                                        🖨️ Print
+                                                    </button>
+                                                    <button
+                                                        onClick={async (e) => {
+                                                            const btn = e.currentTarget;
+                                                            btn.disabled = true; btn.textContent = '…';
+                                                            try {
+                                                                await downloadPDFReport(
+                                                                    response.patientName || 'Patient',
+                                                                    response.date || response.submittedAt || new Date().toISOString(),
+                                                                    response.formData || {}
+                                                                );
+                                                            } catch { alert('PDF generation failed.'); }
+                                                            finally { btn.disabled = false; btn.innerHTML = '⬇️ PDF'; }
+                                                        }}
+                                                        title="Download PDF (no borders)"
+                                                        style={{
+                                                            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px',
+                                                            padding: '5px 10px', borderRadius: '7px',
+                                                            background: 'rgba(16,185,129,0.12)', color: '#34d399',
+                                                            border: '1px solid rgba(16,185,129,0.25)', cursor: 'pointer',
+                                                            fontSize: '0.78rem', fontWeight: '600',
+                                                        }}
+                                                    >
+                                                        ⬇️ PDF
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}
