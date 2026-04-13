@@ -1,11 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { MdDescription, MdStar, MdTrendingUp } from 'react-icons/md';
+import { MdDescription, MdStar, MdTrendingUp, MdMonetizationOn } from 'react-icons/md';
 import { authFetch } from '../utils/auth';
 import './DrRewards.css';
+
+const TIER_COLORS = {
+  Essential: { bg: 'rgba(0,200,220,0.10)', text: 'rgba(0,230,255,0.9)', border: 'rgba(0,200,220,0.25)' },
+  Pro:       { bg: 'rgba(99,102,241,0.12)', text: '#a5b4fc',             border: 'rgba(99,102,241,0.3)'  },
+  Supreme:   { bg: 'rgba(245,158,11,0.12)', text: '#fbbf24',             border: 'rgba(245,158,11,0.3)'  },
+};
 
 const DrRewards = () => {
   const [formCount, setFormCount] = useState(0);
   const [totalPoints, setTotalPoints] = useState(0);
+  const [subRevenue, setSubRevenue] = useState({ breakdown: [], totalRupees: 0 });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -22,15 +29,29 @@ const DrRewards = () => {
         return;
       }
 
-      // Fetch chart data to get actual form submission count
-      const response = await authFetch(`/api/doctors/${userId}/chart-data`);
-      const data = await response.json();
+      const [chartRes, subRes] = await Promise.all([
+        authFetch(`/api/doctors/${userId}/chart-data`),
+        authFetch(`/api/doctors/${userId}/subscription-revenue`),
+      ]);
+      const chartData = await chartRes.json();
+      const subData = await subRes.json();
 
-      if (data && data.scansData) {
-        // Sum all form submissions from all dates
-        const totalSubmissions = data.scansData.values.reduce((sum, count) => sum + count, 0);
+      if (chartData && chartData.scansData) {
+        const totalSubmissions = chartData.scansData.values.reduce((sum, count) => sum + count, 0);
         setFormCount(totalSubmissions);
-        setTotalPoints(totalSubmissions * 10); // 10 points per submission
+        setTotalPoints(totalSubmissions * 10);
+      }
+
+      if (subData && subData.success) {
+        // Convert breakdown to rupees (Essential=625, Pro=1250, Supreme=2500)
+        const RUPEES = { Essential: 625, Pro: 1250, Supreme: 2500 };
+        const breakdown = (subData.breakdown || []).map(b => ({
+          ...b,
+          rupeesEach: RUPEES[b.tier] ?? 0,
+          totalRupees: b.count * (RUPEES[b.tier] ?? 0),
+        }));
+        const totalRupees = breakdown.reduce((s, b) => s + b.totalRupees, 0);
+        setSubRevenue({ breakdown, totalRupees });
       }
     } catch (error) {
       console.error('Error fetching rewards data:', error);
@@ -99,11 +120,42 @@ const DrRewards = () => {
               ))}
             </div>
 
-            <div className="total-points-section">
+            {/* ── Subscription Revenue ── */}
+            <div style={{ marginTop: '28px', marginBottom: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
+                <MdMonetizationOn size={20} style={{ color: '#fbbf24' }} />
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: 'rgba(255,255,255,0.85)' }}>Subscription Revenue</h3>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
+                {(subRevenue.breakdown.length > 0 ? subRevenue.breakdown : [
+                  { tier: 'Essential', count: 0, rupeesEach: 625,  totalRupees: 0 },
+                  { tier: 'Pro',       count: 0, rupeesEach: 1250, totalRupees: 0 },
+                  { tier: 'Supreme',   count: 0, rupeesEach: 2500, totalRupees: 0 },
+                ]).map(({ tier, count, rupeesEach, totalRupees }) => {
+                  const col = TIER_COLORS[tier] || TIER_COLORS.Essential;
+                  return (
+                    <div key={tier} style={{ background: col.bg, border: `1px solid ${col.border}`, borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: col.text, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{tier}</span>
+                      <span style={{ fontSize: '22px', fontWeight: 700, color: col.text }}>{count}</span>
+                      <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.4)' }}>₹{rupeesEach.toLocaleString()} each</span>
+                      <span style={{ fontSize: '13px', fontWeight: 600, color: 'rgba(255,255,255,0.7)', marginTop: '4px' }}>₹{totalRupees.toLocaleString()}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* ── Two totals side by side ── */}
+            <div className="total-points-section" style={{ gap: '16px' }}>
               <div className="total-points-card">
                 <MdStar size={28} style={{ color: 'rgba(255,255,255,0.7)', marginBottom: '8px' }} />
                 <span className="total-label">Total Points Earned</span>
                 <span className="total-value">{totalPoints.toLocaleString()}</span>
+              </div>
+              <div className="total-points-card" style={{ background: 'rgba(245,158,11,0.08)', borderColor: 'rgba(245,158,11,0.25)' }}>
+                <MdMonetizationOn size={28} style={{ color: '#fbbf24', marginBottom: '8px' }} />
+                <span className="total-label">Total Revenue Earned</span>
+                <span className="total-value" style={{ color: '#fbbf24' }}>₹{subRevenue.totalRupees.toLocaleString()}</span>
               </div>
             </div>
           </>

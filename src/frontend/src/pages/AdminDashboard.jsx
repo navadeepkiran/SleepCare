@@ -43,6 +43,7 @@ const AdminDashboard = () => {
     const [inputModalConfig, setInputModalConfig] = useState({ title: '', message: '', onConfirm: null });
     const [inputValue, setInputValue] = useState('');
     const [logs, setLogs] = useState([]);
+    const [patients, setPatients] = useState([]);
     const [showLogoutModal, setShowLogoutModal] = useState(false);
     const navigate = useNavigate();
 
@@ -107,6 +108,16 @@ const AdminDashboard = () => {
         }
     };
 
+    const fetchPatients = async () => {
+        try {
+            const response = await authFetch('/api/admin/patients');
+            const data = await response.json();
+            if (data.success) setPatients(data.patients);
+        } catch (error) {
+            console.error('Error fetching patients:', error);
+        }
+    };
+
     const refreshAll = async () => {
         setRefreshing(true);
         await Promise.all([
@@ -116,6 +127,7 @@ const AdminDashboard = () => {
             fetchTotalDoctors(),
             fetchFormResponses(),
             fetchLogs(),
+            fetchPatients(),
         ]);
         setRefreshing(false);
     };
@@ -225,6 +237,7 @@ const AdminDashboard = () => {
         fetchTotalDoctors();
         fetchFormResponses();
         fetchLogs();
+        fetchPatients();
         const interval = setInterval(() => {
             fetchPendingRequests();
             fetchPendingDoctors();
@@ -232,6 +245,7 @@ const AdminDashboard = () => {
             fetchTotalDoctors();
             fetchFormResponses();
             fetchLogs();
+            fetchPatients();
         }, 5000);
         return () => clearInterval(interval);
     }, []);
@@ -252,6 +266,7 @@ const AdminDashboard = () => {
                 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
                 @keyframes adBlobFloat { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-24px); } }
                 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+                select option { background: #0d0d10; color: #EDEDEF; }
             `}</style>
 
             {/* Ambient blobs */}
@@ -304,6 +319,7 @@ const AdminDashboard = () => {
                         {[
                             { label: 'Total Doctors', value: totalDoctors, color: T.accent, onClick: () => navigate('/admin/doctors') },
                             { label: 'Form Responses', value: formResponses.length, color: '#34d399', onClick: () => navigate('/admin/responses') },
+                            { label: 'Patients', value: patients.length, color: '#c084fc', onClick: () => navigate('/admin/patients') },
                             { label: 'Additional QRs', value: pendingRequests.length, color: '#fbbf24', onClick: () => setActiveTab('qr') },
                             { label: 'Initial Pending', value: pendingDoctors.length, color: 'rgba(0,200,220,0.9)', onClick: () => { setActiveTab('approvals'); setActiveSubTab('initial'); } },
                             { label: 'Final Pending', value: pendingFinalDoctors.length, color: '#a78bfa', onClick: () => { setActiveTab('approvals'); setActiveSubTab('final'); } },

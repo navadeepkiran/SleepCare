@@ -1244,5 +1244,139 @@ router.post('/update-subscription', async (req, res) => {
     }
 });
 
+// ─── Patient management endpoints ───────────────────────────────────────────
+
+const SUBSCRIPTION_POINTS = { Essential: 625, Pro: 1250, Supreme: 2500 };
+
+/**
+ * GET /api/admin/patients
+ * Same pattern as responses.js (which works) — include patient + doctor,
+ * deduplicate by patientId keeping the latest submission.
+ */
+router.get('/patients', async (req, res) => {
+    try {
+        const responses = await prisma.formResponse.findMany({
+            orderBy: { submittedAt: 'desc' },
+            include: {
+                patient: true,
+                doctor: {
+                    select: { id: true, firstName: true, lastName: true }
+                }
+            }
+        });
+
+        // Keep only the latest response per unique patient
+        const seen = new Set();
+        const result = [];
+        for (const r of responses) {
+            if (seen.has(r.patientId)) continue;
+            seen.add(r.patientId);
+            result.push({
+                id: r.patientId,
+                firstName: r.patient?.firstName || '',
+                lastName: r.patient?.lastName || '',
+                phoneNumber: r.patient?.phoneNumber || '',
+                email: r.patient?.email || '',
+                subscription: r.patient?.subscription ?? 'none',
+                subscriptionDate: r.patient?.subscriptionDate ?? null,
+                createdAt: r.patient?.createdAt ?? r.submittedAt,
+                doctorId: r.doctor?.id ?? null,
+                doctorName: r.doctor
+                    ? `${r.doctor.firstName} ${r.doctor.lastName}`.trim()
+                    : null,
+                lastSubmission: r.submittedAt,
+            });
+        }
+
+        return res.json({ success: true, count: result.length, patients: result });
+    } catch (error) {
+        console.error('Error fetching patients:', error);
+        return res.status(500).json({ success: false, message: 'Failed to fetch patients: ' + error.message });
+    }
+});
+
+/**
+ * POST /api/admin/update-patient-subscription
+ * Body: { patientId, subscription }
+ * Updates patient subscription and awards points to associated doctor
+ */
+router.post('/update-patient-subscription', async (req, res) => {
+    const { patientId, subscription } = req.body;
+
+    if (!patientId) {
+        return res.status(400).json({ success: false, message: 'patientId is required' });
+    }
+
+    const validTiers = ['none', 'Essential', 'Pro', 'Supreme'];
+    if (!validTiers.includes(subscription)) {
+        return res.status(400).json({ success: false, message: 'Invalid subscription tier' });
+    }
+
+    try {
+        const patient = await prisma.patient.findUnique({
+            where: { id: patientId },
+            select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                subscription: true,
+                formResponses: {
+                    orderBy: { submittedAt: 'desc' },
+                    take: 1,
+                    select: { doctorId: true }
+                }
+            }
+        });
+
+        if (!patient) {
+            return res.status(404).json({ success: false, message: 'Patient not found' });
+        }
+
+        const updated = await prisma.patient.update({
+            where: { id: patientId },
+            data: {
+                subscription,
+                subscriptionDate: subscription === 'none' ? null : new Date()
+            }
+        });
+
+        // Award points to the doctor associated with the latest form response
+        const doctorId = patient.formResponses[0]?.doctorId ?? null;
+        let pointsAwarded = 0;
+
+        if (doctorId && subscription !== 'none') {
+            pointsAwarded = SUBSCRIPTION_POINTS[subscription] ?? 0;
+            await prisma.doctor.update({
+                where: { id: doctorId },
+                data: { points: { increment: pointsAwarded } }
+            });
+        }
+
+        // Log the action
+        try {
+            await prisma.adminLog.create({
+                data: {
+                    action: 'patient_subscription_updated',
+                    doctorId: doctorId ?? undefined,
+                    reason: `Patient ${patient.firstName} ${patient.lastName} → ${subscription}` + (pointsAwarded ? ` (+${pointsAwarded} pts to doctor)` : '')
+                }
+            });
+        } catch (logErr) {
+            console.error('Failed to log patient subscription update:', logErr);
+        }
+
+        return res.json({
+            success: true,
+            message: 'Patient subscription updated',
+            patient: { id: updated.id, subscription: updated.subscription, subscriptionDate: updated.subscriptionDate },
+            pointsAwarded,
+            doctorId
+        });
+    } catch (error) {
+        console.error('Error updating patient subscription:', error);
+        return res.status(500).json({ success: false, message: 'Failed to update patient subscription: ' + error.message });
+    }
+});
+
 // Export the storage maps so QR routes can access them
 export default router;

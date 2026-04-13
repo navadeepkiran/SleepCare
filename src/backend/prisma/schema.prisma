@@ -147,21 +147,23 @@ model AdminLog {
 }
 
 model Patient {
-  id               String         @id @default(uuid())
+  id               String            @id @default(uuid())
   firstName        String
   middleName       String?
   lastName         String
-  phoneNumber      String         @unique
-  email            String         @unique
+  phoneNumber      String            @unique
+  email            String            @unique
   age              Int
   gender           String
-  username         String         @unique
+  username         String            @unique
   password         String
   // GDPR Art. 7 – record of consent
-  consentGiven     Boolean        @default(false)
+  consentGiven     Boolean           @default(false)
   consentTimestamp DateTime?
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  subscription     SubscriptionTier? @default(none)
+  subscriptionDate DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 
   formResponses FormResponse[]
 }

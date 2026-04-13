@@ -201,6 +201,8 @@
   margin-top: 32px;
   display: flex;
   justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
 .total-points-card {

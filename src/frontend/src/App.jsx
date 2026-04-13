@@ -19,6 +19,7 @@ import PrivacyPolicy from './pages/PrivacyPolicy'
 import ProfileCompletion from './pages/ProfileCompletion'
 import BookingPage from './pages/BookingPage'
 import SleepCoachesPage from './pages/SleepCoachesPage'
+import AdminPatientsPage from './pages/AdminPatientsPage'
 import './App.css'
 
 function DashboardLayout() {
@@ -97,6 +98,14 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={['admin']}>
               <SleepCoachesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/patients"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <AdminPatientsPage />
             </ProtectedRoute>
           }
         />

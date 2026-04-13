@@ -581,6 +581,49 @@ app.get('/api/doctors/:doctorId/chart-data', requireAuth, async (req, res) => {
     }
 });
 
+// ── Subscription Revenue for a Doctor ───────────────────────────────────────
+
+app.get('/api/doctors/:doctorId/subscription-revenue', requireAuth, async (req, res) => {
+    try {
+        const { doctorId } = req.params;
+        const RUPEES = { Essential: 625, Pro: 1250, Supreme: 2500 };
+        const counts = { Essential: 0, Pro: 0, Supreme: 0 };
+
+        // Get all form responses for this doctor, newest first; deduplicate by patientId
+        const responses = await prisma.formResponse.findMany({
+            where: { doctorId },
+            orderBy: { submittedAt: 'desc' },
+            include: {
+                patient: true
+            }
+        });
+
+        // Keep latest response per patient (responses already sorted desc)
+        const seen = new Set();
+        for (const r of responses) {
+            if (seen.has(r.patientId)) continue;
+            seen.add(r.patientId);
+            const tier = r.patient?.subscription;
+            if (tier && RUPEES[tier] !== undefined) {
+                counts[tier]++;
+            }
+        }
+
+        const breakdown = Object.entries(counts).map(([tier, count]) => ({
+            tier,
+            count,
+            rupeesEach: RUPEES[tier],
+            totalRupees: count * RUPEES[tier],
+        }));
+
+        const totalRupees = breakdown.reduce((s, b) => s + b.totalRupees, 0);
+        res.json({ success: true, breakdown, totalRupees });
+    } catch (error) {
+        console.error('Error fetching subscription revenue:', error);
+        res.status(500).json({ success: false, error: 'Failed to fetch subscription revenue' });
+    }
+});
+
 // ── GDPR Data-Subject Rights ────────────────────────────────────────────────
 
 /**

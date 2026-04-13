@@ -75,29 +75,6 @@ const DoctorsListPage = () => {
         } catch (error) { console.error('Error toggling access:', error); }
     };
 
-    const updateSubscription = async (doctorId, newSubscription) => {
-        try {
-            const response = await authFetch('/api/admin/update-subscription', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ doctorId, subscription: newSubscription })
-            });
-            const data = await response.json();
-            console.log('Subscription response:', response.status, data);
-            
-            if (data.success) {
-                setDoctors(doctors.map(doc =>
-                    doc.id === doctorId ? { ...doc, subscription: newSubscription, subscriptionDate: new Date().toISOString() } : doc
-                ));
-            } else {
-                alert('Error: ' + (data.message || 'Failed to update subscription'));
-            }
-        } catch (error) { 
-            console.error('Error updating subscription:', error);
-            alert('Failed to update subscription: ' + error.message);
-        }
-    };
-
     const revokeQR = async (doctorId, doctorName) => {
         setModalConfig({
             title: 'Revoke QR Code',
@@ -269,7 +246,7 @@ const DoctorsListPage = () => {
                             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
                                     <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                                        {['Name', 'Email', 'Hospital', 'Status', 'Subscription', 'Access', 'Actions', 'Clinics'].map((h, i) => (
+                                        {['Name', 'Email', 'Hospital', 'Status', 'Access', 'Actions', 'Clinics'].map((h, i) => (
                                             <th key={h} style={{ padding: '14px 16px', textAlign: i >= 4 ? 'center' : 'left', color: T.fgMuted, fontWeight: '600', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em', background: 'rgba(255,255,255,0.02)' }}>{h}</th>
                                         ))}
                                     </tr>
@@ -292,30 +269,6 @@ const DoctorsListPage = () => {
                                                         <span style={{ padding: '3px 10px', borderRadius: '99px', fontSize: '0.72rem', fontWeight: '700', background: sc.bg, color: sc.text, border: `1px solid ${sc.border}` }}>
                                                             {doctor.status}
                                                         </span>
-                                                    </td>
-                                                    <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                                                        <select
-                                                            value={doctor.subscription || 'none'}
-                                                            onChange={(e) => updateSubscription(doctor.id, e.target.value)}
-                                                            disabled={doctor.status !== 'approved' && doctor.status !== 'fully_approved'}
-                                                            style={{
-                                                                padding: '6px 10px',
-                                                                borderRadius: '6px',
-                                                                fontSize: '0.8rem',
-                                                                fontWeight: '600',
-                                                                fontFamily: "'Inter', system-ui, sans-serif",
-                                                                background: doctor.subscription === 'none' ? 'rgba(255,255,255,0.05)' : 'rgba(0,200,220,0.12)',
-                                                                color: doctor.subscription === 'none' ? T.fgMuted : 'rgba(0,230,255,0.9)',
-                                                                border: `1px solid ${doctor.subscription === 'none' ? 'rgba(255,255,255,0.07)' : 'rgba(0,200,220,0.3)'}`,
-                                                                cursor: (doctor.status === 'approved' || doctor.status === 'fully_approved') ? 'pointer' : 'not-allowed',
-                                                                opacity: (doctor.status === 'approved' || doctor.status === 'fully_approved') ? 1 : 0.5,
-                                                            }}
-                                                        >
-                                                            <option value="none">None</option>
-                                                            <option value="Essential">Essential</option>
-                                                            <option value="Pro">Pro</option>
-                                                            <option value="Supreme">Supreme</option>
-                                                        </select>
                                                     </td>
                                                     <td style={{ padding: '14px 16px', textAlign: 'center' }}>
                                                         <button onClick={() => toggleAccess(doctor.id)} disabled={doctor.status !== 'approved' && doctor.status !== 'fully_approved'} style={{ background: 'transparent', border: 'none', cursor: (doctor.status === 'approved' || doctor.status === 'fully_approved') ? 'pointer' : 'not-allowed', display: 'inline-flex', alignItems: 'center', opacity: (doctor.status === 'approved' || doctor.status === 'fully_approved') ? 1 : 0.35 }}>
