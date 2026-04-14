@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import bgImage from '../assets/bg.png';
 import './BookingPage.css';
 
@@ -15,7 +15,12 @@ function getTodayDate() {
 
 const BookingPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const today = useMemo(() => getTodayDate(), []);
+
+  // Extract doctor and clinic IDs from query params (from QR code)
+  const doctorId = searchParams.get('docId');
+  const clinicId = searchParams.get('clinicId');
 
   const [date, setDate] = useState(today);
   const [slots, setSlots] = useState([]);
@@ -94,7 +99,9 @@ const BookingPage = () => {
           patientName: form.patientName,
           patientEmail: form.patientEmail,
           patientPhone: form.patientPhone,
-          notes: form.notes
+          notes: form.notes,
+          doctorId: doctorId || null,
+          clinicId: clinicId || null
         })
       });
 

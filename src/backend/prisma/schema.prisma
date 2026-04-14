@@ -99,6 +99,8 @@ model CoachBooking {
   patientEmail   String?
   patientPhone   String?
   notes          String?
+  doctorId       String?
+  clinicId       String?
   startAt        DateTime
   endAt          DateTime
   status         String      @default("booked")
@@ -108,6 +110,8 @@ model CoachBooking {
   coach          SleepCoach  @relation(fields: [coachId], references: [id], onDelete: Cascade)
 
   @@index([coachId])
+  @@index([doctorId])
+  @@index([clinicId])
   @@index([startAt])
   @@index([status])
   @@index([startAt, endAt])

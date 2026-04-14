@@ -26,10 +26,8 @@ const doctorQRCodes = new Map();
 // Supabase bucket name
 const BUCKET_NAME = 'qr_codes';
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
-// YouForm takes priority; fall back to QR_REDIRECT_BASE_URL or local form.
-const QR_BASE_URL = process.env.YOUFORM_FORM_ID
-    ? `https://app.youform.com/forms/${process.env.YOUFORM_FORM_ID}`
-    : process.env.QR_REDIRECT_BASE_URL || `${FRONTEND_URL}/form`;
+// QR codes point to booking page with doctorId parameter for reward tracking
+const QR_BASE_URL = `${FRONTEND_URL}/booking`;
 
 /**
  * Request QR code generation (Doctor submits request)

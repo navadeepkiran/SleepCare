@@ -523,7 +523,7 @@ app.get('/api/doctors/:doctorId/patients/:patientId/responses', requireAuth, asy
     }
 });
 
-// Get Chart Data for Doctor Dashboard
+// Get Chart Data for Doctor Dashboard - Based on booking completions
 app.get('/api/doctors/:doctorId/chart-data', requireAuth, async (req, res) => {
     try {
         const { doctorId } = req.params;
@@ -534,21 +534,21 @@ app.get('/api/doctors/:doctorId/chart-data', requireAuth, async (req, res) => {
             where.clinicId = clinicId;
         }
 
-        // Get all form responses for this doctor (optionally filtered by clinic)
-        const responses = await prisma.formResponse.findMany({
+        // Get all bookings for this doctor (optionally filtered by clinic)
+        const bookings = await prisma.coachBooking.findMany({
             where,
             select: {
-                submittedAt: true
+                createdAt: true
             },
             orderBy: {
-                submittedAt: 'asc'
+                createdAt: 'asc'
             }
         });
 
         // Group by date and count
         const dateGroups = {};
-        responses.forEach(response => {
-            const date = new Date(response.submittedAt);
+        bookings.forEach(booking => {
+            const date = new Date(booking.createdAt);
             const dateKey = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
             dateGroups[dateKey] = (dateGroups[dateKey] || 0) + 1;
         });
@@ -557,11 +557,11 @@ app.get('/api/doctors/:doctorId/chart-data', requireAuth, async (req, res) => {
         const labels = Object.keys(dateGroups);
         const scanValues = Object.values(dateGroups);
 
-        // Calculate cumulative rewards (10 points per form submission)
+        // Calculate cumulative rewards (10 Alfa points per booking)
         const rewardValues = [];
         let cumulativeRewards = 0;
-        scanValues.forEach(submissions => {
-            cumulativeRewards += submissions * 10;
+        scanValues.forEach(bookingCount => {
+            cumulativeRewards += bookingCount * 10;
             rewardValues.push(cumulativeRewards);
         });
 

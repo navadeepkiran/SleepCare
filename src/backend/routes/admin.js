@@ -19,11 +19,8 @@ const prisma = new PrismaClient({ adapter });
 
 const BUCKET_NAME = 'qr_codes';
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
-// In deployed mode, QR codes point to the Vercel wake-up function which pings
-// YouForm takes priority; fall back to QR_REDIRECT_BASE_URL or local form.
-const QR_BASE_URL = process.env.YOUFORM_FORM_ID
-    ? `https://app.youform.com/forms/${process.env.YOUFORM_FORM_ID}`
-    : process.env.QR_REDIRECT_BASE_URL || `${FRONTEND_URL}/form`;
+// QR codes point to booking page with doctorId parameter for reward tracking
+const QR_BASE_URL = `${FRONTEND_URL}/booking`;
 
 function extractCalendarId(calendarInput) {
     if (!calendarInput || typeof calendarInput !== 'string') return null;
@@ -264,7 +261,13 @@ router.post('/approve-request', async (req, res) => {
         approvedDoctors.add(doctorId);
 
         // Automatically generate QR code after approval
-        const formUrl = `${QR_BASE_URL}?docId=${doctorId}`;
+        // For doctor-level approval, get default clinic if available
+        const defaultClinic = await prisma.clinic.findFirst({
+            where: { doctorId, isDefault: true }
+        });
+        const formUrl = defaultClinic 
+            ? `${QR_BASE_URL}?docId=${doctorId}&clinicId=${defaultClinic.id}`
+            : `${QR_BASE_URL}?docId=${doctorId}`;
 
         // Generate QR code as buffer
         const qrCodeBuffer = await QRCode.toBuffer(formUrl, {
@@ -685,7 +688,9 @@ router.post('/approve-doctor', async (req, res) => {
                 });
 
                 const clinicName = defaultClinic?.clinicName || doctor.hospitalLocation || 'Default Clinic';
-                const formUrl = `${QR_BASE_URL}?docId=${doctorId}`;
+                const formUrl = defaultClinic
+                    ? `${QR_BASE_URL}?docId=${doctorId}&clinicId=${defaultClinic.id}`
+                    : `${QR_BASE_URL}?docId=${doctorId}`;
 
                 const qrCodeBuffer = await QRCode.toBuffer(formUrl, {
                     errorCorrectionLevel: 'H', type: 'png', quality: 0.95,

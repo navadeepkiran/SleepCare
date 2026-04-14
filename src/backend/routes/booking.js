@@ -157,7 +157,7 @@ function isUniqueConstraintError(error) {
   return error && typeof error === 'object' && error.code === 'P2002';
 }
 
-async function reserveCoachSlot({ coaches, coachLoadById, localBookings, startAt, endAt, patientName, patientEmail, patientPhone, notes }) {
+async function reserveCoachSlot({ coaches, coachLoadById, localBookings, startAt, endAt, patientName, patientEmail, patientPhone, notes, doctorId, clinicId }) {
   const ordered = sortCoachesByLoad(coaches, coachLoadById);
 
   for (const coach of ordered) {
@@ -176,7 +176,9 @@ async function reserveCoachSlot({ coaches, coachLoadById, localBookings, startAt
           notes: notes?.trim() || null,
           startAt,
           endAt,
-          status: 'booked'
+          status: 'booked',
+          doctorId: doctorId || null,
+          clinicId: clinicId || null
         }
       });
 
@@ -343,7 +345,7 @@ router.get('/slots', async (req, res) => {
 
 router.post('/', async (req, res) => {
   try {
-    const { date, startTime, patientName, patientEmail, patientPhone, notes } = req.body;
+    const { date, startTime, patientName, patientEmail, patientPhone, notes, doctorId, clinicId } = req.body;
 
     if (!date || !startTime || !patientName) {
       return res.status(400).json({ success: false, message: 'date, startTime and patientName are required' });
@@ -414,7 +416,9 @@ router.post('/', async (req, res) => {
       patientName,
       patientEmail,
       patientPhone,
-      notes
+      notes,
+      doctorId,
+      clinicId
     });
 
     if (!reserved.booking || !reserved.coach) {
