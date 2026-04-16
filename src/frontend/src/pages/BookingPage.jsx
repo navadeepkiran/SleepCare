@@ -13,6 +13,107 @@ function getTodayDate() {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+function formatDisplayDate(dateStr) {
+  if (!dateStr) return dateStr;
+  const d = new Date(`${dateStr}T00:00:00`);
+  return d.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+const Row = ({ icon, label, value, mono }) => (
+  <div style={{ display: 'flex', gap: '10px', marginBottom: '12px', alignItems: 'flex-start' }}>
+    <span style={{ fontSize: '1rem', minWidth: '20px' }}>{icon}</span>
+    <div style={{ flex: 1 }}>
+      <div style={{ fontSize: '0.72rem', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '2px' }}>{label}</div>
+      <div style={{ fontSize: '0.92rem', fontFamily: mono ? 'monospace' : 'inherit', color: '#e5e7eb', wordBreak: 'break-all' }}>{value}</div>
+    </div>
+  </div>
+);
+
+const ConfirmationCard = ({ booking, onBookAnother }) => (
+  <div style={{
+    position: 'fixed', inset: 0, zIndex: 50,
+    background: 'rgba(5,5,6,0.92)',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    backdropFilter: 'blur(12px)',
+    padding: '24px'
+  }}>
+    <div style={{
+      background: 'linear-gradient(135deg, rgba(16,185,129,0.12), rgba(5,5,6,0.95))',
+      border: '1px solid rgba(16,185,129,0.35)',
+      borderRadius: '24px',
+      padding: '40px 32px',
+      maxWidth: '480px',
+      width: '100%',
+      boxShadow: '0 0 60px rgba(16,185,129,0.15), 0 20px 60px rgba(0,0,0,0.6)',
+      textAlign: 'center',
+      fontFamily: "'Inter', system-ui, sans-serif",
+      color: '#EDEDEF'
+    }}>
+      {/* Check icon */}
+      <div style={{
+        width: '72px', height: '72px', borderRadius: '50%',
+        background: 'rgba(16,185,129,0.18)', border: '2px solid rgba(16,185,129,0.5)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        margin: '0 auto 20px',
+        fontSize: '2rem', color: '#34d399'
+      }}>✓</div>
+
+      <h2 style={{ margin: '0 0 6px', fontSize: '1.6rem', fontWeight: '800', color: '#34d399' }}>
+        Booking Confirmed!
+      </h2>
+      <p style={{ margin: '0 0 28px', color: '#8A8F98', fontSize: '0.9rem' }}>
+        Your session has been scheduled. See details below.
+      </p>
+
+      {/* Details */}
+      <div style={{
+        background: 'rgba(255,255,255,0.04)', borderRadius: '12px',
+        border: '1px solid rgba(255,255,255,0.07)',
+        padding: '20px', marginBottom: '24px', textAlign: 'left'
+      }}>
+        <Row icon="📅" label="Date" value={formatDisplayDate(booking.date)} />
+        <Row icon="🕐" label="Time" value={`${booking.startTime} – ${booking.endTime} ${booking.timezone || 'IST'}`} />
+        <Row icon="👨‍⚕️" label="Coach" value={booking.assignedCoach?.name || '—'} />
+        <Row icon="📧" label="Coach Email" value={booking.assignedCoach?.email || '—'} />
+        <Row icon="🔖" label="Booking Ref" value={booking.calBookingUid || (booking.id ? booking.id.slice(0, 8) : '—')} mono />
+      </div>
+
+      {/* Meeting link */}
+      {booking.meetingLink ? (
+        <a
+          href={booking.meetingLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: 'block', padding: '14px', borderRadius: '10px',
+            background: 'linear-gradient(135deg, #059669, #10b981)',
+            color: '#fff', fontWeight: '700', fontSize: '1rem',
+            textDecoration: 'none', marginBottom: '12px',
+            boxShadow: '0 4px 20px rgba(16,185,129,0.3)'
+          }}
+        >
+          🎥 Join Your Session
+        </a>
+      ) : (
+        <p style={{ color: '#8A8F98', fontSize: '0.85rem', marginBottom: '12px' }}>
+          You will receive a meeting link at your email from cal.com.
+        </p>
+      )}
+
+      <button
+        onClick={onBookAnother}
+        style={{
+          width: '100%', padding: '12px', borderRadius: '10px',
+          background: 'transparent', border: '1px solid rgba(255,255,255,0.12)',
+          color: '#8A8F98', cursor: 'pointer', fontSize: '0.9rem'
+        }}
+      >
+        Book Another Session
+      </button>
+    </div>
+  </div>
+);
+
 const BookingPage = () => {
   const navigate = useNavigate();
   const today = useMemo(() => getTodayDate(), []);
@@ -22,9 +123,8 @@ const BookingPage = () => {
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [meetingLink, setMeetingLink] = useState('');
+  const [confirmedBooking, setConfirmedBooking] = useState(null);
   const [form, setForm] = useState({
     patientName: '',
     patientEmail: '',
@@ -35,7 +135,6 @@ const BookingPage = () => {
   const loadSlots = async (selectedDate) => {
     setLoadingSlots(true);
     setError('');
-    setSuccess('');
     try {
       const response = await fetch(`${API_BASE}/api/booking/slots?date=${selectedDate}`);
       const data = await response.json();
@@ -66,23 +165,13 @@ const BookingPage = () => {
     loadSlots(newDate);
   };
 
-  useEffect(() => {
-    loadSlots(today);
-  }, [today]);
+  useEffect(() => { loadSlots(today); }, [today]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setSuccess('');
-
-    if (!selectedSlot) {
-      setError('Please select a time slot.');
-      return;
-    }
-    if (!form.patientName.trim()) {
-      setError('Please enter your name.');
-      return;
-    }
+    if (!selectedSlot) { setError('Please select a time slot.'); return; }
+    if (!form.patientName.trim()) { setError('Please enter your name.'); return; }
 
     setSubmitting(true);
     try {
@@ -98,19 +187,13 @@ const BookingPage = () => {
           notes: form.notes
         })
       });
-
       const data = await response.json();
       if (!response.ok || !data.success) {
         setError(data.message || 'Booking failed. Please try another slot.');
         await loadSlots(date);
         return;
       }
-
-      setSuccess(`Booked for ${data.booking.date} at ${data.booking.startTime} (${data.booking.timezone || 'IST'}).`);
-      setMeetingLink(data.booking.meetingLink || '');
-      setSelectedSlot(null);
-      setForm({ patientName: '', patientEmail: '', patientPhone: '', notes: '' });
-      await loadSlots(date);
+      setConfirmedBooking(data.booking);
     } catch {
       setError('Could not create booking. Please try again.');
     } finally {
@@ -118,9 +201,20 @@ const BookingPage = () => {
     }
   };
 
+  const handleBookAnother = () => {
+    setConfirmedBooking(null);
+    setForm({ patientName: '', patientEmail: '', patientPhone: '', notes: '' });
+    setSelectedSlot(null);
+    loadSlots(date);
+  };
+
   return (
     <div className="booking-page" style={{ backgroundImage: `url(${bgImage})` }}>
       <div className="booking-overlay" />
+
+      {confirmedBooking && (
+        <ConfirmationCard booking={confirmedBooking} onBookAnother={handleBookAnother} />
+      )}
 
       <div className="booking-card">
         <section className="booking-panel">
@@ -160,8 +254,6 @@ const BookingPage = () => {
               No available slots for this date.
             </p>
           )}
-
-
         </section>
 
         <section className="booking-panel">
@@ -177,7 +269,6 @@ const BookingPage = () => {
               onChange={(e) => setForm({ ...form, patientName: e.target.value })}
               placeholder="Enter your name"
             />
-
             <label className="booking-label" style={{ marginTop: '0.75rem' }}>Email</label>
             <input
               type="email"
@@ -186,7 +277,6 @@ const BookingPage = () => {
               onChange={(e) => setForm({ ...form, patientEmail: e.target.value })}
               placeholder="you@example.com"
             />
-
             <label className="booking-label" style={{ marginTop: '0.75rem' }}>Phone</label>
             <input
               type="tel"
@@ -195,7 +285,6 @@ const BookingPage = () => {
               onChange={(e) => setForm({ ...form, patientPhone: e.target.value })}
               placeholder="+91XXXXXXXXXX"
             />
-
             <label className="booking-label" style={{ marginTop: '0.75rem' }}>Notes</label>
             <textarea
               className="booking-textarea"
@@ -204,7 +293,6 @@ const BookingPage = () => {
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
               placeholder="Optional notes"
             />
-
             <div className="booking-actions">
               <button type="submit" className="primary-btn" disabled={submitting || !selectedSlot}>
                 {submitting ? 'Booking...' : 'Confirm Booking'}
@@ -219,18 +307,6 @@ const BookingPage = () => {
           </div>
 
           {error && <div className="booking-error">{error}</div>}
-          {success && (
-            <div className="booking-success">
-              <div>{success}</div>
-              {meetingLink && (
-                <div style={{ marginTop: '0.5rem' }}>
-                  <a href={meetingLink} target="_blank" rel="noopener noreferrer" style={{ color: '#34d399', fontWeight: '700', textDecoration: 'underline' }}>
-                    🎥 Join your session
-                  </a>
-                </div>
-              )}
-            </div>
-          )}
         </section>
       </div>
     </div>

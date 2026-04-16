@@ -122,7 +122,26 @@ function coachAvailableFromCache(coach, dateStr, startHHMM, endHHMM) {
   const endMin = parseMinutes(endHHMM);
   if (startMin === null || endMin === null) return false;
 
-  // Check date-specific overrides first
+  // ── OOO check: block the entire slot if it falls within an OOO period ────────
+  // OOO entries are stored as real UTC ISO strings (from cal.com) and compared
+  // against the IST face-value of the slot start.
+  const oooEntries = cache.oooEntries || [];
+  if (oooEntries.length > 0) {
+    // Convert this slot's IST face-value startAt to real UTC for comparison
+    const slotStartUtc = istFaceToRealUtc(istFaceDate(dateStr, startHHMM));
+    const slotEndUtc   = istFaceToRealUtc(istFaceDate(dateStr, endHHMM));
+    if (slotStartUtc && slotEndUtc) {
+      const blockedByOOO = oooEntries.some(ooo => {
+        const oooStart = new Date(ooo.start);
+        const oooEnd   = new Date(ooo.end);
+        // slot overlaps with OOO period
+        return slotStartUtc < oooEnd && slotEndUtc > oooStart;
+      });
+      if (blockedByOOO) return false;
+    }
+  }
+
+  // ── Date-specific overrides (hour changes, not OOO) ──────────────────────────
   const overrides = cache.overrides || [];
   const override = overrides.find(o => o.date === dateStr);
   if (override) {
@@ -132,7 +151,7 @@ function coachAvailableFromCache(coach, dateStr, startHHMM, endHHMM) {
     return startMin >= ovStart && endMin <= ovEnd;
   }
 
-  // Check regular availability
+  // ── Regular weekly availability ───────────────────────────────────────────────
   const availability = cache.availability || [];
   return availability.some(block => {
     if (!block.days.includes(dayName)) return false;
@@ -186,21 +205,21 @@ function isUniqueConstraintError(error) {
  */
 async function refreshCoachSchedule(coach) {
   try {
-    const resp = await fetch(`${CALCOM_API_BASE}/v2/schedules`, {
+    // Fetch schedule (working hours + overrides)
+    const schedResp = await fetch(`${CALCOM_API_BASE}/v2/schedules`, {
       headers: {
         'Authorization': `Bearer ${coach.calApiKey}`,
         'cal-api-version': '2024-06-11'
       }
     });
 
-    if (!resp.ok) {
-      console.warn(`[scheduleRefresh] cal.com returned ${resp.status} for coach ${coach.id}`);
+    if (!schedResp.ok) {
+      console.warn(`[scheduleRefresh] cal.com returned ${schedResp.status} for coach ${coach.id}`);
       return null;
     }
 
-    const body = await resp.json();
+    const body = await schedResp.json();
     const schedules = body.data || [];
-    // Prefer the default schedule; fall back to first available
     const defaultSchedule = schedules.find(s => s.isDefault) || schedules[0] || null;
 
     if (!defaultSchedule) {
@@ -208,10 +227,37 @@ async function refreshCoachSchedule(coach) {
       return null;
     }
 
+    // Fetch OOO periods (keep only future/current ones)
+    let oooEntries = [];
+    try {
+      const oooResp = await fetch(`${CALCOM_API_BASE}/v2/ooo`, {
+        headers: {
+          'Authorization': `Bearer ${coach.calApiKey}`,
+          'cal-api-version': '2024-09-23'
+        }
+      });
+      if (oooResp.ok) {
+        const oooBody = await oooResp.json();
+        const now = new Date().toISOString();
+        // Only keep entries that haven't fully ended yet
+        oooEntries = (oooBody.data || []).filter(o => o.end > now).map(o => ({
+          start: o.start,
+          end: o.end,
+          reason: o.reason || ''
+        }));
+        console.log(`[scheduleRefresh] Fetched ${oooEntries.length} active OOO entries for coach ${coach.id}`);
+      } else {
+        console.warn(`[scheduleRefresh] OOO fetch returned ${oooResp.status} for coach ${coach.id} — skipping OOO cache`);
+      }
+    } catch (oooErr) {
+      console.warn(`[scheduleRefresh] OOO fetch failed for coach ${coach.id}:`, oooErr?.message);
+    }
+
     const cachePayload = {
       availability: defaultSchedule.availability || [],
       overrides: defaultSchedule.overrides || [],
-      timeZone: defaultSchedule.timeZone || CALENDAR_TIMEZONE
+      timeZone: defaultSchedule.timeZone || CALENDAR_TIMEZONE,
+      oooEntries
     };
 
     await prisma.sleepCoach.update({
@@ -219,6 +265,7 @@ async function refreshCoachSchedule(coach) {
       data: { scheduleCache: cachePayload, scheduleUpdatedAt: new Date() }
     });
 
+    console.log(`[scheduleRefresh] Updated schedule + OOO cache for coach ${coach.id}`);
     return cachePayload;
   } catch (err) {
     console.error(`[scheduleRefresh] Error refreshing schedule for coach ${coach.id}:`, err?.message || err);
@@ -247,6 +294,7 @@ async function ensureFreshSchedule(coach) {
 // ─── Cal.com booking creation ─────────────────────────────────────────────────
 
 async function createCalBooking(coach, startAtISO, patientName, patientEmail) {
+  console.log(`[cal.com] Creating booking: eventTypeId=${coach.calEventTypeId} start=${startAtISO} (IST = ${new Date(new Date(startAtISO).getTime() + IST_OFFSET_MINUTES * 60000).toISOString().replace('T', ' ').slice(0, 19)} IST)`);
   const resp = await fetch(`${CALCOM_API_BASE}/v2/bookings`, {
     method: 'POST',
     headers: {

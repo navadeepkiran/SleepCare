@@ -80,33 +80,58 @@ function utcToIstFace(isoString) {
  */
 async function refreshCoachScheduleCache(coach) {
     try {
-        const resp = await fetch(`${CALCOM_API_BASE}/v2/schedules`, {
+        // Fetch schedule
+        const schedResp = await fetch(`${CALCOM_API_BASE}/v2/schedules`, {
             headers: {
                 'Authorization': `Bearer ${coach.calApiKey}`,
                 'cal-api-version': '2024-06-11'
             }
         });
-        if (!resp.ok) {
-            console.warn(`[calcom-webhook] Schedule refresh HTTP ${resp.status} for coach ${coach.id}`);
+        if (!schedResp.ok) {
+            console.warn(`[calcom-webhook] Schedule refresh HTTP ${schedResp.status} for coach ${coach.id}`);
             return;
         }
-        const body = await resp.json();
+        const body = await schedResp.json();
         const schedules = body.data || [];
         const defaultSchedule = schedules.find(s => s.isDefault) || schedules[0] || null;
         if (!defaultSchedule) {
             console.warn(`[calcom-webhook] No schedules found for coach ${coach.id}`);
             return;
         }
+
+        // Also fetch OOO entries so slots during OOO are immediately blocked
+        let oooEntries = [];
+        try {
+            const oooResp = await fetch(`${CALCOM_API_BASE}/v2/ooo`, {
+                headers: {
+                    'Authorization': `Bearer ${coach.calApiKey}`,
+                    'cal-api-version': '2024-09-23'
+                }
+            });
+            if (oooResp.ok) {
+                const oooBody = await oooResp.json();
+                const now = new Date().toISOString();
+                oooEntries = (oooBody.data || []).filter(o => o.end > now).map(o => ({
+                    start: o.start,
+                    end: o.end,
+                    reason: o.reason || ''
+                }));
+            }
+        } catch (oooErr) {
+            console.warn(`[calcom-webhook] OOO fetch failed for coach ${coach.id}:`, oooErr?.message);
+        }
+
         const cachePayload = {
             availability: defaultSchedule.availability || [],
             overrides: defaultSchedule.overrides || [],
-            timeZone: defaultSchedule.timeZone || 'Asia/Kolkata'
+            timeZone: defaultSchedule.timeZone || 'Asia/Kolkata',
+            oooEntries
         };
         await prisma.sleepCoach.update({
             where: { id: coach.id },
             data: { scheduleCache: cachePayload, scheduleUpdatedAt: new Date() }
         });
-        console.log(`[calcom-webhook] ✅ Schedule cache refreshed for coach ${coach.id} (${coach.email})`);
+        console.log(`[calcom-webhook] ✅ Schedule + OOO cache refreshed for coach ${coach.id} (${coach.email}). Active OOO: ${oooEntries.length}`);
     } catch (err) {
         console.warn(`[calcom-webhook] Schedule refresh error for coach ${coach.id}:`, err?.message || err);
     }
