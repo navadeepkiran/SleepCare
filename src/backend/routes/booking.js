@@ -62,6 +62,16 @@ function istFaceDate(dateStr, hhmm) {
 }
 
 /**
+ * Convert IST face-value Date back to real UTC for external API calls (e.g. cal.com).
+ * IST face value: 09:00 stored as 2026-04-17T09:00:00.000Z
+ * Real UTC:       2026-04-17T03:30:00.000Z  (09:00 IST - 5:30)
+ * This is the INVERSE of istFaceDate().
+ */
+function istFaceToRealUtc(istFaceDate) {
+  return new Date(istFaceDate.getTime() - IST_OFFSET_MINUTES * 60 * 1000);
+}
+
+/**
  * Current time expressed as an IST face value.
  * e.g. if UTC now = 2026-04-20T03:30:00Z (= 09:00 IST),
  *      nowIST()   = new Date('2026-04-20T09:00:00Z')
@@ -482,7 +492,7 @@ router.post('/', async (req, res) => {
     try {
       calBooking = await createCalBooking(
         chosenCoach,
-        startAt.toISOString(),
+        istFaceToRealUtc(startAt).toISOString(), // convert IST face-value → real UTC for cal.com
         patientName.trim(),
         patientEmail?.trim() || null
       );
