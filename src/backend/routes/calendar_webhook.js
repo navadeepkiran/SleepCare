@@ -8,13 +8,11 @@
  *   BOOKING_CREATED    → create a local CoachBooking row (status="external") if not already tracked
  *   BOOKING_CANCELLED  → mark local CoachBooking as "cancelled"
  *   BOOKING_RESCHEDULED→ update startAt / endAt on local row (times stored as IST face values)
- *   OOO_CREATED        → coach marked OOO on cal.com → immediately re-fetch + cache their schedule
  *
  * Schedule sync strategy:
  *   1. On coach ADD    → schedule fetched once by admin.js and cached in DB (scheduleCache).
- *   2. OOO_CREATED     → webhook fires here → schedule re-fetched (immediate update).
- *   3. Stale TTL       → booking.js auto-refreshes caches older than 24 h when patient loads slots.
- *   4. Manual refresh  → admin can click "Refresh Schedule" → POST /api/admin/sleep-coaches/:id/refresh-schedule
+ *   2. Stale TTL       → booking.js auto-refreshes caches older than 24 h when patient loads slots.
+ *   3. Manual refresh  → admin can click "Refresh Schedule" → POST /api/admin/sleep-coaches/:id/refresh-schedule
  */
 
 import express from 'express';
@@ -99,39 +97,16 @@ async function refreshCoachScheduleCache(coach) {
             return;
         }
 
-        // Also fetch OOO entries so slots during OOO are immediately blocked
-        let oooEntries = [];
-        try {
-            const oooResp = await fetch(`${CALCOM_API_BASE}/v2/ooo`, {
-                headers: {
-                    'Authorization': `Bearer ${coach.calApiKey}`,
-                    'cal-api-version': '2024-09-23'
-                }
-            });
-            if (oooResp.ok) {
-                const oooBody = await oooResp.json();
-                const now = new Date().toISOString();
-                oooEntries = (oooBody.data || []).filter(o => o.end > now).map(o => ({
-                    start: o.start,
-                    end: o.end,
-                    reason: o.reason || ''
-                }));
-            }
-        } catch (oooErr) {
-            console.warn(`[calcom-webhook] OOO fetch failed for coach ${coach.id}:`, oooErr?.message);
-        }
-
         const cachePayload = {
             availability: defaultSchedule.availability || [],
             overrides: defaultSchedule.overrides || [],
-            timeZone: defaultSchedule.timeZone || 'Asia/Kolkata',
-            oooEntries
+            timeZone: defaultSchedule.timeZone || 'Asia/Kolkata'
         };
         await prisma.sleepCoach.update({
             where: { id: coach.id },
             data: { scheduleCache: cachePayload, scheduleUpdatedAt: new Date() }
         });
-        console.log(`[calcom-webhook] ✅ Schedule + OOO cache refreshed for coach ${coach.id} (${coach.email}). Active OOO: ${oooEntries.length}`);
+        console.log(`[calcom-webhook] ✅ Schedule cache refreshed for coach ${coach.id} (${coach.email})`);
     } catch (err) {
         console.warn(`[calcom-webhook] Schedule refresh error for coach ${coach.id}:`, err?.message || err);
     }
@@ -159,27 +134,9 @@ router.post('/calcom', async (req, res) => {
 
         console.log(`[calcom-webhook] 📥 ${triggerEvent}`);
 
-        // ── OOO_CREATED ───────────────────────────────────────────────────────
-        // A coach set themselves as out-of-office → their schedule changed.
-        // Re-fetch + save the updated schedule immediately.
-        if (triggerEvent === 'OOO_CREATED') {
-            const organizerEmail =
-                payload.payload?.organizer?.email ||
-                payload.organizer?.email ||
-                null;
-
-            if (organizerEmail) {
-                const coach = await prisma.sleepCoach.findFirst({
-                    where: { email: organizerEmail, isActive: true }
-                });
-                if (coach) {
-                    await refreshCoachScheduleCache(coach);
-                } else {
-                    console.log(`[calcom-webhook] OOO_CREATED: no active coach for email ${organizerEmail}`);
-                }
-            }
-            return;
-        }
+        // Webhook handles BOOKING_* events. Note: Date Overrides (schedule changes) 
+        // do not trigger webhooks in cal.com currently. They rely on the 24h TTL cache 
+        // or the Admin "Refresh Schedule" button.
 
         // ── Extract shared booking fields ─────────────────────────────────────
         const bookingPayload = payload.payload || payload;
