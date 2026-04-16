@@ -24,6 +24,7 @@ const BookingPage = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [meetingLink, setMeetingLink] = useState('');
   const [form, setForm] = useState({
     patientName: '',
     patientEmail: '',
@@ -105,7 +106,8 @@ const BookingPage = () => {
         return;
       }
 
-      setSuccess(`Booked for ${data.booking.date} at ${data.booking.startTime}.`);
+      setSuccess(`Booked for ${data.booking.date} at ${data.booking.startTime} (${data.booking.timezone || 'IST'}).`);
+      setMeetingLink(data.booking.meetingLink || '');
       setSelectedSlot(null);
       setForm({ patientName: '', patientEmail: '', patientPhone: '', notes: '' });
       await loadSlots(date);
@@ -217,7 +219,18 @@ const BookingPage = () => {
           </div>
 
           {error && <div className="booking-error">{error}</div>}
-          {success && <div className="booking-success">{success}</div>}
+          {success && (
+            <div className="booking-success">
+              <div>{success}</div>
+              {meetingLink && (
+                <div style={{ marginTop: '0.5rem' }}>
+                  <a href={meetingLink} target="_blank" rel="noopener noreferrer" style={{ color: '#34d399', fontWeight: '700', textDecoration: 'underline' }}>
+                    🎥 Join your session
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
         </section>
       </div>
     </div>

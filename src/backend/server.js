@@ -11,7 +11,8 @@ import pg from 'pg';
 import dotenv from 'dotenv';
 import authRoutes from './routes/auth.js';
 import responsesRoutes from './routes/responses.js';
-import webhookRoutes from './routes/webhook.js';
+import youformWebhookRoutes from './routes/youform_webhook.js';
+import calendarWebhookRoutes from './routes/calendar_webhook.js';
 import bookingRoutes from './routes/booking.js';
 import { generatePDFResponse, generateHTMLResponse } from './services/pdfGenerator.js';
 
@@ -76,9 +77,9 @@ const formSubmitLimiter = rateLimit({
 
 app.use(bodyParser.json());
 
-// Webhook routes are registered BEFORE the general rate limiter so YouForm
-// server-to-server POSTs are never throttled regardless of request volume.
-app.use('/api/webhook', webhookRoutes);
+// Webhook routes registered BEFORE the general rate limiter — server-to-server POSTs must not be throttled
+app.use('/api/webhook', youformWebhookRoutes);
+app.use('/api/webhook', calendarWebhookRoutes);
 
 app.use(generalLimiter);
 
