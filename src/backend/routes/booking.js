@@ -1,6 +1,5 @@
 import express from 'express';
 import dotenv from 'dotenv';
-import { google } from 'googleapis';
 import pkg from '@prisma/client';
 const { PrismaClient } = pkg;
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -14,11 +13,21 @@ const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
+// ─── Constants ───────────────────────────────────────────────────────────────
 const SLOT_MINUTES = 30;
 const WORKDAY_START = process.env.BOOKING_WORKDAY_START || '09:00';
 const WORKDAY_END = process.env.BOOKING_WORKDAY_END || '17:00';
 const CALENDAR_TIMEZONE = 'Asia/Kolkata';
 const IST_OFFSET_MINUTES = 330;
+const CALCOM_API_BASE = process.env.CALCOM_API_BASE || 'https://api.cal.com';
+const SCHEDULE_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+
+// ─── Date / time helpers (IST face-value storage) ────────────────────────────
+//
+// All times in CoachBooking are stored as IST "face values":
+//   09:00 IST is stored as 2026-04-20T09:00:00.000Z in the DB
+//   (not converted to 2026-04-20T03:30:00Z UTC)
+// This keeps all slot comparisons in the same IST space without timezone math.
 
 function parseMinutes(hhmm) {
   const [h, m] = hhmm.split(':').map(Number);
@@ -32,32 +41,56 @@ function formatHHMM(minutes) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-function toDate(dateStr, hhmm) {
-  return new Date(`${dateStr}T${hhmm}:00`);
-}
-
 function parseDateParts(dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number);
   if ([y, m, d].some(Number.isNaN)) return null;
   return { y, m, d };
 }
 
-// Treat input date/time as IST and convert to UTC Date for storage/comparison.
-function istToUtcDate(dateStr, hhmm) {
+/**
+ * Build an IST face-value Date for storage.
+ * e.g. istFaceDate('2026-04-20', '09:00')  →  Date representing 2026-04-20T09:00:00.000Z
+ * (The DB sees "09:00" in the timestamp, matching what the user sees in IST.)
+ */
+function istFaceDate(dateStr, hhmm) {
   const parts = parseDateParts(dateStr);
   if (!parts) return null;
   const [h, min] = hhmm.split(':').map(Number);
   if (Number.isNaN(h) || Number.isNaN(min)) return null;
-
-  const utcMs = Date.UTC(parts.y, parts.m - 1, parts.d, h, min) - IST_OFFSET_MINUTES * 60 * 1000;
-  return new Date(utcMs);
+  // Store the IST clock value directly as a UTC timestamp (no offset subtraction)
+  return new Date(Date.UTC(parts.y, parts.m - 1, parts.d, h, min));
 }
 
-function getIstDayUtcRange(dateStr) {
-  const startUtc = istToUtcDate(dateStr, '00:00');
-  if (!startUtc) return null;
-  const endUtc = new Date(startUtc.getTime() + 24 * 60 * 60 * 1000);
-  return { startUtc, endUtc };
+/**
+ * Convert IST face-value Date back to real UTC for external API calls (e.g. cal.com).
+ * IST face value: 09:00 stored as 2026-04-17T09:00:00.000Z
+ * Real UTC:       2026-04-17T03:30:00.000Z  (09:00 IST - 5:30)
+ * This is the INVERSE of istFaceDate().
+ */
+function istFaceToRealUtc(istFaceDate) {
+  return new Date(istFaceDate.getTime() - IST_OFFSET_MINUTES * 60 * 1000);
+}
+
+/**
+ * Current time expressed as an IST face value.
+ * e.g. if UTC now = 2026-04-20T03:30:00Z (= 09:00 IST),
+ *      nowIST()   = new Date('2026-04-20T09:00:00Z')
+ * This keeps comparisons consistent with IST face-value stored times.
+ */
+function nowIST() {
+  return new Date(Date.now() + IST_OFFSET_MINUTES * 60 * 1000);
+}
+
+function istDateKey(dateObj) {
+  return dateObj.toISOString().slice(0, 10);
+}
+
+/** IST face-value midnight → IST face-value midnight+24h for a given date string. */
+function getIstDayRange(dateStr) {
+  const startIST = istFaceDate(dateStr, '00:00');
+  if (!startIST) return null;
+  const endIST = new Date(startIST.getTime() + 24 * 60 * 60 * 1000);
+  return { startIST, endIST };
 }
 
 function overlaps(startA, endA, startB, endB) {
@@ -70,26 +103,51 @@ function validateDate(dateStr) {
   return !Number.isNaN(d.getTime());
 }
 
-function buildCalendarClient() {
-  const clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-  const privateKeyRaw = process.env.GOOGLE_PRIVATE_KEY;
+// Map JS day index (0=Sun) to cal.com schedule day names
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-  if (!clientEmail || !privateKeyRaw) {
-    return null;
+// ─── Schedule cache helpers ───────────────────────────────────────────────────
+
+/**
+ * Determine if a coach's cached schedule allows work on a given IST date
+ * at the given HHMM interval.
+ * scheduleCache shape (from cal.com GET /v2/schedules):
+ *   { availability: [{ days: string[], startTime: "HH:MM", endTime: "HH:MM" }], overrides: [...], timeZone: string }
+ */
+function coachAvailableFromCache(coach, dateStr, startHHMM, endHHMM) {
+  const cache = coach.scheduleCache;
+  if (!cache) return false; // no cache = treat as unavailable until refreshed
+
+  const dateObj = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(dateObj.getTime())) return false;
+  const dayName = DAY_NAMES[dateObj.getDay()];
+
+  const startMin = parseMinutes(startHHMM);
+  const endMin = parseMinutes(endHHMM);
+  if (startMin === null || endMin === null) return false;
+
+  // ── Date-specific overrides (hour changes & unavailable days) ────────────────
+  const overrides = cache.overrides || [];
+  const override = overrides.find(o => o.date === dateStr);
+  if (override) {
+    const ovStart = parseMinutes(override.startTime);
+    const ovEnd = parseMinutes(override.endTime);
+    if (ovStart === null || ovEnd === null) return false;
+    return startMin >= ovStart && endMin <= ovEnd;
   }
 
-  const privateKey = privateKeyRaw.replace(/\\n/g, '\n');
-  const subject = process.env.GOOGLE_IMPERSONATED_USER || undefined;
-
-  const auth = new google.auth.JWT({
-    email: clientEmail,
-    key: privateKey,
-    scopes: ['https://www.googleapis.com/auth/calendar'],
-    subject
+  // ── Regular weekly availability ───────────────────────────────────────────────
+  const availability = cache.availability || [];
+  return availability.some(block => {
+    if (!block.days.includes(dayName)) return false;
+    const blockStart = parseMinutes(block.startTime);
+    const blockEnd = parseMinutes(block.endTime);
+    if (blockStart === null || blockEnd === null) return false;
+    return startMin >= blockStart && endMin <= blockEnd;
   });
-
-  return google.calendar({ version: 'v3', auth });
 }
+
+// ─── DB helpers ──────────────────────────────────────────────────────────────
 
 async function getCoaches() {
   return prisma.sleepCoach.findMany({
@@ -100,56 +158,23 @@ async function getCoaches() {
       firstName: true,
       lastName: true,
       email: true,
-      calendarId: true
+      calApiKey: true,
+      calEventTypeId: true,
+      scheduleCache: true,
+      scheduleUpdatedAt: true,
+      totalBookings: true
     }
   });
 }
 
-function chooseLowestWorkload(coaches, coachLoadById) {
-  const sorted = [...coaches].sort((a, b) => {
-    const loadA = coachLoadById.get(a.id) || 0;
-    const loadB = coachLoadById.get(b.id) || 0;
-    if (loadA !== loadB) return loadA - loadB;
-    return `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`);
-  });
-  return sorted[0] || null;
-}
-
-async function getBusyByCalendar(calendar, coaches, timeMin, timeMax) {
-  const result = await calendar.freebusy.query({
-    requestBody: {
-      timeMin: timeMin.toISOString(),
-      timeMax: timeMax.toISOString(),
-      timeZone: CALENDAR_TIMEZONE,
-      items: coaches.map(c => ({ id: c.calendarId }))
-    }
-  });
-
-  return result.data.calendars || {};
-}
-
-async function getLocalBookings(timeMin, timeMax) {
+async function getLocalBookings(startIST, endIST) {
   return prisma.coachBooking.findMany({
     where: {
-      status: { notIn: ['cancelled', 'failed'] },
-      startAt: { lt: timeMax },
-      endAt: { gt: timeMin }
+      status: { notIn: ['cancelled'] },
+      startAt: { lt: endIST },
+      endAt:   { gt: startIST }
     },
-    select: {
-      id: true,
-      coachId: true,
-      startAt: true,
-      endAt: true
-    }
-  });
-}
-
-function sortCoachesByLoad(coaches, coachLoadById) {
-  return [...coaches].sort((a, b) => {
-    const loadA = coachLoadById.get(a.id) || 0;
-    const loadB = coachLoadById.get(b.id) || 0;
-    if (loadA !== loadB) return loadA - loadB;
-    return `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`);
+    select: { id: true, coachId: true, startAt: true, endAt: true }
   });
 }
 
@@ -157,14 +182,167 @@ function isUniqueConstraintError(error) {
   return error && typeof error === 'object' && error.code === 'P2002';
 }
 
-async function reserveCoachSlot({ coaches, coachLoadById, localBookings, startAt, endAt, patientName, patientEmail, patientPhone, notes, doctorId, clinicId }) {
-  const ordered = sortCoachesByLoad(coaches, coachLoadById);
+/**
+ * Build coach load maps:
+ * - bookingDateLoadMap: active bookings on selected booking date
+ * - futureLoadMap: active upcoming bookings from now
+ */
+async function getCoachLoadMaps(coachIds, bookingDayRange, fromTime = nowIST()) {
+  if (!coachIds?.length) return new Map();
+
+  const rows = await prisma.coachBooking.findMany({
+    where: {
+      coachId: { in: coachIds },
+      status: { notIn: ['cancelled'] },
+      startAt: { gte: fromTime }
+    },
+    select: { coachId: true, startAt: true }
+  });
+
+  const futureLoadMap = new Map();
+  const bookingDateLoadMap = new Map();
+
+  for (const row of rows) {
+    futureLoadMap.set(row.coachId, (futureLoadMap.get(row.coachId) || 0) + 1);
+    if (
+      bookingDayRange &&
+      row.startAt >= bookingDayRange.startIST &&
+      row.startAt < bookingDayRange.endIST
+    ) {
+      bookingDateLoadMap.set(row.coachId, (bookingDateLoadMap.get(row.coachId) || 0) + 1);
+    }
+  }
+
+  return { bookingDateLoadMap, futureLoadMap };
+}
+
+// ─── Cal.com schedule refresh ─────────────────────────────────────────────────
+
+/**
+ * Fetch the coach's default schedule from cal.com and update DB cache.
+ * Returns the updated scheduleCache object, or null on failure.
+ */
+async function refreshCoachSchedule(coach) {
+  try {
+    // Fetch schedule (working hours + overrides)
+    const schedResp = await fetch(`${CALCOM_API_BASE}/v2/schedules`, {
+      headers: {
+        'Authorization': `Bearer ${coach.calApiKey}`,
+        'cal-api-version': '2024-06-11'
+      }
+    });
+
+    if (!schedResp.ok) {
+      console.warn(`[scheduleRefresh] cal.com returned ${schedResp.status} for coach ${coach.id}`);
+      return null;
+    }
+
+    const body = await schedResp.json();
+    const schedules = body.data || [];
+    const defaultSchedule = schedules.find(s => s.isDefault) || schedules[0] || null;
+
+    if (!defaultSchedule) {
+      console.warn(`[scheduleRefresh] No schedules found for coach ${coach.id}`);
+      return null;
+    }
+
+    const cachePayload = {
+      availability: defaultSchedule.availability || [],
+      overrides: defaultSchedule.overrides || [],
+      timeZone: defaultSchedule.timeZone || CALENDAR_TIMEZONE
+    };
+
+    await prisma.sleepCoach.update({
+      where: { id: coach.id },
+      data: { scheduleCache: cachePayload, scheduleUpdatedAt: new Date() }
+    });
+
+    console.log(`[scheduleRefresh] Updated schedule cache for coach ${coach.id}`);
+
+    return cachePayload;
+  } catch (err) {
+    console.error(`[scheduleRefresh] Error refreshing schedule for coach ${coach.id}:`, err?.message || err);
+    return null;
+  }
+}
+
+/**
+ * Ensure the coach's schedule cache is fresh (< 24 h old).
+ * Returns the (possibly refreshed) coach object with updated scheduleCache.
+ */
+async function ensureFreshSchedule(coach) {
+  const cacheAge = coach.scheduleUpdatedAt
+    ? Date.now() - new Date(coach.scheduleUpdatedAt).getTime()
+    : Infinity;
+
+  if (cacheAge > SCHEDULE_CACHE_TTL_MS) {
+    const freshCache = await refreshCoachSchedule(coach);
+    if (freshCache) {
+      return { ...coach, scheduleCache: freshCache };
+    }
+  }
+  return coach;
+}
+
+// ─── Cal.com booking creation ─────────────────────────────────────────────────
+
+async function createCalBooking(coach, startAtISO, patientName, patientEmail) {
+  console.log(`[cal.com] Creating booking: eventTypeId=${coach.calEventTypeId} start=${startAtISO} (IST = ${new Date(new Date(startAtISO).getTime() + IST_OFFSET_MINUTES * 60000).toISOString().replace('T', ' ').slice(0, 19)} IST)`);
+  const resp = await fetch(`${CALCOM_API_BASE}/v2/bookings`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${coach.calApiKey}`,
+      'cal-api-version': '2026-02-25',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      eventTypeId: coach.calEventTypeId,
+      start: startAtISO,
+      attendee: {
+        name: patientName,
+        email: patientEmail || 'noreply@sleepalfa.com',
+        timeZone: CALENDAR_TIMEZONE
+      }
+    })
+  });
+
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => '');
+    throw new Error(`cal.com booking failed (${resp.status}): ${errText}`);
+  }
+
+  const body = await resp.json();
+  const booking = body.data || body;
+  return {
+    uid: booking.uid || null,
+    meetingUrl: booking.meetingUrl || booking.videoCallUrl || null
+  };
+}
+
+// ─── Load balancing helpers ───────────────────────────────────────────────────
+
+function sortCoachesByLoad(coaches, bookingDateLoadMap = new Map(), futureLoadMap = new Map()) {
+  return [...coaches].sort((a, b) => {
+    const dateLoadA = bookingDateLoadMap.get(a.id) || 0;
+    const dateLoadB = bookingDateLoadMap.get(b.id) || 0;
+    if (dateLoadA !== dateLoadB) return dateLoadA - dateLoadB;
+
+    const futureLoadA = futureLoadMap.get(a.id) || 0;
+    const futureLoadB = futureLoadMap.get(b.id) || 0;
+    if (futureLoadA !== futureLoadB) return futureLoadA - futureLoadB;
+
+    return `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`);
+  });
+}
+
+async function reserveCoachSlot({ coaches, bookingDateLoadMap, futureLoadMap, localBookings, startAt, endAt, patientName, patientEmail, patientPhone, notes }) {
+  const ordered = sortCoachesByLoad(coaches, bookingDateLoadMap, futureLoadMap);
 
   for (const coach of ordered) {
-    const localConflict = localBookings.some(b => b.coachId === coach.id && overlaps(startAt, endAt, b.startAt, b.endAt));
-    if (localConflict) {
-      continue;
-    }
+    const localConflict = localBookings.some(b =>
+      b.coachId === coach.id && overlaps(startAt, endAt, b.startAt, b.endAt)
+    );
+    if (localConflict) continue;
 
     try {
       const booking = await prisma.coachBooking.create({
@@ -181,12 +359,9 @@ async function reserveCoachSlot({ coaches, coachLoadById, localBookings, startAt
           clinicId: clinicId || null
         }
       });
-
       return { booking, coach };
     } catch (error) {
-      if (isUniqueConstraintError(error)) {
-        continue;
-      }
+      if (isUniqueConstraintError(error)) continue;
       throw error;
     }
   }
@@ -194,70 +369,24 @@ async function reserveCoachSlot({ coaches, coachLoadById, localBookings, startAt
   return { booking: null, coach: null };
 }
 
-function coachFreeForInterval(coach, busyByCalendar, startAt, endAt, localBookings) {
-  const busyRanges = busyByCalendar[coach.calendarId]?.busy || [];
-  const busyConflict = busyRanges.some(({ start, end }) => overlaps(startAt, endAt, new Date(start), new Date(end)));
-  if (busyConflict) return false;
+// ─── Routes ───────────────────────────────────────────────────────────────────
 
-  const localConflict = localBookings.some(b => b.coachId === coach.id && overlaps(startAt, endAt, b.startAt, b.endAt));
-  return !localConflict;
-}
-
-function extractMeetDetails(eventData) {
-  const conference = eventData?.conferenceData || null;
-  const meetEntry = conference?.entryPoints?.find(ep => ep.entryPointType === 'video') || null;
-  const meetLink = meetEntry?.uri || eventData?.hangoutLink || null;
-  const meetCode = meetEntry?.meetingCode || conference?.conferenceId || null;
-  const conferenceStatus = conference?.createRequest?.status?.statusCode || null;
-  const conferenceErrorType = conference?.createRequest?.status?.errorType || null;
-
-  return {
-    meetLink,
-    meetCode,
-    conferenceStatus,
-    conferenceErrorType
-  };
-}
-
-async function waitForMeetProvision(calendar, calendarId, eventId) {
-  const maxAttempts = 6;
-  const delayMs = 800;
-
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const eventResp = await calendar.events.get({
-      calendarId,
-      eventId,
-      conferenceDataVersion: 1
-    });
-
-    const details = extractMeetDetails(eventResp.data);
-    if (details.meetLink || details.meetCode) {
-      return details;
-    }
-
-    // Google may return pending while conference data is being provisioned.
-    if (details.conferenceStatus === 'failure') {
-      return details;
-    }
-
-    if (attempt < maxAttempts) {
-      await new Promise(resolve => setTimeout(resolve, delayMs));
-    }
-  }
-
-  return {
-    meetLink: null,
-    meetCode: null,
-    conferenceStatus: 'timeout',
-    conferenceErrorType: null
-  };
-}
-
+/**
+ * GET /api/booking/slots?date=YYYY-MM-DD
+ * Returns available 30-min slots for the given IST date.
+ * Availability is computed from each coach's cached cal.com schedule + local bookings.
+ * No live cal.com API call is made (unless schedule cache is stale >24h).
+ */
 router.get('/slots', async (req, res) => {
   try {
     const { date } = req.query;
     if (!date || !validateDate(date)) {
       return res.status(400).json({ success: false, message: 'Provide date as YYYY-MM-DD' });
+    }
+
+    const todayIST = istDateKey(nowIST());
+    if (date === todayIST) {
+      return res.status(400).json({ success: false, message: 'Same-day booking is not allowed. Please choose a future date.' });
     }
 
     const workdayStartMin = parseMinutes(WORKDAY_START);
@@ -266,63 +395,52 @@ router.get('/slots', async (req, res) => {
       return res.status(500).json({ success: false, message: 'Booking workday configuration is invalid' });
     }
 
-    const coaches = await getCoaches();
+    let coaches = await getCoaches();
     if (!coaches.length) {
       return res.json({ success: true, slots: [] });
     }
 
-    const calendar = buildCalendarClient();
-    if (!calendar) {
-      return res.status(500).json({
-        success: false,
-        message: 'Google Calendar integration is not configured on the server'
-      });
-    }
+    // Ensure all coaches have a fresh schedule cache (auto-refresh if stale)
+    coaches = await Promise.all(coaches.map(c => ensureFreshSchedule(c)));
 
-    const dayRange = getIstDayUtcRange(date);
+    const coachIds = coaches.map(c => c.id);
+    const { bookingDateLoadMap, futureLoadMap } = await getCoachLoadMaps(coachIds, dayRange, now);
+
+    const dayRange = getIstDayRange(date);
     if (!dayRange) {
       return res.status(400).json({ success: false, message: 'Invalid date' });
     }
-    const dayStart = dayRange.startUtc;
-    const dayEnd = dayRange.endUtc;
 
-    const busyByCalendar = await getBusyByCalendar(calendar, coaches, dayStart, dayEnd);
-    const localBookings = await getLocalBookings(dayStart, dayEnd);
-
-    const coachLoadById = new Map();
-    coaches.forEach(c => {
-      const busyCount = (busyByCalendar[c.calendarId]?.busy || []).length;
-      coachLoadById.set(c.id, busyCount);
-    });
-
-    const now = new Date();
+    const localBookings = await getLocalBookings(dayRange.startIST, dayRange.endIST);
+    const now = nowIST();
     const slots = [];
 
     for (let mins = workdayStartMin; mins + SLOT_MINUTES <= workdayEndMin; mins += SLOT_MINUTES) {
-      const startTime = formatHHMM(mins);
-      const endTime = formatHHMM(mins + SLOT_MINUTES);
-      const startAt = istToUtcDate(date, startTime);
-      const endAt = istToUtcDate(date, endTime);
+      const startHHMM = formatHHMM(mins);
+      const endHHMM = formatHHMM(mins + SLOT_MINUTES);
+      const startAt = istFaceDate(date, startHHMM);
+      const endAt   = istFaceDate(date, endHHMM);
 
-      if (!startAt || !endAt) {
-        continue;
-      }
+      if (!startAt || !endAt) continue;
+      if (startAt <= now) continue;
 
-      if (startAt <= now) {
-        continue;
-      }
+      // A coach is available if: (1) within their cal.com working hours AND (2) no local booking conflict
+      const availableCoaches = coaches.filter(coach => {
+        if (!coachAvailableFromCache(coach, date, startHHMM, endHHMM)) return false;
+        return !localBookings.some(b =>
+          b.coachId === coach.id && overlaps(startAt, endAt, b.startAt, b.endAt)
+        );
+      });
 
-      const availableCoaches = coaches.filter(c => coachFreeForInterval(c, busyByCalendar, startAt, endAt, localBookings));
-      if (!availableCoaches.length) {
-        continue;
-      }
+      if (!availableCoaches.length) continue;
 
-      const recommendedCoach = chooseLowestWorkload(availableCoaches, coachLoadById);
+      const sortedAvailable = sortCoachesByLoad(availableCoaches, bookingDateLoadMap, futureLoadMap);
+      const recommendedCoach = sortedAvailable[0];
 
       slots.push({
-        startTime,
-        endTime,
-        label: `${startTime} - ${endTime}`,
+        startTime: startHHMM,
+        endTime: endHHMM,
+        label: `${startHHMM} - ${endHHMM}`,
         availableCoachCount: availableCoaches.length,
         remainingCapacity: availableCoaches.length,
         timezone: CALENDAR_TIMEZONE,
@@ -330,7 +448,7 @@ router.get('/slots', async (req, res) => {
           ? {
               id: recommendedCoach.id,
               name: `${recommendedCoach.firstName} ${recommendedCoach.lastName}`,
-              currentLoad: coachLoadById.get(recommendedCoach.id) || 0
+              currentLoad: bookingDateLoadMap.get(recommendedCoach.id) || 0
             }
           : null
       });
@@ -343,9 +461,21 @@ router.get('/slots', async (req, res) => {
   }
 });
 
+/**
+ * POST /api/booking
+ * Creates a booking with the least-loaded available coach.
+ * 1. Reserves a CoachBooking row in our DB
+ * 2. Creates the booking on cal.com via POST /v2/bookings
+ * 3. Rolls back DB row on cal.com failure
+ */
 router.post('/', async (req, res) => {
   try {
-    const { date, startTime, patientName, patientEmail, patientPhone, notes, doctorId, clinicId } = req.body;
+    const { date, startTime, patientName, patientEmail, patientPhone, notes } = req.body;
+
+    const todayIST = istDateKey(nowIST());
+    if (date === todayIST) {
+      return res.status(400).json({ success: false, message: 'Same-day booking is not allowed. Please choose a future date.' });
+    }
 
     if (!date || !startTime || !patientName) {
       return res.status(400).json({ success: false, message: 'date, startTime and patientName are required' });
@@ -362,54 +492,51 @@ router.post('/', async (req, res) => {
     }
 
     const endTime = formatHHMM(startMin + SLOT_MINUTES);
-    const startAt = istToUtcDate(date, startTime);
-    const endAt = istToUtcDate(date, endTime);
+    const startAt = istFaceDate(date, startTime);
+    const endAt   = istFaceDate(date, endTime);
 
     if (!startAt || !endAt) {
       return res.status(400).json({ success: false, message: 'Invalid IST date/time' });
     }
-
-    if (startAt <= new Date()) {
+    if (startAt <= nowIST()) {
       return res.status(400).json({ success: false, message: 'Cannot book past time slots' });
     }
 
-    const coaches = await getCoaches();
+    let coaches = await getCoaches();
     if (!coaches.length) {
       return res.status(409).json({ success: false, message: 'No coaches are configured' });
     }
 
-    const calendar = buildCalendarClient();
-    if (!calendar) {
-      return res.status(500).json({
-        success: false,
-        message: 'Google Calendar integration is not configured on the server'
-      });
-    }
+    // Ensure fresh schedule caches
+    coaches = await Promise.all(coaches.map(c => ensureFreshSchedule(c)));
 
-    const dayRange = getIstDayUtcRange(date);
+    const coachIds = coaches.map(c => c.id);
+    const { bookingDateLoadMap, futureLoadMap } = await getCoachLoadMaps(coachIds, dayRange, nowIST());
+
+    const dayRange = getIstDayRange(date);
     if (!dayRange) {
       return res.status(400).json({ success: false, message: 'Invalid date' });
     }
-    const dayStart = dayRange.startUtc;
-    const dayEnd = dayRange.endUtc;
 
-    const busyByCalendar = await getBusyByCalendar(calendar, coaches, dayStart, dayEnd);
-    const localBookings = await getLocalBookings(dayStart, dayEnd);
+    const localBookings = await getLocalBookings(dayRange.startIST, dayRange.endIST);
 
-    const availableCoaches = coaches.filter(c => coachFreeForInterval(c, busyByCalendar, startAt, endAt, localBookings));
+    // Filter to coaches available for this specific slot
+    const availableCoaches = coaches.filter(coach => {
+      if (!coachAvailableFromCache(coach, date, startTime, endTime)) return false;
+      return !localBookings.some(b =>
+        b.coachId === coach.id && overlaps(startAt, endAt, b.startAt, b.endAt)
+      );
+    });
+
     if (!availableCoaches.length) {
       return res.status(409).json({ success: false, message: 'No coach is free in this slot' });
     }
 
-    const coachLoadById = new Map();
-    coaches.forEach(c => {
-      const busyCount = (busyByCalendar[c.calendarId]?.busy || []).length;
-      coachLoadById.set(c.id, busyCount);
-    });
-
+    // Reserve the DB slot with the least-loaded coach
     const reserved = await reserveCoachSlot({
       coaches: availableCoaches,
-      coachLoadById,
+      bookingDateLoadMap,
+      futureLoadMap,
       localBookings,
       startAt,
       endAt,
@@ -430,88 +557,44 @@ router.post('/', async (req, res) => {
 
     const chosenCoach = reserved.coach;
 
-    // Re-check coach busy status just before event creation to reduce race risk
-    // with external/manual calendar edits.
-    const singleBusy = await getBusyByCalendar(calendar, [chosenCoach], startAt, endAt);
-    const stillFreeInCalendar = coachFreeForInterval(chosenCoach, singleBusy, startAt, endAt, []);
-    if (!stillFreeInCalendar) {
-      await prisma.coachBooking.delete({ where: { id: reserved.booking.id } });
-      return res.status(409).json({
-        success: false,
-        message: 'Selected slot is no longer available. Please refresh and try another slot.'
-      });
-    }
-
-    let createdEvent;
+    // Create the booking on cal.com
+    let calBooking;
     try {
-      const conferenceRequestId = `sleepalfa-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-
-      createdEvent = await calendar.events.insert({
-        calendarId: chosenCoach.calendarId,
-        conferenceDataVersion: 1,
-        sendUpdates: 'none',
-        requestBody: {
-          summary: `Sleep Coach Session - ${patientName.trim()}`,
-          description: [
-            `Patient Name: ${patientName.trim()}`,
-            `Patient Email: ${patientEmail?.trim() || '-'}`,
-            `Patient Phone: ${patientPhone?.trim() || '-'}`,
-            `Notes: ${notes?.trim() || '-'}`
-          ].join('\n'),
-          start: {
-            dateTime: startAt.toISOString(),
-            timeZone: CALENDAR_TIMEZONE
-          },
-          end: {
-            dateTime: endAt.toISOString(),
-            timeZone: CALENDAR_TIMEZONE
-          },
-          conferenceData: {
-            createRequest: {
-              requestId: conferenceRequestId
-            }
-          }
-        }
-      });
-    } catch (calendarError) {
-      // Release reserved capacity if calendar sync fails.
+      calBooking = await createCalBooking(
+        chosenCoach,
+        istFaceToRealUtc(startAt).toISOString(), // convert IST face-value → real UTC for cal.com
+        patientName.trim(),
+        patientEmail?.trim() || null
+      );
+    } catch (calError) {
+      // Roll back our reserved DB slot if cal.com fails
       await prisma.coachBooking.delete({ where: { id: reserved.booking.id } });
-      console.error('Calendar insertion failed, booking rolled back:', calendarError);
-      return res.status(500).json({ success: false, message: 'Failed to confirm booking with calendar. Please retry.' });
+      console.error('cal.com booking failed, DB row rolled back:', calError?.message || calError);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to confirm booking with cal.com. Please retry.'
+      });
     }
 
-    let { meetLink, meetCode, conferenceStatus, conferenceErrorType } = extractMeetDetails(createdEvent.data);
+    // Update DB row with cal.com UID and increment workload counter
+    await Promise.all([
+      prisma.coachBooking.update({
+        where: { id: reserved.booking.id },
+        data: { calBookingUid: calBooking.uid || null }
+      }),
+      prisma.sleepCoach.update({
+        where: { id: chosenCoach.id },
+        data: { totalBookings: { increment: 1 } }
+      })
+    ]);
 
-    if (!meetLink && !meetCode) {
-      try {
-        const provisioned = await waitForMeetProvision(calendar, chosenCoach.calendarId, createdEvent.data.id);
-        meetLink = provisioned.meetLink;
-        meetCode = provisioned.meetCode;
-        conferenceStatus = provisioned.conferenceStatus;
-        conferenceErrorType = provisioned.conferenceErrorType;
-      } catch (conferencePollError) {
-        console.warn('Meet polling failed:', conferencePollError?.message || conferencePollError);
-      }
-    }
-
-    console.log('[BOOKING_MEET_CREATED]', {
+    console.log('[BOOKING_CREATED]', {
       bookingId: reserved.booking.id,
-      eventId: createdEvent.data.id,
+      calBookingUid: calBooking.uid,
       coachId: chosenCoach.id,
       slot: `${date} ${startTime}-${endTime} ${CALENDAR_TIMEZONE}`,
-      conferenceStatus,
-      conferenceErrorType,
-      meetCode,
-      meetLink
+      meetingUrl: calBooking.meetingUrl
     });
-
-    if (!meetLink && !meetCode) {
-      console.warn('[BOOKING_MEET_MISSING]', {
-        eventId: createdEvent.data.id,
-        calendarId: chosenCoach.calendarId,
-        hint: 'Conference creation may be disallowed for this calendar/account or still pending.'
-      });
-    }
 
     return res.status(201).json({
       success: true,
@@ -520,10 +603,8 @@ router.post('/', async (req, res) => {
         date,
         startTime,
         endTime,
-        calendarEventLink: createdEvent.data.htmlLink || null,
-        meetingId: meetCode,
-        meetingLink: meetLink,
-        meetingStatus: conferenceStatus || (meetLink ? 'success' : 'unavailable'),
+        calBookingUid: calBooking.uid,
+        meetingLink: calBooking.meetingUrl,
         timezone: CALENDAR_TIMEZONE,
         assignedCoach: {
           id: chosenCoach.id,

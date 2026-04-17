@@ -22,27 +22,67 @@ const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 // QR codes point to booking page with doctorId parameter for reward tracking
 const QR_BASE_URL = `${FRONTEND_URL}/booking`;
 
-function extractCalendarId(calendarInput) {
-    if (!calendarInput || typeof calendarInput !== 'string') return null;
+const CALCOM_API_BASE = process.env.CALCOM_API_BASE || 'https://api.cal.com';
+const CALCOM_WEBHOOK_SECRET = process.env.CALCOM_WEBHOOK_SECRET || '';
+const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:5001';
 
-    const raw = calendarInput.trim();
-    if (!raw) return null;
-
-    // If admin directly pastes calendar id, accept it.
-    if (raw.includes('@') && !raw.startsWith('http')) return raw;
-
-    try {
-        const url = new URL(raw);
-        const cid = url.searchParams.get('cid');
-        if (cid) return decodeURIComponent(cid);
-
-        const src = url.searchParams.get('src');
-        if (src) return decodeURIComponent(src);
-    } catch {
-        return null;
+/** Fetch and return the default schedule JSON from cal.com for a given API key. */
+async function fetchCalcomSchedule(calApiKey) {
+    const resp = await fetch(`${CALCOM_API_BASE}/v2/schedules`, {
+        headers: {
+            'Authorization': `Bearer ${calApiKey}`,
+            'cal-api-version': '2024-06-11'
+        }
+    });
+    if (!resp.ok) {
+        const body = await resp.text().catch(() => '');
+        throw new Error(`cal.com schedules API returned ${resp.status}: ${body}`);
     }
+    const body = await resp.json();
+    const schedules = body.data || [];
+    const defaultSchedule = schedules.find(s => s.isDefault) || schedules[0] || null;
+    if (!defaultSchedule) throw new Error('No schedule found for this cal.com API key');
+    return {
+        availability: defaultSchedule.availability || [],
+        overrides: defaultSchedule.overrides || [],
+        timeZone: defaultSchedule.timeZone || 'Asia/Kolkata'
+    };
+}
 
-    return null;
+/** Register a cal.com webhook for a coach's API key; returns the webhook ID. */
+async function registerCalcomWebhook(calApiKey) {
+    const resp = await fetch(`${CALCOM_API_BASE}/v2/webhooks`, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${calApiKey}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            active: true,
+            subscriberUrl: `${BACKEND_URL}/api/webhook/calcom`,
+            triggers: ['BOOKING_CREATED', 'BOOKING_CANCELLED', 'BOOKING_RESCHEDULED', 'OOO_CREATED'],
+            secret: CALCOM_WEBHOOK_SECRET || undefined
+        })
+    });
+    if (!resp.ok) {
+        const body = await resp.text().catch(() => '');
+        throw new Error(`cal.com webhooks API returned ${resp.status}: ${body}`);
+    }
+    const body = await resp.json();
+    return String(body.data?.id || '');
+}
+
+/** Delete a cal.com webhook by its ID. Non-fatal — logs errors but doesn't throw. */
+async function deleteCalcomWebhook(calApiKey, webhookId) {
+    if (!webhookId) return;
+    try {
+        await fetch(`${CALCOM_API_BASE}/v2/webhooks/${webhookId}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${calApiKey}` }
+        });
+    } catch (err) {
+        console.warn(`[deleteCalcomWebhook] Failed to delete webhook ${webhookId}:`, err?.message);
+    }
 }
 
 // ─── Persistent admin action log (stored in DB) ───
@@ -1072,9 +1112,12 @@ router.get('/sleep-coaches', async (req, res) => {
                 firstName: true,
                 lastName: true,
                 email: true,
-                calendarId: true,
+                calEventTypeId: true,
                 isActive: true,
+                totalBookings: true,
+                scheduleUpdatedAt: true,
                 createdAt: true
+                // calApiKey intentionally excluded — never sent to frontend
             }
         });
 
@@ -1088,56 +1131,149 @@ router.get('/sleep-coaches', async (req, res) => {
 /**
  * Add a sleep coach (Admin only)
  * POST /api/admin/sleep-coaches
- * Body: { firstName, lastName, email, calendarLink }
+ * Body: { firstName, lastName, email, calApiKey, calEventTypeId }
+ *
+ * On add:
+ *   1. Creates the coach row in DB
+ *   2. Fetches their cal.com schedule and caches it
+ *   3. Registers a cal.com webhook for BOOKING_CREATED/CANCELLED/RESCHEDULED/OOO_CREATED
  */
 router.post('/sleep-coaches', async (req, res) => {
     try {
-        const { firstName, lastName, email, calendarLink } = req.body;
+        const { firstName, lastName, email, calApiKey, calEventTypeId } = req.body;
 
-        if (!firstName || !lastName || !email || !calendarLink) {
+        if (!firstName || !lastName || !email || !calApiKey || !calEventTypeId) {
             return res.status(400).json({
                 success: false,
-                message: 'firstName, lastName, email and calendarLink are required'
+                message: 'firstName, lastName, email, calApiKey and calEventTypeId are required'
             });
         }
 
-        const calendarId = extractCalendarId(calendarLink);
-        if (!calendarId) {
+        const eventTypeIdNum = parseInt(calEventTypeId, 10);
+        if (Number.isNaN(eventTypeIdNum)) {
+            return res.status(400).json({ success: false, message: 'calEventTypeId must be a number' });
+        }
+
+        // Step 1: Fetch schedule from cal.com to validate key and cache hours
+        let scheduleCache = null;
+        try {
+            scheduleCache = await fetchCalcomSchedule(calApiKey);
+        } catch (schedErr) {
             return res.status(400).json({
                 success: false,
-                message: 'Invalid Google Calendar link. Use a public or shareable calendar URL containing cid/src.'
+                message: `Could not fetch schedule from cal.com: ${schedErr.message}`
             });
         }
 
+        // Step 2: Create coach row
         const coach = await prisma.sleepCoach.create({
             data: {
                 firstName: firstName.trim(),
                 lastName: lastName.trim(),
                 email: email.trim().toLowerCase(),
-                calendarId,
+                calApiKey: calApiKey.trim(),
+                calEventTypeId: eventTypeIdNum,
+                scheduleCache,
+                scheduleUpdatedAt: new Date(),
                 isActive: true
-            },
-            select: {
-                id: true,
-                firstName: true,
-                lastName: true,
-                email: true,
-                calendarId: true,
-                isActive: true,
-                createdAt: true
             }
         });
 
-        return res.status(201).json({ success: true, coach });
+        // Step 3: Register webhook (non-fatal if fails)
+        try {
+            const webhookId = await registerCalcomWebhook(calApiKey);
+            if (webhookId) {
+                await prisma.sleepCoach.update({
+                    where: { id: coach.id },
+                    data: { calWebhookId: webhookId }
+                });
+            }
+        } catch (whErr) {
+            console.warn(`[addCoach] Webhook registration failed for coach ${coach.id} (non-fatal):`, whErr.message);
+        }
+
+        return res.status(201).json({
+            success: true,
+            coach: {
+                id: coach.id,
+                firstName: coach.firstName,
+                lastName: coach.lastName,
+                email: coach.email,
+                calEventTypeId: coach.calEventTypeId,
+                isActive: coach.isActive,
+                totalBookings: coach.totalBookings,
+                scheduleUpdatedAt: coach.scheduleUpdatedAt,
+                createdAt: coach.createdAt
+            }
+        });
     } catch (error) {
         if (error?.code === 'P2002') {
             return res.status(409).json({
                 success: false,
-                message: 'Coach email or calendar is already registered'
+                message: 'A coach with this email is already registered'
             });
         }
         console.error('Error creating sleep coach:', error);
         return res.status(500).json({ success: false, message: 'Failed to create sleep coach' });
+    }
+});
+
+/**
+ * Delete a sleep coach (Admin only)
+ * DELETE /api/admin/sleep-coaches/:coachId
+ * Cleans up the cal.com webhook before deleting.
+ */
+router.delete('/sleep-coaches/:coachId', async (req, res) => {
+    const { coachId } = req.params;
+    try {
+        const coach = await prisma.sleepCoach.findUnique({ where: { id: coachId } });
+        if (!coach) {
+            return res.status(404).json({ success: false, message: 'Sleep coach not found' });
+        }
+
+        // Deregister cal.com webhook (best-effort)
+        await deleteCalcomWebhook(coach.calApiKey, coach.calWebhookId);
+
+        await prisma.sleepCoach.delete({ where: { id: coachId } });
+
+        return res.json({ success: true, message: 'Sleep coach deleted' });
+    } catch (error) {
+        console.error('Error deleting sleep coach:', error);
+        return res.status(500).json({ success: false, message: 'Failed to delete sleep coach' });
+    }
+});
+
+/**
+ * Refresh a coach's cached cal.com schedule (Admin only)
+ * POST /api/admin/sleep-coaches/:coachId/refresh-schedule
+ * Use this after a coach updates their working hours on cal.com.
+ */
+router.post('/sleep-coaches/:coachId/refresh-schedule', async (req, res) => {
+    const { coachId } = req.params;
+    try {
+        const coach = await prisma.sleepCoach.findUnique({ where: { id: coachId } });
+        if (!coach) {
+            return res.status(404).json({ success: false, message: 'Sleep coach not found' });
+        }
+
+        const scheduleCache = await fetchCalcomSchedule(coach.calApiKey);
+        const updated = await prisma.sleepCoach.update({
+            where: { id: coachId },
+            data: { scheduleCache, scheduleUpdatedAt: new Date() },
+            select: { id: true, scheduleUpdatedAt: true }
+        });
+
+        return res.json({
+            success: true,
+            message: 'Schedule refreshed successfully',
+            scheduleUpdatedAt: updated.scheduleUpdatedAt
+        });
+    } catch (error) {
+        console.error('Error refreshing schedule:', error);
+        return res.status(500).json({
+            success: false,
+            message: `Failed to refresh schedule: ${error.message}`
+        });
     }
 });
 
@@ -1162,8 +1298,10 @@ router.patch('/sleep-coaches/:coachId/toggle', async (req, res) => {
                 firstName: true,
                 lastName: true,
                 email: true,
-                calendarId: true,
+                calEventTypeId: true,
                 isActive: true,
+                totalBookings: true,
+                scheduleUpdatedAt: true,
                 createdAt: true
             }
         });

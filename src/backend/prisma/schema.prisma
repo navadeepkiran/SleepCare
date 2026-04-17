@@ -78,14 +78,19 @@ model Doctor {
 }
 
 model SleepCoach {
-  id           String        @id @default(uuid())
-  firstName    String
-  lastName     String
-  email        String        @unique
-  calendarId   String        @unique
-  isActive     Boolean       @default(true)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id                String        @id @default(uuid())
+  firstName         String
+  lastName          String
+  email             String        @unique
+  calApiKey         String        // cal.com personal API key (cal_...)
+  calEventTypeId    Int           // numeric event type ID from cal.com
+  scheduleCache     Json?         // cached schedule from GET /v2/schedules
+  scheduleUpdatedAt DateTime?     // when schedule was last fetched
+  calWebhookId      String?       // registered webhook ID on cal.com (for cleanup)
+  isActive          Boolean       @default(true)
+  totalBookings     Int           @default(0) // cumulative workload counter
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 
   bookings     CoachBooking[]
 
@@ -103,11 +108,12 @@ model CoachBooking {
   clinicId       String?
   startAt        DateTime
   endAt          DateTime
-  status           String             @default("booked")
-  subscription     SubscriptionTier?  @default(none)
+  status         String      @default("booked")  // booked | external | cancelled
+  calBookingUid  String?     // cal.com booking uid (for reference/cancellation)
+   subscription     SubscriptionTier?  @default(none)
   subscriptionDate DateTime?
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
 
   coach          SleepCoach  @relation(fields: [coachId], references: [id], onDelete: Cascade)
 
@@ -117,6 +123,7 @@ model CoachBooking {
   @@index([startAt])
   @@index([status])
   @@index([startAt, endAt])
+  @@index([calBookingUid])
   @@unique([coachId, startAt])
 }
 
