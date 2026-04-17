@@ -126,6 +126,8 @@ const ConfirmationCard = ({ booking, onBookAnother }) => (
 const BookingPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const doctorId = searchParams.get('doctorId') || null;
+  const clinicId = searchParams.get('clinicId') || null;
   const today = useMemo(() => getTodayDate(), []);
   const minDate = useMemo(() => getTomorrowDate(), []);
 

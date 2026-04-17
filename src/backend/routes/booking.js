@@ -335,7 +335,7 @@ function sortCoachesByLoad(coaches, bookingDateLoadMap = new Map(), futureLoadMa
   });
 }
 
-async function reserveCoachSlot({ coaches, bookingDateLoadMap, futureLoadMap, localBookings, startAt, endAt, patientName, patientEmail, patientPhone, notes }) {
+async function reserveCoachSlot({ coaches, bookingDateLoadMap, futureLoadMap, localBookings, startAt, endAt, patientName, patientEmail, patientPhone, notes, doctorId, clinicId }) {
   const ordered = sortCoachesByLoad(coaches, bookingDateLoadMap, futureLoadMap);
 
   for (const coach of ordered) {
@@ -345,20 +345,36 @@ async function reserveCoachSlot({ coaches, bookingDateLoadMap, futureLoadMap, lo
     if (localConflict) continue;
 
     try {
-      const booking = await prisma.coachBooking.create({
-        data: {
-          coachId: coach.id,
-          patientName: patientName.trim(),
-          patientEmail: patientEmail?.trim() || null,
-          patientPhone: patientPhone?.trim() || null,
-          notes: notes?.trim() || null,
-          startAt,
-          endAt,
-          status: 'booked',
-          doctorId: doctorId || null,
-          clinicId: clinicId || null
+      const baseData = {
+        coachId: coach.id,
+        patientName: patientName.trim(),
+        patientEmail: patientEmail?.trim() || null,
+        patientPhone: patientPhone?.trim() || null,
+        notes: notes?.trim() || null,
+        startAt,
+        endAt,
+        status: 'booked'
+      };
+
+      const bookingData = {
+        ...baseData,
+        ...(doctorId ? { doctorId } : {}),
+        ...(clinicId ? { clinicId } : {})
+      };
+
+      let booking;
+      try {
+        booking = await prisma.coachBooking.create({ data: bookingData });
+      } catch (createError) {
+        // Backward-compatibility: if DB schema is missing optional consent linkage columns,
+        // retry without them so booking flow remains functional.
+        if (createError?.code === 'P2022' && (doctorId || clinicId)) {
+          booking = await prisma.coachBooking.create({ data: baseData });
+        } else {
+          throw createError;
         }
-      });
+      }
+
       return { booking, coach };
     } catch (error) {
       if (isUniqueConstraintError(error)) continue;
@@ -404,15 +420,15 @@ router.get('/slots', async (req, res) => {
     coaches = await Promise.all(coaches.map(c => ensureFreshSchedule(c)));
 
     const coachIds = coaches.map(c => c.id);
-    const { bookingDateLoadMap, futureLoadMap } = await getCoachLoadMaps(coachIds, dayRange, now);
-
     const dayRange = getIstDayRange(date);
     if (!dayRange) {
       return res.status(400).json({ success: false, message: 'Invalid date' });
     }
 
-    const localBookings = await getLocalBookings(dayRange.startIST, dayRange.endIST);
     const now = nowIST();
+    const { bookingDateLoadMap, futureLoadMap } = await getCoachLoadMaps(coachIds, dayRange, now);
+
+    const localBookings = await getLocalBookings(dayRange.startIST, dayRange.endIST);
     const slots = [];
 
     for (let mins = workdayStartMin; mins + SLOT_MINUTES <= workdayEndMin; mins += SLOT_MINUTES) {
@@ -470,7 +486,7 @@ router.get('/slots', async (req, res) => {
  */
 router.post('/', async (req, res) => {
   try {
-    const { date, startTime, patientName, patientEmail, patientPhone, notes } = req.body;
+    const { date, startTime, patientName, patientEmail, patientPhone, notes, doctorId, clinicId } = req.body;
 
     const todayIST = istDateKey(nowIST());
     if (date === todayIST) {
@@ -511,12 +527,12 @@ router.post('/', async (req, res) => {
     coaches = await Promise.all(coaches.map(c => ensureFreshSchedule(c)));
 
     const coachIds = coaches.map(c => c.id);
-    const { bookingDateLoadMap, futureLoadMap } = await getCoachLoadMaps(coachIds, dayRange, nowIST());
-
     const dayRange = getIstDayRange(date);
     if (!dayRange) {
       return res.status(400).json({ success: false, message: 'Invalid date' });
     }
+
+    const { bookingDateLoadMap, futureLoadMap } = await getCoachLoadMaps(coachIds, dayRange, nowIST());
 
     const localBookings = await getLocalBookings(dayRange.startIST, dayRange.endIST);
 
