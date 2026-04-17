@@ -29,6 +29,3 @@ dist-ssr
 backend/src/generated/prisma
 frontend/src/generated/prisma
 /src/generated/prisma
-
-# Lock files in subdirectories (use root lock or per-project)
-package-lock.json
