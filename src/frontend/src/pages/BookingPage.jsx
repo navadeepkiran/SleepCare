@@ -87,6 +87,14 @@ const BookingPage = () => {
       setError('Please enter your name.');
       return;
     }
+    if (!form.patientEmail.trim()) {
+      setError('Please enter your email address.');
+      return;
+    }
+    if (!form.patientPhone.trim()) {
+      setError('Please enter your phone number.');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -183,7 +191,7 @@ const BookingPage = () => {
               placeholder="Enter your name"
             />
 
-            <label className="booking-label" style={{ marginTop: '0.75rem' }}>Email</label>
+            <label className="booking-label" style={{ marginTop: '0.75rem' }}>Email *</label>
             <input
               type="email"
               className="booking-input"
@@ -192,7 +200,7 @@ const BookingPage = () => {
               placeholder="you@example.com"
             />
 
-            <label className="booking-label" style={{ marginTop: '0.75rem' }}>Phone</label>
+            <label className="booking-label" style={{ marginTop: '0.75rem' }}>Phone *</label>
             <input
               type="tel"
               className="booking-input"

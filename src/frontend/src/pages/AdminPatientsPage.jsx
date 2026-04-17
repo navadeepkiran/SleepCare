@@ -173,8 +173,8 @@ const AdminPatientsPage = () => {
                             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
                                     <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                                        {['Name', 'Phone', 'Doctor', 'Last Submission', 'Subscription'].map((h, i) => (
-                                            <th key={h} style={{ padding: '14px 16px', textAlign: i >= 4 ? 'center' : 'left', color: T.fgMuted, fontWeight: '600', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em', background: 'rgba(255,255,255,0.02)' }}>{h}</th>
+                                        {['Name', 'Email', 'Phone', 'Doctor', 'Last Booking / Submission', 'Subscription'].map((h, i) => (
+                                            <th key={h} style={{ padding: '14px 16px', textAlign: i >= 5 ? 'center' : 'left', color: T.fgMuted, fontWeight: '600', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em', background: 'rgba(255,255,255,0.02)' }}>{h}</th>
                                         ))}
                                     </tr>
                                 </thead>
@@ -183,6 +183,7 @@ const AdminPatientsPage = () => {
                                         const sub = patient.subscription || 'none';
                                         const col = subColors[sub] ?? subColors.none;
                                         const isUpdating = updatingId === patient.id;
+                                        const isBookingOnly = patient.id?.startsWith('booking:');
                                         return (
                                             <tr
                                                 key={patient.id}
@@ -192,9 +193,15 @@ const AdminPatientsPage = () => {
                                             >
                                                 <td style={{ padding: '14px 16px', color: T.fg, fontWeight: '500', fontSize: '0.9rem', whiteSpace: 'nowrap' }}>
                                                     {[patient.firstName, patient.middleName, patient.lastName].filter(Boolean).join(' ')}
+                                                    {isBookingOnly && (
+                                                        <span style={{ marginLeft: '8px', padding: '2px 6px', borderRadius: '4px', fontSize: '0.65rem', fontWeight: '700', background: 'rgba(0,200,220,0.1)', color: 'rgba(0,230,255,0.7)', border: '1px solid rgba(0,200,220,0.2)' }}>Booking</span>
+                                                    )}
                                                 </td>
                                                 <td style={{ padding: '14px 16px', color: T.fgMuted, fontSize: '0.85rem', whiteSpace: 'nowrap' }}>
-                                                    {patient.phoneNumber}
+                                                    {patient.email || '—'}
+                                                </td>
+                                                <td style={{ padding: '14px 16px', color: T.fgMuted, fontSize: '0.85rem', whiteSpace: 'nowrap' }}>
+                                                    {patient.phoneNumber || '—'}
                                                 </td>
                                                 <td style={{ padding: '14px 16px', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>
                                                     {patient.doctorName

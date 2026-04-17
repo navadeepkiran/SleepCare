@@ -16,7 +16,6 @@ const Sidebar = ({ activeItem, setActiveItem }) => {
     { id: 'dashboard', label: 'Dashboard', icon: MdDashboard, path: '/doctor/dashboard' },
     { id: 'qrcode', label: 'QR Code', icon: MdQrCode2, path: '/doctor/qrcode' },
     { id: 'rewards', label: 'Rewards', icon: MdStar, path: '/doctor/rewards' },
-    { id: 'response_list', label: 'Response List', icon: MdDashboard, path: '/doctor/responses' },
   ];
 
   const handleNavigation = (item) => {

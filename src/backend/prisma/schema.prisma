@@ -103,9 +103,11 @@ model CoachBooking {
   clinicId       String?
   startAt        DateTime
   endAt          DateTime
-  status         String      @default("booked")
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  status           String             @default("booked")
+  subscription     SubscriptionTier?  @default(none)
+  subscriptionDate DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
 
   coach          SleepCoach  @relation(fields: [coachId], references: [id], onDelete: Cascade)
 

@@ -1271,17 +1271,20 @@ router.get('/patients', async (req, res) => {
         });
 
         // Keep only the latest response per unique patient
-        const seen = new Set();
+        const seenPatientIds = new Set();
+        const seenEmails = new Set();
         const result = [];
         for (const r of responses) {
-            if (seen.has(r.patientId)) continue;
-            seen.add(r.patientId);
+            if (seenPatientIds.has(r.patientId)) continue;
+            seenPatientIds.add(r.patientId);
+            const email = r.patient?.email || '';
+            if (email) seenEmails.add(email.toLowerCase());
             result.push({
                 id: r.patientId,
                 firstName: r.patient?.firstName || '',
                 lastName: r.patient?.lastName || '',
                 phoneNumber: r.patient?.phoneNumber || '',
-                email: r.patient?.email || '',
+                email,
                 subscription: r.patient?.subscription ?? 'none',
                 subscriptionDate: r.patient?.subscriptionDate ?? null,
                 createdAt: r.patient?.createdAt ?? r.submittedAt,
@@ -1290,6 +1293,70 @@ router.get('/patients', async (req, res) => {
                     ? `${r.doctor.firstName} ${r.doctor.lastName}`.trim()
                     : null,
                 lastSubmission: r.submittedAt,
+                source: 'form',
+            });
+        }
+
+        // Also include patients from bookings not already represented above
+        const bookings = await prisma.coachBooking.findMany({
+            where: {
+                patientEmail: { not: null },
+                status: { notIn: ['cancelled', 'failed'] }
+            },
+            orderBy: { createdAt: 'desc' }
+        });
+
+        // Collect unique doctor IDs from bookings for a single lookup
+        const bookingDoctorIds = [...new Set(bookings.map(b => b.doctorId).filter(Boolean))];
+        const bookingDoctors = bookingDoctorIds.length > 0
+            ? await prisma.doctor.findMany({
+                where: { id: { in: bookingDoctorIds } },
+                select: { id: true, firstName: true, lastName: true }
+              })
+            : [];
+        const bookingDoctorMap = new Map(bookingDoctors.map(d => [d.id, d]));
+
+        // Deduplicate bookings by email — keep earliest booking as the canonical record
+        // but use the most recent subscription value across all bookings for that email
+        const subTierOrder = { none: 0, Essential: 1, Pro: 2, Supreme: 3 };
+        const bookingByEmail = new Map(); // email → canonical booking record
+        for (const b of [...bookings].reverse()) { // reverse so earliest is kept as base
+            if (!b.patientEmail) continue;
+            const key = b.patientEmail.toLowerCase();
+            if (!bookingByEmail.has(key)) {
+                bookingByEmail.set(key, { ...b });
+            } else {
+                const existing = bookingByEmail.get(key);
+                // Upgrade subscription if this booking has a higher tier
+                if ((subTierOrder[b.subscription] ?? 0) > (subTierOrder[existing.subscription] ?? 0)) {
+                    existing.subscription = b.subscription;
+                    existing.subscriptionDate = b.subscriptionDate;
+                }
+            }
+        }
+
+        for (const [emailLower, b] of bookingByEmail) {
+            if (seenEmails.has(emailLower)) continue;
+            seenEmails.add(emailLower);
+
+            const nameParts = b.patientName.trim().split(/\s+/);
+            const firstName = nameParts[0] || '';
+            const lastName = nameParts.slice(1).join(' ') || '';
+            const doctor = b.doctorId ? bookingDoctorMap.get(b.doctorId) : null;
+
+            result.push({
+                id: `booking:${b.id}`,
+                firstName,
+                lastName,
+                phoneNumber: b.patientPhone || '',
+                email: b.patientEmail,
+                subscription: b.subscription ?? 'none',
+                subscriptionDate: b.subscriptionDate ?? null,
+                createdAt: b.createdAt,
+                doctorId: b.doctorId ?? null,
+                doctorName: doctor ? `${doctor.firstName} ${doctor.lastName}`.trim() : null,
+                lastSubmission: b.createdAt,
+                source: 'booking',
             });
         }
 
@@ -1317,6 +1384,72 @@ router.post('/update-patient-subscription', async (req, res) => {
         return res.status(400).json({ success: false, message: 'Invalid subscription tier' });
     }
 
+    // ── Booking-only patient path ─────────────────────────────────────────
+    if (patientId.startsWith('booking:')) {
+        const bookingId = patientId.slice('booking:'.length);
+        try {
+            const booking = await prisma.coachBooking.findUnique({
+                where: { id: bookingId },
+                select: { id: true, patientName: true, patientEmail: true, doctorId: true, subscription: true }
+            });
+
+            if (!booking) {
+                return res.status(404).json({ success: false, message: 'Booking not found' });
+            }
+
+            const newSubDate = subscription === 'none' ? null : new Date();
+
+            // Update all bookings sharing the same email so subscription stays consistent
+            if (booking.patientEmail) {
+                await prisma.coachBooking.updateMany({
+                    where: { patientEmail: { equals: booking.patientEmail, mode: 'insensitive' } },
+                    data: { subscription, subscriptionDate: newSubDate }
+                });
+            } else {
+                await prisma.coachBooking.update({
+                    where: { id: bookingId },
+                    data: { subscription, subscriptionDate: newSubDate }
+                });
+            }
+
+            // Award points to the doctor
+            const doctorId = booking.doctorId ?? null;
+            let pointsAwarded = 0;
+
+            if (doctorId && subscription !== 'none') {
+                pointsAwarded = SUBSCRIPTION_POINTS[subscription] ?? 0;
+                await prisma.doctor.update({
+                    where: { id: doctorId },
+                    data: { points: { increment: pointsAwarded } }
+                });
+            }
+
+            try {
+                await prisma.adminLog.create({
+                    data: {
+                        action: 'patient_subscription_updated',
+                        doctorId: doctorId ?? undefined,
+                        reason: `Booking patient ${booking.patientName} → ${subscription}` + (pointsAwarded ? ` (+${pointsAwarded} pts to doctor)` : '')
+                    }
+                });
+            } catch (logErr) {
+                console.error('Failed to log booking patient subscription update:', logErr);
+            }
+
+            return res.json({
+                success: true,
+                message: 'Booking patient subscription updated',
+                patient: { id: patientId, subscription, subscriptionDate: newSubDate },
+                pointsAwarded,
+                doctorId
+            });
+        } catch (error) {
+            console.error('Error updating booking patient subscription:', error);
+            return res.status(500).json({ success: false, message: 'Failed to update subscription: ' + error.message });
+        }
+    }
+
+    // ── Form-response patient path ────────────────────────────────────────
     try {
         const patient = await prisma.patient.findUnique({
             where: { id: patientId },
