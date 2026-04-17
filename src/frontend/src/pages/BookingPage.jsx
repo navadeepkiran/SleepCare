@@ -13,6 +13,15 @@ function getTodayDate() {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+function getTomorrowDate() {
+  const now = new Date();
+  now.setDate(now.getDate() + 1);
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
 function formatDisplayDate(dateStr) {
   if (!dateStr) return dateStr;
   const d = new Date(`${dateStr}T00:00:00`);
@@ -117,8 +126,9 @@ const ConfirmationCard = ({ booking, onBookAnother }) => (
 const BookingPage = () => {
   const navigate = useNavigate();
   const today = useMemo(() => getTodayDate(), []);
+  const minDate = useMemo(() => getTomorrowDate(), []);
 
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(minDate);
   const [slots, setSlots] = useState([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState(null);
@@ -160,12 +170,21 @@ const BookingPage = () => {
   };
 
   const onDateChange = (newDate) => {
+    if (newDate < minDate) {
+      setError('Same-day booking is disabled. Please choose a date from tomorrow onward.');
+      setDate(minDate);
+      setSelectedSlot(null);
+      loadSlots(minDate);
+      return;
+    }
+
     setDate(newDate);
     setSelectedSlot(null);
+    setError('');
     loadSlots(newDate);
   };
 
-  useEffect(() => { loadSlots(today); }, [today]);
+  useEffect(() => { loadSlots(minDate); }, [minDate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -226,9 +245,12 @@ const BookingPage = () => {
             type="date"
             className="booking-input"
             value={date}
-            min={today}
+            min={minDate}
             onChange={(e) => onDateChange(e.target.value)}
           />
+          <p className="booking-subtitle" style={{ marginTop: '0.55rem', marginBottom: 0, fontSize: '0.8rem' }}>
+            Same-day booking is disabled. Please select a date from tomorrow onward.
+          </p>
 
           <div className="booking-actions">
             <button type="button" className="primary-btn" onClick={() => loadSlots(date)} disabled={loadingSlots}>

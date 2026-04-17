@@ -81,6 +81,10 @@ function nowIST() {
   return new Date(Date.now() + IST_OFFSET_MINUTES * 60 * 1000);
 }
 
+function istDateKey(dateObj) {
+  return dateObj.toISOString().slice(0, 10);
+}
+
 /** IST face-value midnight → IST face-value midnight+24h for a given date string. */
 function getIstDayRange(dateStr) {
   const startIST = istFaceDate(dateStr, '00:00');
@@ -176,6 +180,40 @@ async function getLocalBookings(startIST, endIST) {
 
 function isUniqueConstraintError(error) {
   return error && typeof error === 'object' && error.code === 'P2002';
+}
+
+/**
+ * Build coach load maps:
+ * - bookingDateLoadMap: active bookings on selected booking date
+ * - futureLoadMap: active upcoming bookings from now
+ */
+async function getCoachLoadMaps(coachIds, bookingDayRange, fromTime = nowIST()) {
+  if (!coachIds?.length) return new Map();
+
+  const rows = await prisma.coachBooking.findMany({
+    where: {
+      coachId: { in: coachIds },
+      status: { notIn: ['cancelled'] },
+      startAt: { gte: fromTime }
+    },
+    select: { coachId: true, startAt: true }
+  });
+
+  const futureLoadMap = new Map();
+  const bookingDateLoadMap = new Map();
+
+  for (const row of rows) {
+    futureLoadMap.set(row.coachId, (futureLoadMap.get(row.coachId) || 0) + 1);
+    if (
+      bookingDayRange &&
+      row.startAt >= bookingDayRange.startIST &&
+      row.startAt < bookingDayRange.endIST
+    ) {
+      bookingDateLoadMap.set(row.coachId, (bookingDateLoadMap.get(row.coachId) || 0) + 1);
+    }
+  }
+
+  return { bookingDateLoadMap, futureLoadMap };
 }
 
 // ─── Cal.com schedule refresh ─────────────────────────────────────────────────
@@ -283,15 +321,22 @@ async function createCalBooking(coach, startAtISO, patientName, patientEmail) {
 
 // ─── Load balancing helpers ───────────────────────────────────────────────────
 
-function sortCoachesByLoad(coaches) {
+function sortCoachesByLoad(coaches, bookingDateLoadMap = new Map(), futureLoadMap = new Map()) {
   return [...coaches].sort((a, b) => {
-    if (a.totalBookings !== b.totalBookings) return a.totalBookings - b.totalBookings;
+    const dateLoadA = bookingDateLoadMap.get(a.id) || 0;
+    const dateLoadB = bookingDateLoadMap.get(b.id) || 0;
+    if (dateLoadA !== dateLoadB) return dateLoadA - dateLoadB;
+
+    const futureLoadA = futureLoadMap.get(a.id) || 0;
+    const futureLoadB = futureLoadMap.get(b.id) || 0;
+    if (futureLoadA !== futureLoadB) return futureLoadA - futureLoadB;
+
     return `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`);
   });
 }
 
-async function reserveCoachSlot({ coaches, localBookings, startAt, endAt, patientName, patientEmail, patientPhone, notes }) {
-  const ordered = sortCoachesByLoad(coaches);
+async function reserveCoachSlot({ coaches, bookingDateLoadMap, futureLoadMap, localBookings, startAt, endAt, patientName, patientEmail, patientPhone, notes }) {
+  const ordered = sortCoachesByLoad(coaches, bookingDateLoadMap, futureLoadMap);
 
   for (const coach of ordered) {
     const localConflict = localBookings.some(b =>
@@ -337,6 +382,11 @@ router.get('/slots', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Provide date as YYYY-MM-DD' });
     }
 
+    const todayIST = istDateKey(nowIST());
+    if (date === todayIST) {
+      return res.status(400).json({ success: false, message: 'Same-day booking is not allowed. Please choose a future date.' });
+    }
+
     const workdayStartMin = parseMinutes(WORKDAY_START);
     const workdayEndMin = parseMinutes(WORKDAY_END);
     if (workdayStartMin === null || workdayEndMin === null || workdayStartMin >= workdayEndMin) {
@@ -350,6 +400,9 @@ router.get('/slots', async (req, res) => {
 
     // Ensure all coaches have a fresh schedule cache (auto-refresh if stale)
     coaches = await Promise.all(coaches.map(c => ensureFreshSchedule(c)));
+
+    const coachIds = coaches.map(c => c.id);
+    const { bookingDateLoadMap, futureLoadMap } = await getCoachLoadMaps(coachIds, dayRange, now);
 
     const dayRange = getIstDayRange(date);
     if (!dayRange) {
@@ -379,7 +432,7 @@ router.get('/slots', async (req, res) => {
 
       if (!availableCoaches.length) continue;
 
-      const sortedAvailable = sortCoachesByLoad(availableCoaches);
+      const sortedAvailable = sortCoachesByLoad(availableCoaches, bookingDateLoadMap, futureLoadMap);
       const recommendedCoach = sortedAvailable[0];
 
       slots.push({
@@ -393,7 +446,7 @@ router.get('/slots', async (req, res) => {
           ? {
               id: recommendedCoach.id,
               name: `${recommendedCoach.firstName} ${recommendedCoach.lastName}`,
-              currentLoad: recommendedCoach.totalBookings
+              currentLoad: bookingDateLoadMap.get(recommendedCoach.id) || 0
             }
           : null
       });
@@ -416,6 +469,11 @@ router.get('/slots', async (req, res) => {
 router.post('/', async (req, res) => {
   try {
     const { date, startTime, patientName, patientEmail, patientPhone, notes } = req.body;
+
+    const todayIST = istDateKey(nowIST());
+    if (date === todayIST) {
+      return res.status(400).json({ success: false, message: 'Same-day booking is not allowed. Please choose a future date.' });
+    }
 
     if (!date || !startTime || !patientName) {
       return res.status(400).json({ success: false, message: 'date, startTime and patientName are required' });
@@ -450,6 +508,9 @@ router.post('/', async (req, res) => {
     // Ensure fresh schedule caches
     coaches = await Promise.all(coaches.map(c => ensureFreshSchedule(c)));
 
+    const coachIds = coaches.map(c => c.id);
+    const { bookingDateLoadMap, futureLoadMap } = await getCoachLoadMaps(coachIds, dayRange, nowIST());
+
     const dayRange = getIstDayRange(date);
     if (!dayRange) {
       return res.status(400).json({ success: false, message: 'Invalid date' });
@@ -472,6 +533,8 @@ router.post('/', async (req, res) => {
     // Reserve the DB slot with the least-loaded coach
     const reserved = await reserveCoachSlot({
       coaches: availableCoaches,
+      bookingDateLoadMap,
+      futureLoadMap,
       localBookings,
       startAt,
       endAt,
