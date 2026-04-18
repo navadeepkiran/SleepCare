@@ -38,25 +38,25 @@ const Dashboard = () => {
     }
   };
 
-  // Fetch form responses
+  // Fetch booking counts (used for today/total stats)
   const fetchFormResponses = async () => {
     if (!doctorId) return;
     try {
       const url = selectedClinicId === 'all'
-        ? `/api/doctors/${doctorId}/responses`
-        : `/api/doctors/${doctorId}/responses?clinicId=${selectedClinicId}`;
+        ? `/api/doctors/${doctorId}/chart-data`
+        : `/api/doctors/${doctorId}/chart-data?clinicId=${selectedClinicId}`;
       const response = await authFetch(url);
       if (response.ok) {
-        const result = await response.json();
-        const data = result.responses || result;
-        const today = new Date().toDateString();
-        const todayForms = data.filter(form =>
-          new Date(form.date || form.submittedAt).toDateString() === today
-        ).length;
-        setFormStats({ todayCount: todayForms, totalCount: data.length, loading: false });
+        const data = await response.json();
+        const scans = data.scansData || { labels: [], values: [] };
+        const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const todayIdx = scans.labels.indexOf(today);
+        const todayCount = todayIdx >= 0 ? scans.values[todayIdx] : 0;
+        const totalCount = scans.values.reduce((s, v) => s + v, 0);
+        setFormStats({ todayCount, totalCount, loading: false });
       }
     } catch (error) {
-      console.error('Error fetching form responses:', error);
+      console.error('Error fetching booking stats:', error);
       setFormStats(prev => ({ ...prev, loading: false }));
     }
   };
@@ -147,13 +147,13 @@ const Dashboard = () => {
 
         <div className="stats-row">
           <StatsCard
-            title="Today's Form Submissions"
+            title="Sessions Booked Today"
             value={formStats.loading ? '...' : formStats.todayCount.toString()}
-            subtitle={selectedClinicId === 'all' ? '+New Today (All Clinics)' : `+New Today — ${clinics.find(c=>c.id===selectedClinicId)?.clinicName || ''}`}
+            subtitle={selectedClinicId === 'all' ? 'All Clinics' : clinics.find(c=>c.id===selectedClinicId)?.clinicName || ''}
             icon="qr-today"
           />
           <StatsCard
-            title="Total Form Submissions"
+            title="Total Sessions Booked"
             value={formStats.loading ? '...' : formStats.totalCount.toString()}
             subtitle={selectedClinicId === 'all' ? 'All Clinics' : clinics.find(c=>c.id===selectedClinicId)?.clinicName || ''}
             icon="qr-total"
@@ -161,7 +161,7 @@ const Dashboard = () => {
           <StatsCard
             title="Total Rewards"
             value={formStats.loading ? '...' : (formStats.totalCount * 10).toString()}
-            subtitle="10 points per form"
+            subtitle="10 points per booking"
             icon="rewards"
           />
         </div>
@@ -177,7 +177,7 @@ const Dashboard = () => {
             />
             <ChartComponent
               key={`scans-${selectedClinicId}`}
-              title="Form Submissions Over Time"
+              title="Sessions Booked Over Time"
               data={chartData.scansData}
               color="rgba(0, 230, 255, 0.9)"
               gradientColor="rgba(0, 230, 255, 0.2)"
@@ -185,7 +185,7 @@ const Dashboard = () => {
           </div>
         ) : (
           <div style={{ textAlign: 'center', padding: '2rem', color: '#8A8F98' }}>
-            {chartData.loading ? 'Loading charts...' : 'No data available yet. Submit forms to see charts.'}
+            {chartData.loading ? 'Loading charts...' : 'No data yet. Bookings will appear here once sessions are scheduled.'}
           </div>
         )}
       </div>

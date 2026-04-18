@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MdArrowBack, MdPeople, MdRefresh, MdBlock, MdDelete, MdExpandMore, MdExpandLess, MdLocalHospital } from 'react-icons/md';
+import { MdArrowBack, MdPeople, MdRefresh, MdToggleOn, MdToggleOff, MdBlock, MdDelete, MdExpandMore, MdExpandLess, MdLocalHospital } from 'react-icons/md';
 import { authFetch } from '../utils/auth';
 
 /* ─── design tokens ─────────────────────────────────────── */
@@ -58,6 +58,21 @@ const DoctorsListPage = () => {
             if (data.success) setDoctors(data.doctors);
         } catch (error) { console.error('Error fetching doctors:', error); }
         finally { setLoading(false); }
+    };
+
+    const toggleAccess = async (doctorId) => {
+        try {
+            const response = await authFetch(`/api/admin/doctors/${doctorId}/toggle-access`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            const data = await response.json();
+            if (data.success) {
+                setDoctors(doctors.map(doc =>
+                    doc.id === doctorId ? { ...doc, allowAccess: data.allowAccess } : doc
+                ));
+            }
+        } catch (error) { console.error('Error toggling access:', error); }
     };
 
     const revokeQR = async (doctorId, doctorName) => {
@@ -205,6 +220,7 @@ const DoctorsListPage = () => {
                         {[
                             { label: 'Total Doctors', value: doctors.length, color: T.accent },
                             { label: 'Approved', value: doctors.filter(d => d.status === 'approved' || d.status === 'fully_approved').length, color: '#34d399' },
+                            { label: 'Access Enabled', value: doctors.filter(d => d.allowAccess).length, color: 'rgba(0,230,255,0.9)' },
                         ].map(({ label, value, color }) => (
                             <div key={label}>
                                 <p style={{ color: T.fgMuted, fontSize: '0.78rem', margin: '0 0 4px', fontWeight: '500', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</p>
@@ -230,7 +246,7 @@ const DoctorsListPage = () => {
                             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
                                     <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                                        {['Name', 'Email', 'Hospital', 'Status', 'Actions', 'Clinics'].map((h, i) => (
+                                        {['Name', 'Email', 'Hospital', 'Status', 'Access', 'Actions', 'Clinics'].map((h, i) => (
                                             <th key={h} style={{ padding: '14px 16px', textAlign: i >= 4 ? 'center' : 'left', color: T.fgMuted, fontWeight: '600', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em', background: 'rgba(255,255,255,0.02)' }}>{h}</th>
                                         ))}
                                     </tr>
@@ -255,6 +271,14 @@ const DoctorsListPage = () => {
                                                         </span>
                                                     </td>
                                                     <td style={{ padding: '14px 16px', textAlign: 'center' }}>
+                                                        <button onClick={() => toggleAccess(doctor.id)} disabled={doctor.status !== 'approved' && doctor.status !== 'fully_approved'} style={{ background: 'transparent', border: 'none', cursor: (doctor.status === 'approved' || doctor.status === 'fully_approved') ? 'pointer' : 'not-allowed', display: 'inline-flex', alignItems: 'center', opacity: (doctor.status === 'approved' || doctor.status === 'fully_approved') ? 1 : 0.35 }}>
+                                                            {doctor.allowAccess
+                                                                ? <MdToggleOn size={38} style={{ color: '#34d399', filter: 'drop-shadow(0 0 6px rgba(52,211,153,0.5))' }} />
+                                                                : <MdToggleOff size={38} style={{ color: T.fgMuted }} />
+                                                            }
+                                                        </button>
+                                                    </td>
+                                                    <td style={{ padding: '14px 16px', textAlign: 'center' }}>
                                                         <button
                                                             onClick={() => deleteDoctor(doctor.id, `Dr. ${doctor.firstName} ${doctor.lastName}`)}
                                                             style={{ padding: '6px 14px', background: 'rgba(239,68,68,0.12)', color: '#f87171', border: '1px solid rgba(239,68,68,0.25)', borderRadius: '7px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem', fontWeight: '600', transition: 'all 0.2s', fontFamily: "'Inter', system-ui, sans-serif" }}
@@ -276,7 +300,7 @@ const DoctorsListPage = () => {
                                                 </tr>
                                                 {expandedDoctors.has(doctor.id) && (
                                                     <tr key={`${doctor.id}-clinics`} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                                                        <td colSpan={6} style={{ padding: '0 16px 16px 48px', background: 'rgba(94,106,210,0.03)' }}>
+                                                        <td colSpan={7} style={{ padding: '0 16px 16px 48px', background: 'rgba(94,106,210,0.03)' }}>
                                                             {!doctorClinics[doctor.id] ? (
                                                                 <p style={{ color: T.fgMuted, fontSize: '0.85rem', margin: '14px 0' }}>Loading clinics…</p>
                                                             ) : doctorClinics[doctor.id].length === 0 ? (

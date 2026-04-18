@@ -38,7 +38,7 @@ const Row = ({ icon, label, value, mono }) => (
   </div>
 );
 
-const ConfirmationCard = ({ booking, onBookAnother }) => (
+const ConfirmationCard = ({ booking, onBookAnother, formUrl }) => (
   <div style={{
     position: 'fixed', inset: 0, zIndex: 50,
     background: 'rgba(5,5,6,0.92)',
@@ -87,6 +87,23 @@ const ConfirmationCard = ({ booking, onBookAnother }) => (
         <Row icon="🔖" label="Booking Ref" value={booking.calBookingUid || (booking.id ? booking.id.slice(0, 8) : '—')} mono />
       </div>
 
+      {/* Sleep assessment form link */}
+      {formUrl && (
+        <a
+          href={formUrl}
+          style={{
+            display: 'block', padding: '14px', borderRadius: '10px',
+            background: 'linear-gradient(135deg, rgba(0,200,220,0.85), rgba(0,150,180,0.9))',
+            color: '#fff', fontWeight: '700', fontSize: '1rem',
+            textDecoration: 'none', marginBottom: '12px',
+            boxShadow: '0 4px 20px rgba(0,200,220,0.25)',
+            textAlign: 'center'
+          }}
+        >
+          📋 Complete Sleep Assessment
+        </a>
+      )}
+
       {/* Meeting link */}
       {booking.meetingLink ? (
         <a
@@ -98,7 +115,8 @@ const ConfirmationCard = ({ booking, onBookAnother }) => (
             background: 'linear-gradient(135deg, #059669, #10b981)',
             color: '#fff', fontWeight: '700', fontSize: '1rem',
             textDecoration: 'none', marginBottom: '12px',
-            boxShadow: '0 4px 20px rgba(16,185,129,0.3)'
+            boxShadow: '0 4px 20px rgba(16,185,129,0.3)',
+            textAlign: 'center'
           }}
         >
           🎥 Join Your Session
@@ -126,7 +144,7 @@ const ConfirmationCard = ({ booking, onBookAnother }) => (
 const BookingPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const doctorId = searchParams.get('doctorId') || null;
+  const doctorId = searchParams.get('docId') || searchParams.get('doctorId') || null;
   const clinicId = searchParams.get('clinicId') || null;
   const today = useMemo(() => getTodayDate(), []);
   const minDate = useMemo(() => getTomorrowDate(), []);
@@ -237,7 +255,19 @@ const BookingPage = () => {
       <div className="booking-overlay" />
 
       {confirmedBooking && (
-        <ConfirmationCard booking={confirmedBooking} onBookAnother={handleBookAnother} />
+        <ConfirmationCard
+          booking={confirmedBooking}
+          onBookAnother={handleBookAnother}
+          formUrl={(() => {
+            const formId = import.meta.env.VITE_YOUFORM_FORM_ID;
+            if (!formId) return null;
+            const base = `https://app.youform.com/forms/${formId}`;
+            const params = new URLSearchParams();
+            if (doctorId) params.set('docId', doctorId);
+            if (clinicId) params.set('clinicId', clinicId);
+            return params.toString() ? `${base}?${params.toString()}` : base;
+          })()}
+        />
       )}
 
       <div className="booking-card">

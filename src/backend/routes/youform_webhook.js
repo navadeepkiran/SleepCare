@@ -64,6 +64,13 @@ const QUESTION_MAP = {
         { field: 'isi_interfering',  type: 'single' },
 };
 
+function normalizePhone(phone) {
+    const s = String(phone).trim();
+    // Remove repeated +91 prefix e.g. "+91+919876543210" → "+919876543210"
+    // or "+9191XXXXXXXXXX" (91 doubled without the +) → "+91XXXXXXXXXX"
+    return s.replace(/^(\+91){2,}/, '+91').replace(/^\+91(91)(\d{10})$/, '+91$2');
+}
+
 function normalizeQuestion(q) {
     return q
         .toLowerCase()
@@ -160,7 +167,8 @@ function mapYouFormPayload(flatMap) {
                     }
                     if (answer.email) formData.email = answer.email;
                     if (answer.phone || answer.phoneNumber || answer.phone_number || answer.mobile_phone_number) {
-                        formData.phoneNumber = answer.phone || answer.phoneNumber || answer.phone_number || answer.mobile_phone_number;
+                        const rawP = answer.phone || answer.phoneNumber || answer.phone_number || answer.mobile_phone_number;
+                        formData.phoneNumber = normalizePhone(String(rawP));
                     }
                 }
             } else if (mapping.type === 'multi') {
@@ -202,10 +210,47 @@ router.post('/youform', async (req, res) => {
         const rawPayload = req.body;
         console.log('📥 YouForm webhook received:', JSON.stringify(rawPayload, null, 2));
 
-        const { flatMap, docId, clinicId } = normaliseYouFormBody(rawPayload);
+        const parsed = normaliseYouFormBody(rawPayload);
+        const { flatMap } = parsed;
+        let { docId, clinicId } = parsed;
+
+        const { formData, unmapped } = mapYouFormPayload(flatMap);
+        console.log('✅ Mapped formData:', JSON.stringify(formData, null, 2));
+        if (Object.keys(unmapped).length > 0) {
+            console.log('⚠️ Unmapped fields:', JSON.stringify(unmapped, null, 2));
+        }
+
+        const email = formData.email || rawPayload.email || rawPayload['Email Address'];
+        const rawPhone = formData.phoneNumber || rawPayload.phoneNumber || rawPayload['Mobile Phone Number'];
+        // Normalize phone: strip duplicate +91 prefix (YouForm prepends +91 to what the user typed)
+        const phoneNumber = rawPhone ? normalizePhone(rawPhone) : rawPhone;
+        const firstName = formData.firstName || 'Anonymous';
+        const lastName = formData.lastName || 'User';
+
+        // If docId is missing, fall back to the most recent CoachBooking for this phone number
+        if (!docId && phoneNumber) {
+            const digits = phoneNumber.replace(/\D/g, '').slice(-10);
+            const recentBooking = await prisma.coachBooking.findFirst({
+                where: {
+                    OR: [
+                        { patientPhone: phoneNumber },
+                        { patientPhone: digits },
+                        { patientPhone: `+91${digits}` },
+                    ],
+                    doctorId: { not: null }
+                },
+                orderBy: { createdAt: 'desc' },
+                select: { doctorId: true, clinicId: true }
+            });
+            if (recentBooking) {
+                docId = recentBooking.doctorId;
+                if (!clinicId) clinicId = recentBooking.clinicId;
+                console.log(`ℹ️ Resolved docId from booking by phone: ${docId}`);
+            }
+        }
 
         if (!docId) {
-            console.error('❌ YouForm webhook: missing docId');
+            console.error('❌ YouForm webhook: missing docId and could not resolve from booking');
             return res.status(400).json({
                 success: false,
                 message: 'Missing docId — add a hidden field named "docId" in YouForm set to read from the URL parameter'
@@ -214,12 +259,10 @@ router.post('/youform', async (req, res) => {
 
         const firstAnswer = Object.values(flatMap)[0] ?? '';
         const dedupKey = `${docId}|${firstAnswer}`;
-
         if (recentSubmissions.has(dedupKey)) {
             console.log('⚠️ Duplicate submission ignored (dedup cache):', dedupKey);
             return res.status(200).json({ success: true, message: 'Duplicate submission ignored' });
         }
-
         recentSubmissions.set(dedupKey, Date.now());
         setTimeout(() => recentSubmissions.delete(dedupKey), DEDUP_TTL_MS);
 
@@ -227,12 +270,10 @@ router.post('/youform', async (req, res) => {
             where: { id: docId },
             select: { id: true, status: true }
         });
-
         if (!doctor) {
             console.error('❌ YouForm webhook: doctor not found:', docId);
             return res.status(404).json({ success: false, message: 'Doctor not found' });
         }
-
         if (!['approved', 'fully_approved'].includes(doctor.status)) {
             console.error('❌ YouForm webhook: doctor not approved:', docId, 'status:', doctor.status);
             return res.status(403).json({ success: false, message: 'Doctor is not approved' });
@@ -248,29 +289,25 @@ router.post('/youform', async (req, res) => {
             }
         }
 
-        const { formData, unmapped } = mapYouFormPayload(flatMap);
-        console.log('✅ Mapped formData:', JSON.stringify(formData, null, 2));
-        if (Object.keys(unmapped).length > 0) {
-            console.log('⚠️ Unmapped fields:', JSON.stringify(unmapped, null, 2));
-        }
-
-        const email = formData.email || rawPayload.email || rawPayload['Email Address'];
-        const phoneNumber = formData.phoneNumber || rawPayload.phoneNumber || rawPayload['Mobile Phone Number'];
-        const firstName = formData.firstName || 'Anonymous';
-        const lastName = formData.lastName || 'User';
-
+        // Match patient by phone (try both exact and alternate format), then email
         let patient = null;
-        if (email || phoneNumber) {
-            const orConditions = [];
-            if (email) orConditions.push({ email });
-            if (phoneNumber) orConditions.push({ phoneNumber });
-            patient = await prisma.patient.findFirst({ where: { OR: orConditions } });
+        if (phoneNumber) {
+            const digits = phoneNumber.replace(/\D/g, '').slice(-10);
+            patient = await prisma.patient.findFirst({
+                where: { OR: [
+                    { phoneNumber },
+                    { phoneNumber: digits },
+                    { phoneNumber: `+91${digits}` },
+                ]}
+            });
+        }
+        if (!patient && email) {
+            patient = await prisma.patient.findFirst({ where: { email } });
         }
 
         if (!patient) {
             const patientEmail = email || `youform_${Date.now()}@placeholder.com`;
             const patientPhone = phoneNumber || `youform_${Date.now()}`;
-
             try {
                 patient = await prisma.patient.create({
                     data: {

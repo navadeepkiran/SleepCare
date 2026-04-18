@@ -450,7 +450,8 @@ app.get('/api/doctors/:doctorId/responses', requireAuth, async (req, res) => {
             patientName: r.patient ? `${r.patient.firstName || ''} ${r.patient.lastName || ''}`.trim() || 'Anonymous User' : 'Anonymous User',
             date: r.submittedAt,
             email: r.patient?.email,
-            phoneNumber: r.patient?.phoneNumber
+            phoneNumber: r.patient?.phoneNumber,
+            formData: r.formData ?? null,
         }));
 
         res.json({ success: true, responses: formattedResponses });

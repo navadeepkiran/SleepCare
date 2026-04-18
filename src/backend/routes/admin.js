@@ -1398,105 +1398,143 @@ const SUBSCRIPTION_POINTS = { Essential: 625, Pro: 1250, Supreme: 2500 };
  */
 router.get('/patients', async (req, res) => {
     try {
-        const responses = await prisma.formResponse.findMany({
+        const subTierOrder = { none: 0, Essential: 1, Pro: 2, Supreme: 3 };
+
+        // Normalize to last 10 digits for consistent matching across formats
+        // e.g. "+919069090690" and "9069090690" both → "9069090690"
+        const phoneKey = (p) => p ? String(p).replace(/\D/g, '').slice(-10) : null;
+
+        // ── 1. Fetch all form responses, keep latest per patient ──────────────
+        const allResponses = await prisma.formResponse.findMany({
             orderBy: { submittedAt: 'desc' },
             include: {
                 patient: true,
-                doctor: {
-                    select: { id: true, firstName: true, lastName: true }
-                }
+                doctor: { select: { id: true, firstName: true, lastName: true } }
             }
         });
-
-        // Keep only the latest response per unique patient
-        const seenPatientIds = new Set();
-        const seenEmails = new Set();
-        const result = [];
-        for (const r of responses) {
-            if (seenPatientIds.has(r.patientId)) continue;
-            seenPatientIds.add(r.patientId);
-            const email = r.patient?.email || '';
-            if (email) seenEmails.add(email.toLowerCase());
-            result.push({
-                id: r.patientId,
-                firstName: r.patient?.firstName || '',
-                lastName: r.patient?.lastName || '',
-                phoneNumber: r.patient?.phoneNumber || '',
-                email,
-                subscription: r.patient?.subscription ?? 'none',
-                subscriptionDate: r.patient?.subscriptionDate ?? null,
-                createdAt: r.patient?.createdAt ?? r.submittedAt,
-                doctorId: r.doctor?.id ?? null,
-                doctorName: r.doctor
-                    ? `${r.doctor.firstName} ${r.doctor.lastName}`.trim()
-                    : null,
-                lastSubmission: r.submittedAt,
-                source: 'form',
-            });
+        // Latest response per patientId
+        const latestByPatient = new Map();
+        for (const r of allResponses) {
+            if (!latestByPatient.has(r.patientId)) latestByPatient.set(r.patientId, r);
+        }
+        // Index by normalized phone (primary merge key)
+        const formByPhone = new Map();
+        for (const r of latestByPatient.values()) {
+            const key = phoneKey(r.patient?.phoneNumber);
+            if (key && !formByPhone.has(key)) formByPhone.set(key, r);
         }
 
-        // Also include patients from bookings not already represented above
-        const bookings = await prisma.coachBooking.findMany({
-            where: {
-                patientEmail: { not: null },
-                status: { notIn: ['cancelled', 'failed'] }
-            },
-            orderBy: { createdAt: 'desc' }
+        // ── 2. Fetch all active bookings ──────────────────────────────────────
+        const allBookings = await prisma.coachBooking.findMany({
+            where: { status: { notIn: ['cancelled', 'failed'] } },
+            orderBy: { createdAt: 'asc' } // asc → first booking is canonical
         });
+        // Index by normalized phone: earliest booking, highest subscription
+        const bookingByPhone = new Map();
+        for (const b of allBookings) {
+            const key = phoneKey(b.patientPhone);
+            if (!key) continue;
+            if (!bookingByPhone.has(key)) {
+                bookingByPhone.set(key, {
+                    booking: b,
+                    subscription: b.subscription ?? 'none',
+                    subscriptionDate: b.subscriptionDate ?? null,
+                    doctorId: b.doctorId ?? null,
+                });
+            } else {
+                const existing = bookingByPhone.get(key);
+                const newSub = b.subscription ?? 'none';
+                if ((subTierOrder[newSub] ?? 0) > (subTierOrder[existing.subscription] ?? 0)) {
+                    existing.subscription = newSub;
+                    existing.subscriptionDate = b.subscriptionDate;
+                }
+                if (!existing.doctorId && b.doctorId) existing.doctorId = b.doctorId;
+            }
+        }
 
-        // Collect unique doctor IDs from bookings for a single lookup
-        const bookingDoctorIds = [...new Set(bookings.map(b => b.doctorId).filter(Boolean))];
+        // ── 3. Fetch doctors for bookings ─────────────────────────────────────
+        const bookingDoctorIds = [...new Set([...bookingByPhone.values()].map(e => e.doctorId).filter(Boolean))];
         const bookingDoctors = bookingDoctorIds.length > 0
-            ? await prisma.doctor.findMany({
-                where: { id: { in: bookingDoctorIds } },
-                select: { id: true, firstName: true, lastName: true }
-              })
+            ? await prisma.doctor.findMany({ where: { id: { in: bookingDoctorIds } }, select: { id: true, firstName: true, lastName: true } })
             : [];
         const bookingDoctorMap = new Map(bookingDoctors.map(d => [d.id, d]));
 
-        // Deduplicate bookings by email — keep earliest booking as the canonical record
-        // but use the most recent subscription value across all bookings for that email
-        const subTierOrder = { none: 0, Essential: 1, Pro: 2, Supreme: 3 };
-        const bookingByEmail = new Map(); // email → canonical booking record
-        for (const b of [...bookings].reverse()) { // reverse so earliest is kept as base
-            if (!b.patientEmail) continue;
-            const key = b.patientEmail.toLowerCase();
-            if (!bookingByEmail.has(key)) {
-                bookingByEmail.set(key, { ...b });
+        // ── 4. Merge by phone number ──────────────────────────────────────────
+        const allPhones = new Set([...formByPhone.keys(), ...bookingByPhone.keys()]);
+        const seenPatientIds = new Set();
+        const result = [];
+
+        for (const phone of allPhones) {
+            const formRecord = formByPhone.get(phone) ?? null;
+            const bookingEntry = bookingByPhone.get(phone) ?? null;
+
+            if (formRecord && seenPatientIds.has(formRecord.patientId)) continue;
+            if (formRecord) seenPatientIds.add(formRecord.patientId);
+
+            // Name + email: booking takes precedence
+            let firstName, lastName, email;
+            if (bookingEntry) {
+                const parts = bookingEntry.booking.patientName.trim().split(/\s+/);
+                firstName = parts[0] || '';
+                lastName = parts.slice(1).join(' ') || '';
+                email = bookingEntry.booking.patientEmail || formRecord?.patient?.email || '';
             } else {
-                const existing = bookingByEmail.get(key);
-                // Upgrade subscription if this booking has a higher tier
-                if ((subTierOrder[b.subscription] ?? 0) > (subTierOrder[existing.subscription] ?? 0)) {
-                    existing.subscription = b.subscription;
-                    existing.subscriptionDate = b.subscriptionDate;
+                firstName = formRecord.patient?.firstName || '';
+                lastName = formRecord.patient?.lastName || '';
+                email = formRecord.patient?.email || '';
+            }
+
+            // ID: patient id if form exists (so subscription updates hit Patient model), else booking id
+            const id = formRecord ? formRecord.patientId : `booking:${bookingEntry.booking.id}`;
+
+            // Subscription: highest across both sources
+            let subscription = 'none', subscriptionDate = null;
+            if (formRecord) {
+                subscription = formRecord.patient?.subscription ?? 'none';
+                subscriptionDate = formRecord.patient?.subscriptionDate ?? null;
+            }
+            if (bookingEntry) {
+                const bSub = bookingEntry.subscription ?? 'none';
+                if ((subTierOrder[bSub] ?? 0) > (subTierOrder[subscription] ?? 0)) {
+                    subscription = bSub;
+                    subscriptionDate = bookingEntry.subscriptionDate;
                 }
             }
-        }
 
-        for (const [emailLower, b] of bookingByEmail) {
-            if (seenEmails.has(emailLower)) continue;
-            seenEmails.add(emailLower);
-
-            const nameParts = b.patientName.trim().split(/\s+/);
-            const firstName = nameParts[0] || '';
-            const lastName = nameParts.slice(1).join(' ') || '';
-            const doctor = b.doctorId ? bookingDoctorMap.get(b.doctorId) : null;
+            // Doctor: booking takes precedence
+            let doctorId = null, doctorName = null;
+            if (bookingEntry?.doctorId) {
+                doctorId = bookingEntry.doctorId;
+                const d = bookingDoctorMap.get(doctorId);
+                doctorName = d ? `${d.firstName} ${d.lastName}`.trim() : null;
+            } else if (formRecord?.doctor) {
+                doctorId = formRecord.doctor.id;
+                doctorName = `${formRecord.doctor.firstName} ${formRecord.doctor.lastName}`.trim();
+            }
 
             result.push({
-                id: `booking:${b.id}`,
+                id,
                 firstName,
                 lastName,
-                phoneNumber: b.patientPhone || '',
-                email: b.patientEmail,
-                subscription: b.subscription ?? 'none',
-                subscriptionDate: b.subscriptionDate ?? null,
-                createdAt: b.createdAt,
-                doctorId: b.doctorId ?? null,
-                doctorName: doctor ? `${doctor.firstName} ${doctor.lastName}`.trim() : null,
-                lastSubmission: b.createdAt,
-                source: 'booking',
+                phoneNumber: phone,
+                email,
+                subscription,
+                subscriptionDate,
+                doctorId,
+                doctorName,
+                bookedDate: bookingEntry ? bookingEntry.booking.createdAt : null,
+                submittedDate: formRecord ? formRecord.submittedAt : null,
+                latestFormData: formRecord ? (formRecord.formData ?? null) : null,
+                source: formRecord && bookingEntry ? 'both' : formRecord ? 'form' : 'booking',
             });
         }
+
+        // Sort: most recent activity first
+        result.sort((a, b) => {
+            const aDate = new Date(a.submittedDate || a.bookedDate || 0).getTime();
+            const bDate = new Date(b.submittedDate || b.bookedDate || 0).getTime();
+            return bDate - aDate;
+        });
 
         return res.json({ success: true, count: result.length, patients: result });
     } catch (error) {

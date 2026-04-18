@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MdArrowBack, MdPeople, MdRefresh } from 'react-icons/md';
+import { MdArrowBack, MdPeople, MdRefresh, MdPrint, MdDownload } from 'react-icons/md';
 import { authFetch } from '../utils/auth';
+import { printPDFReport, downloadPDFReport } from '../utils/pdfGenerator';
 
 /* ─── design tokens (mirrors DoctorsListPage) ─────────────── */
 const T = {
@@ -173,8 +174,8 @@ const AdminPatientsPage = () => {
                             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
                                     <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                                        {['Name', 'Email', 'Phone', 'Doctor', 'Last Booking / Submission', 'Subscription'].map((h, i) => (
-                                            <th key={h} style={{ padding: '14px 16px', textAlign: i >= 5 ? 'center' : 'left', color: T.fgMuted, fontWeight: '600', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em', background: 'rgba(255,255,255,0.02)' }}>{h}</th>
+                                        {['Name', 'Email', 'Phone', 'Doctor', 'Booked Date', 'Submitted Date', 'Subscription', 'Report'].map((h, i) => (
+                                            <th key={h} style={{ padding: '14px 16px', textAlign: i >= 6 ? 'center' : 'left', color: T.fgMuted, fontWeight: '600', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em', background: 'rgba(255,255,255,0.02)' }}>{h}</th>
                                         ))}
                                     </tr>
                                 </thead>
@@ -183,7 +184,6 @@ const AdminPatientsPage = () => {
                                         const sub = patient.subscription || 'none';
                                         const col = subColors[sub] ?? subColors.none;
                                         const isUpdating = updatingId === patient.id;
-                                        const isBookingOnly = patient.id?.startsWith('booking:');
                                         return (
                                             <tr
                                                 key={patient.id}
@@ -192,10 +192,7 @@ const AdminPatientsPage = () => {
                                                 onMouseOut={e => e.currentTarget.style.background = 'transparent'}
                                             >
                                                 <td style={{ padding: '14px 16px', color: T.fg, fontWeight: '500', fontSize: '0.9rem', whiteSpace: 'nowrap' }}>
-                                                    {[patient.firstName, patient.middleName, patient.lastName].filter(Boolean).join(' ')}
-                                                    {isBookingOnly && (
-                                                        <span style={{ marginLeft: '8px', padding: '2px 6px', borderRadius: '4px', fontSize: '0.65rem', fontWeight: '700', background: 'rgba(0,200,220,0.1)', color: 'rgba(0,230,255,0.7)', border: '1px solid rgba(0,200,220,0.2)' }}>Booking</span>
-                                                    )}
+                                                    {[patient.firstName, patient.lastName].filter(Boolean).join(' ') || '—'}
                                                 </td>
                                                 <td style={{ padding: '14px 16px', color: T.fgMuted, fontSize: '0.85rem', whiteSpace: 'nowrap' }}>
                                                     {patient.email || '—'}
@@ -210,7 +207,10 @@ const AdminPatientsPage = () => {
                                                     }
                                                 </td>
                                                 <td style={{ padding: '14px 16px', color: T.fgMuted, fontSize: '0.85rem', whiteSpace: 'nowrap' }}>
-                                                    {fmtDate(patient.lastSubmission)}
+                                                    {fmtDate(patient.bookedDate)}
+                                                </td>
+                                                <td style={{ padding: '14px 16px', color: T.fgMuted, fontSize: '0.85rem', whiteSpace: 'nowrap' }}>
+                                                    {fmtDate(patient.submittedDate)}
                                                 </td>
                                                 <td style={{ padding: '14px 16px', textAlign: 'center' }}>
                                                     <select
@@ -236,6 +236,36 @@ const AdminPatientsPage = () => {
                                                         <option value="Pro">Pro</option>
                                                         <option value="Supreme">Supreme</option>
                                                     </select>
+                                                </td>
+                                                <td style={{ padding: '14px 16px', textAlign: 'center' }}>
+                                                    {patient.latestFormData ? (
+                                                        <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
+                                                            <button
+                                                                title="Print Report"
+                                                                onClick={() => printPDFReport(
+                                                                    [patient.firstName, patient.lastName].filter(Boolean).join(' '),
+                                                                    patient.submittedDate,
+                                                                    patient.latestFormData
+                                                                )}
+                                                                style={{ padding: '6px 8px', borderRadius: '6px', background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)', color: '#a5b4fc', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                                                            >
+                                                                <MdPrint size={16} />
+                                                            </button>
+                                                            <button
+                                                                title="Download Report"
+                                                                onClick={() => downloadPDFReport(
+                                                                    [patient.firstName, patient.lastName].filter(Boolean).join(' '),
+                                                                    patient.submittedDate,
+                                                                    patient.latestFormData
+                                                                )}
+                                                                style={{ padding: '6px 8px', borderRadius: '6px', background: 'rgba(0,200,220,0.12)', border: '1px solid rgba(0,200,220,0.25)', color: 'rgba(0,230,255,0.9)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                                                            >
+                                                                <MdDownload size={16} />
+                                                            </button>
+                                                        </div>
+                                                    ) : (
+                                                        <span style={{ color: T.fgMuted, fontSize: '0.8rem' }}>—</span>
+                                                    )}
                                                 </td>
                                             </tr>
                                         );

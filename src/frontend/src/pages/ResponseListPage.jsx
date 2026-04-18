@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MdFeed } from 'react-icons/md';
+import { MdFeed, MdPrint, MdDownload } from 'react-icons/md';
 import { authFetch } from '../utils/auth';
+import { printPDFReport, downloadPDFReport } from '../utils/pdfGenerator';
 import './ResponseListPage.css';
 import '../pages/DrRewards.css';
 
@@ -61,7 +62,7 @@ const ResponseListPage = ({ onClose, darkMode }) => {
                 className="response-left"
                 style={{ background: 'rgba(0, 230, 255, 0.9)' }}
               />
-              <div className="response-body">
+              <div className="response-body" style={{ flex: 1 }}>
                 <div
                   className="response-name"
                   style={{
@@ -77,6 +78,24 @@ const ResponseListPage = ({ onClose, darkMode }) => {
                   submitted the form at <span className="response-date">{r.date ? new Date(r.date).toLocaleString() : ''}</span>
                 </div>
               </div>
+              {doctorAllowAccess && r.formData && (
+                <div style={{ display: 'flex', gap: '6px', alignItems: 'center', padding: '0 8px', flexShrink: 0 }}>
+                  <button
+                    title="Print Report"
+                    onClick={() => printPDFReport(r.patientName, r.date, r.formData)}
+                    style={{ padding: '6px 8px', borderRadius: '6px', background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)', color: '#a5b4fc', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  >
+                    <MdPrint size={16} />
+                  </button>
+                  <button
+                    title="Download Report"
+                    onClick={() => downloadPDFReport(r.patientName, r.date, r.formData)}
+                    style={{ padding: '6px 8px', borderRadius: '6px', background: 'rgba(0,200,220,0.12)', border: '1px solid rgba(0,200,220,0.25)', color: 'rgba(0,230,255,0.9)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  >
+                    <MdDownload size={16} />
+                  </button>
+                </div>
+              )}
             </div>
           ))}
           {responses.length === 0 && !loading && <div className="no-responses">No responses found.</div>}

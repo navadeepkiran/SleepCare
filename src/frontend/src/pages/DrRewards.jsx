@@ -63,10 +63,10 @@ const DrRewards = () => {
   const rewardItems = [
     {
       id: 1,
-      title: 'Booking Completions',
+      title: 'Sessions Booked',
       points: 10,
       icon: MdDescription,
-      description: 'Earn 10 Alfa points for each successful booking session completed via your QR code',
+      description: 'Earn 10 Alfa points for each session booked by a patient through your QR code',
       count: formCount,
     },
   ];
@@ -84,7 +84,7 @@ const DrRewards = () => {
             <MdStar size={22} style={{ color: 'rgba(0, 230, 255, 0.9)' }} />
             <h2 className="rewards-title">Points & Rewards</h2>
           </div>
-          <p className="rewards-subtitle">Earn Alfa points for each successful patient booking through your QR code</p>
+          <p className="rewards-subtitle">Earn Alfa points for each session booked by a patient through your QR code</p>
         </div>
 
         {loading ? (
