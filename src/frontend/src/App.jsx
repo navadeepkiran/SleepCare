@@ -20,6 +20,7 @@ import ProfileCompletion from './pages/ProfileCompletion'
 import BookingPage from './pages/BookingPage'
 import SleepCoachesPage from './pages/SleepCoachesPage'
 import AdminPatientsPage from './pages/AdminPatientsPage'
+import ReportByPhonePage from './pages/ReportByPhonePage'
 import './App.css'
 
 function DashboardLayout() {
@@ -61,6 +62,7 @@ function App() {
         <Route path="/form" element={<SleepForm />} />
         <Route path="/profile-completion" element={<ProfileCompletion />} />
         <Route path="/booking" element={<BookingPage />} />
+        <Route path="/reports/:phone" element={<ReportByPhonePage />} />
         <Route
           path="/doctor/*"
           element={

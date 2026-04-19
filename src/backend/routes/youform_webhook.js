@@ -86,16 +86,40 @@ function normalizeQuestion(q) {
 }
 
 function normaliseYouFormBody(rawPayload) {
+    const payload = rawPayload && typeof rawPayload === 'object' ? rawPayload : {};
+
+    const readMetaId = (obj, keys) => {
+        if (!obj || typeof obj !== 'object') return null;
+        for (const k of keys) {
+            if (obj[k]) return obj[k];
+        }
+        return null;
+    };
+
     let fieldsArray = null;
 
-    if (Array.isArray(rawPayload)) {
-        fieldsArray = rawPayload;
-    } else if (rawPayload && Array.isArray(rawPayload.fields)) {
-        fieldsArray = rawPayload.fields;
+    if (Array.isArray(payload)) {
+        fieldsArray = payload;
+    } else if (Array.isArray(payload.fields)) {
+        fieldsArray = payload.fields;
     }
 
     if (!fieldsArray) {
-        return { flatMap: rawPayload, docId: rawPayload.docId || rawPayload.doc_id, clinicId: rawPayload.clinicId };
+        const docId =
+            payload.docId ||
+            payload.doc_id ||
+            readMetaId(payload.hiddenFields, ['docId', 'doc_id', 'doctorId']) ||
+            readMetaId(payload.hidden, ['docId', 'doc_id', 'doctorId']) ||
+            readMetaId(payload.metadata, ['docId', 'doc_id', 'doctorId']);
+
+        const clinicId =
+            payload.clinicId ||
+            payload.clinic_id ||
+            readMetaId(payload.hiddenFields, ['clinicId', 'clinic_id']) ||
+            readMetaId(payload.hidden, ['clinicId', 'clinic_id']) ||
+            readMetaId(payload.metadata, ['clinicId', 'clinic_id']);
+
+        return { flatMap: payload, docId, clinicId };
     }
 
     const flatMap = {};
@@ -104,8 +128,18 @@ function normaliseYouFormBody(rawPayload) {
 
     for (const field of fieldsArray) {
         const q = field.question ?? field.label ?? '';
+        const keyName = String(field.key ?? field.name ?? field.id ?? '').toLowerCase().trim();
         const a = field.answer ?? field.value ?? null;
-        if (!q) continue;
+        if (!q && !keyName) continue;
+
+        if (['docid', 'doc_id', 'doctorid'].includes(keyName)) {
+            docId = a;
+            continue;
+        }
+        if (['clinicid', 'clinic_id'].includes(keyName)) {
+            clinicId = a;
+            continue;
+        }
 
         const qLower = q.toLowerCase().trim();
         if (qLower === 'docid' || qLower === 'doc_id' || qLower === 'doctorid') {
@@ -120,8 +154,22 @@ function normaliseYouFormBody(rawPayload) {
         flatMap[q] = a;
     }
 
-    if (!docId)    docId    = rawPayload.docId    || rawPayload.doc_id;
-    if (!clinicId) clinicId = rawPayload.clinicId || rawPayload.clinic_id;
+    if (!docId) {
+        docId =
+            payload.docId ||
+            payload.doc_id ||
+            readMetaId(payload.hiddenFields, ['docId', 'doc_id', 'doctorId']) ||
+            readMetaId(payload.hidden, ['docId', 'doc_id', 'doctorId']) ||
+            readMetaId(payload.metadata, ['docId', 'doc_id', 'doctorId']);
+    }
+    if (!clinicId) {
+        clinicId =
+            payload.clinicId ||
+            payload.clinic_id ||
+            readMetaId(payload.hiddenFields, ['clinicId', 'clinic_id']) ||
+            readMetaId(payload.hidden, ['clinicId', 'clinic_id']) ||
+            readMetaId(payload.metadata, ['clinicId', 'clinic_id']);
+    }
 
     return { flatMap, docId, clinicId };
 }

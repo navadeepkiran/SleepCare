@@ -839,6 +839,85 @@ app.use('/api/qr', requireAuth, qrRoutes);
 app.use('/api/admin', requireAuth, requireAdmin, adminRoutes);
 // Note: /api/webhook is already mounted before the rate limiter above
 
+function getPhoneVariants(rawPhone = '') {
+    const decoded = decodeURIComponent(String(rawPhone || '')).trim();
+    const digits = decoded.replace(/\D/g, '');
+    const last10 = digits.slice(-10);
+
+    const variants = new Set();
+    if (decoded) variants.add(decoded);
+    if (digits) {
+        variants.add(digits);
+        variants.add(`+${digits}`);
+    }
+    if (last10) {
+        variants.add(last10);
+        variants.add(`+91${last10}`);
+        variants.add(`91${last10}`);
+    }
+
+    return [...variants].filter(Boolean);
+}
+
+/**
+ * GET /api/reports/:phone/html
+ * Public endpoint used by YouForm redirect pages: /reports/:phone
+ * Returns the latest sleep report HTML for the matched patient phone.
+ */
+app.get('/api/reports/:phone/html', async (req, res) => {
+    try {
+        const variants = getPhoneVariants(req.params.phone);
+        if (!variants.length) {
+            return res.status(400).json({ success: false, message: 'Invalid phone number' });
+        }
+
+        const patient = await prisma.patient.findFirst({
+            where: {
+                OR: variants.map((v) => ({ phoneNumber: v }))
+            },
+            select: {
+                id: true,
+                firstName: true,
+                middleName: true,
+                lastName: true,
+                phoneNumber: true
+            }
+        });
+
+        if (!patient) {
+            return res.status(404).json({ success: false, message: 'No patient found for this phone number' });
+        }
+
+        const latestResponse = await prisma.formResponse.findFirst({
+            where: { patientId: patient.id },
+            orderBy: { submittedAt: 'desc' },
+            select: { submittedAt: true, formData: true }
+        });
+
+        if (!latestResponse) {
+            return res.status(404).json({ success: false, message: 'No report found for this patient yet' });
+        }
+
+        const formData = latestResponse.formData && typeof latestResponse.formData === 'object'
+            ? latestResponse.formData
+            : {};
+
+        const nameFromPatient = [patient.firstName, patient.middleName, patient.lastName]
+            .filter(Boolean)
+            .join(' ')
+            .trim();
+        const nameFromForm = [formData.firstName, formData.lastName].filter(Boolean).join(' ').trim();
+        const patientName = nameFromPatient || nameFromForm || 'Patient';
+
+        const html = generateHTMLResponse(patientName, latestResponse.submittedAt, formData);
+        res.set('Content-Type', 'text/html; charset=utf-8');
+        return res.send(html);
+    } catch (err) {
+        console.error('❌ Public report fetch error:', err);
+        return res.status(500).json({ success: false, message: 'Failed to load report', error: err.message });
+    }
+});
+
 /**
  * POST /api/pdf/generate
  * Generates a Puppeteer-rendered PDF from submitted form data and streams it
