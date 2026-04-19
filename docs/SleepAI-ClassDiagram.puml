@@ -1,0 +1,173 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide circle
+
+package "Application Logic" {
+  class AuthController <<controller>> {
+    +checkUsername(username: string): JSON
+    +login(username: string, password: string): JSON
+  }
+
+  class DoctorOnboardingService <<service>> {
+    +registerDoctor(data): JSON
+    +completeProfile(doctorId: string, data): JSON
+  }
+
+  class AdminWorkflowService <<service>> {
+    +listPendingRequests(): JSON
+    +approveRequest(doctorId: string, clinicId: string = null): JSON
+    +addLog(action: string, details): void
+  }
+
+  class QRCodeService <<service>> {
+    +requestQr(doctorId: string, doctorName: string): JSON
+    +requestClinicQr(doctorId: string, clinicName: string, location: string): JSON
+    +getStatus(doctorId: string): JSON
+    +approveRequest(doctorId: string, clinicId: string = null): JSON
+  }
+
+  class ResponseIngestionService <<service>> {
+    +ingestYouForm(payload): JSON
+    +getResponses(): JSON
+  }
+
+  class BookingService <<service>> {
+    +getAvailableSlots(date: string): JSON
+    +bookCoachSlot(data): JSON
+    +refreshCoachSchedule(coachId: string): JSON
+  }
+
+  class ReportGeneratorService <<service>> {
+    +generateHTMLResponse(name: string, date: string, sbScore: int, isiScore: int): string
+    +generatePDFResponse(name: string, date: string, sbScore: int, isiScore: int): Buffer
+  }
+
+  class FrontendRouterAndAccessControl <<boundary>> {
+    +isAuthenticated(): boolean
+    +getRole(): string
+    +protectRoute(allowedRoles: string[]): ReactNode
+  }
+}
+
+package "Domain Model" {
+  class Admin {
+    +id: String
+    +username: String
+    +email: String
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class Doctor {
+    +id: String
+    +firstName: String
+    +lastName: String
+    +email: String
+    +phoneNumber: String
+    +status: String
+    +points: Int
+    +totalScans: Int
+    +subscription: SubscriptionTier
+  }
+
+  class Patient {
+    +id: String
+    +firstName: String
+    +lastName: String
+    +email: String
+    +phoneNumber: String
+    +consentGiven: Boolean
+    +subscription: SubscriptionTier
+  }
+
+  class Clinic {
+    +id: String
+    +doctorId: String
+    +clinicName: String
+    +location: String
+    +status: String
+    +qrCode: String
+    +totalScans: Int
+  }
+
+  class SleepCoach {
+    +id: String
+    +firstName: String
+    +lastName: String
+    +email: String
+    +isActive: Boolean
+    +totalBookings: Int
+    +scheduleCache: Json
+  }
+
+  class CoachBooking {
+    +id: String
+    +coachId: String
+    +patientName: String
+    +startAt: DateTime
+    +endAt: DateTime
+    +status: String
+    +calBookingUid: String
+    +subscription: SubscriptionTier
+  }
+
+  class FormResponse {
+    +id: String
+    +patientId: String
+    +doctorId: String
+    +clinicId: String
+    +formData: Json
+    +submittedAt: DateTime
+  }
+
+  class AdminLog {
+    +id: String
+    +action: String
+    +doctorId: String
+    +clinicId: String
+    +reason: String
+    +timestamp: DateTime
+  }
+
+  enum SubscriptionTier {
+    none
+    Essential
+    Pro
+    Supreme
+  }
+}
+
+AuthController ..> Admin
+AuthController ..> Doctor
+DoctorOnboardingService ..> Doctor
+DoctorOnboardingService ..> Clinic
+AdminWorkflowService ..> Doctor
+AdminWorkflowService ..> Clinic
+AdminWorkflowService ..> AdminLog
+QRCodeService ..> Doctor
+QRCodeService ..> Clinic
+QRCodeService ..> AdminWorkflowService
+ResponseIngestionService ..> Patient
+ResponseIngestionService ..> Doctor
+ResponseIngestionService ..> Clinic
+ResponseIngestionService ..> FormResponse
+BookingService ..> SleepCoach
+BookingService ..> CoachBooking
+BookingService ..> SubscriptionTier
+ReportGeneratorService ..> FormResponse
+FrontendRouterAndAccessControl ..> AuthController
+FrontendRouterAndAccessControl ..> Admin
+FrontendRouterAndAccessControl ..> Doctor
+
+Doctor "1" o-- "0..*" Clinic
+Doctor "1" o-- "0..*" FormResponse
+Patient "1" o-- "0..*" FormResponse
+Clinic "0..1" o-- "0..*" FormResponse
+SleepCoach "1" o-- "0..*" CoachBooking
+
+Doctor --> SubscriptionTier
+Patient --> SubscriptionTier
+CoachBooking --> SubscriptionTier
+
+@enduml
