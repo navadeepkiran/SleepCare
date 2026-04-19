@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "seed": "node prisma/seed.js"
+    "seed": "node prisma/seed.js",
+    "postinstall": "npx puppeteer browsers install chrome"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.3.0",

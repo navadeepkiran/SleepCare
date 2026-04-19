@@ -390,12 +390,14 @@ ${top.length > 0 ? `
 
 // ─── Public API ───────────────────────────────────────────────────────────────
 
+import { authFetch } from './auth';
+
 /**
  * Calls the backend Puppeteer endpoint and triggers a browser file download.
  */
 export async function downloadPDFReport(patientName, date, formData) {
     const reportDate = date || new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-    const res = await fetch('/api/pdf/generate', {
+    const res = await authFetch('/api/pdf/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ patientName, date: reportDate, formData }),
@@ -418,7 +420,7 @@ export async function downloadPDFReport(patientName, date, formData) {
  */
 export async function printPDFReport(patientName, date, formData) {
     const reportDate = date || new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-    const res = await fetch('/api/pdf/html', {
+    const res = await authFetch('/api/pdf/html', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ patientName, date: reportDate, formData }),
@@ -433,11 +435,16 @@ export async function printPDFReport(patientName, date, formData) {
     const doc = iframe.contentWindow.document;
     doc.open(); doc.write(html); doc.close();
 
-    iframe.contentWindow.onload = () => {
+    let printed = false;
+    const doPrint = () => {
+        if (printed) return;
+        printed = true;
         iframe.contentWindow.focus();
         iframe.contentWindow.print();
-        setTimeout(() => document.body.removeChild(iframe), 1500);
+        setTimeout(() => { if (document.body.contains(iframe)) document.body.removeChild(iframe); }, 1500);
     };
-    // Fallback trigger in case onload already fired
-    setTimeout(() => { if (iframe.contentWindow) { iframe.contentWindow.focus(); iframe.contentWindow.print(); } }, 800);
+
+    iframe.contentWindow.onload = doPrint;
+    // Fallback in case onload already fired before handler was set
+    setTimeout(doPrint, 800);
 }
