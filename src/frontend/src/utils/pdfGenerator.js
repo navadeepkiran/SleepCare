@@ -239,6 +239,7 @@ body{max-width:820px;margin:0 auto;position:relative;overflow-x:hidden}
 .logo{font-size:24px;font-weight:800;color:#e8e8ec;letter-spacing:-0.3px}
 .rid{font-size:10px;color:#4a4e56;text-align:right;letter-spacing:0.5px}
 .rid b{display:block;font-family:'Courier New',monospace;font-size:11px;color:#6b7080;font-weight:500;margin-top:1px}
+.rid-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#4a4e56;margin-bottom:2px}
 .hdr h1{font-size:22px;font-weight:300;letter-spacing:-0.3px;margin-bottom:10px;color:#e8e8ec}
 .hdr h1 strong{font-weight:700}
 .hdr-meta{display:flex;gap:24px;font-size:13px;color:#6b7080}
@@ -309,7 +310,7 @@ body{max-width:820px;margin:0 auto;position:relative;overflow-x:hidden}
 <div class="hdr">
   <div class="hdr-row">
     <div class="logo">SleepAlfa</div>
-    <div class="rid">Assessment Report<br><b>${id}</b></div>
+    <div class="rid"><div class="rid-label">Patient ID</div><b>${id}</b></div>
   </div>
   <h1><strong>Sleep Health Assessment</strong></h1>
   <div class="hdr-meta">
@@ -376,7 +377,6 @@ ${top.length > 0 ? `
 
 <div class="content">
 <div class="ftr">
-  <a href="https://sleepalfa.com/contact-us" class="ftr-btn">Book a 15-Minute Sleep Consultation</a>
   <div class="ftr-info">
     <strong>SleepAlfa</strong> — Sleep. Heal. Thrive.<br>
     sleepalfa.com · jishnu@sleepalfa.com

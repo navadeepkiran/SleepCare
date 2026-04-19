@@ -204,6 +204,7 @@ const generateHTML = (name, date, sbScore, isiScore, sbRules, isiRules) => {
     const isiS    = isiSev(isiScore);
     const top      = topActions(sbRules, isiRules);
     const dispDate = formatDate(date);
+    const patientId = `SA-${Date.now().toString(36).toUpperCase().slice(-6)}`;
     const secN     = (n) => `<div class="sec-num">0${n}</div>`;
 
     const sbFindings  = sbRules.filter(x => x.sev === 2);
@@ -244,6 +245,9 @@ body{max-width:820px;margin:0 auto;position:relative;overflow-x:hidden}
 .hdr{padding:36px 40px 28px 48px;position:relative;border-bottom:1px solid rgba(255,255,255,0.06)}
 .hdr-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px}
 .logo{font-size:24px;font-weight:800;color:#e8e8ec;letter-spacing:-0.3px}
+.pid{text-align:right}
+.pid-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#4a4e56;margin-bottom:2px}
+.pid-val{font-family:'Courier New',monospace;font-size:11px;color:#6b7080;font-weight:500}
 .hdr h1{font-size:22px;font-weight:300;letter-spacing:-0.3px;margin-bottom:10px;color:#e8e8ec}
 .hdr h1 strong{font-weight:700}
 .hdr-meta{display:flex;gap:24px;font-size:13px;color:#6b7080}
@@ -314,6 +318,7 @@ body{max-width:820px;margin:0 auto;position:relative;overflow-x:hidden}
 <div class="hdr">
   <div class="hdr-row">
     <div class="logo">SleepAlfa</div>
+    <div class="pid"><div class="pid-label">Patient ID</div><div class="pid-val">${patientId}</div></div>
   </div>
   <h1><strong>Sleep Health Assessment</strong></h1>
   <div class="hdr-meta">
@@ -380,7 +385,6 @@ ${top.length > 0 ? `
 
 <div class="content">
 <div class="ftr">
-  <a href="https://sleepalfa.com/contact-us" class="ftr-btn">Book a 15-Minute Sleep Consultation</a>
   <div class="ftr-info">
     <strong>SleepAlfa</strong> — Sleep. Heal. Thrive.<br>
     sleepalfa.com · jishnu@sleepalfa.com

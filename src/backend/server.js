@@ -589,25 +589,65 @@ app.get('/api/doctors/:doctorId/subscription-revenue', requireAuth, async (req, 
     try {
         const { doctorId } = req.params;
         const RUPEES = { Essential: 625, Pro: 1250, Supreme: 2500 };
-        const counts = { Essential: 0, Pro: 0, Supreme: 0 };
+        const subTierOrder = { none: 0, Essential: 1, Pro: 2, Supreme: 3 };
 
-        // Get all form responses for this doctor, newest first; deduplicate by patientId
+        // Normalize phone to last 10 digits for deduplication
+        const phoneKey = (p) => p ? String(p).replace(/\D/g, '').slice(-10) : null;
+
+        // ── 1. Form-response patients for this doctor ─────────────────────────
         const responses = await prisma.formResponse.findMany({
             where: { doctorId },
             orderBy: { submittedAt: 'desc' },
-            include: {
-                patient: true
-            }
+            include: { patient: true }
         });
 
-        // Keep latest response per patient (responses already sorted desc)
-        const seen = new Set();
+        // Latest subscription per patient from form responses, keyed by normalized phone
+        const formMap = new Map(); // phone → { subscription }
+        const seenPatients = new Set();
         for (const r of responses) {
-            if (seen.has(r.patientId)) continue;
-            seen.add(r.patientId);
-            const tier = r.patient?.subscription;
-            if (tier && RUPEES[tier] !== undefined) {
-                counts[tier]++;
+            if (seenPatients.has(r.patientId)) continue;
+            seenPatients.add(r.patientId);
+            const tier = r.patient?.subscription ?? 'none';
+            const key = phoneKey(r.patient?.phoneNumber);
+            if (key && !formMap.has(key)) formMap.set(key, tier);
+        }
+
+        // ── 2. Booking-only patients for this doctor ──────────────────────────
+        const bookings = await prisma.coachBooking.findMany({
+            where: {
+                doctorId,
+                status: { notIn: ['cancelled', 'failed'] }
+            },
+            orderBy: { createdAt: 'asc' }
+        });
+
+        // Highest subscription per phone from bookings
+        const bookingMap = new Map(); // phone → subscription
+        for (const b of bookings) {
+            const key = phoneKey(b.patientPhone);
+            if (!key) continue;
+            const newSub = b.subscription ?? 'none';
+            if (!bookingMap.has(key)) {
+                bookingMap.set(key, newSub);
+            } else {
+                const existing = bookingMap.get(key);
+                if ((subTierOrder[newSub] ?? 0) > (subTierOrder[existing] ?? 0)) {
+                    bookingMap.set(key, newSub);
+                }
+            }
+        }
+
+        // ── 3. Merge both sources, keeping highest subscription per phone ─────
+        const counts = { Essential: 0, Pro: 0, Supreme: 0 };
+        const allPhones = new Set([...formMap.keys(), ...bookingMap.keys()]);
+
+        for (const phone of allPhones) {
+            const formSub = formMap.get(phone) ?? 'none';
+            const bookingSub = bookingMap.get(phone) ?? 'none';
+            const best = (subTierOrder[formSub] ?? 0) >= (subTierOrder[bookingSub] ?? 0)
+                ? formSub : bookingSub;
+            if (best && RUPEES[best] !== undefined) {
+                counts[best]++;
             }
         }
 

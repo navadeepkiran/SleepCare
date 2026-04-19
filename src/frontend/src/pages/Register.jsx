@@ -22,7 +22,6 @@ const inputStyle = {
 const Register = () => {
     const [formData, setFormData] = useState({
         firstName: '',
-        middleName: '',
         lastName: '',
         phoneNumber: '',
         email: '',
@@ -111,7 +110,6 @@ const Register = () => {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     firstName: formData.firstName,
-                    middleName: formData.middleName,
                     lastName: formData.lastName,
                     phoneNumber: formData.phoneNumber,
                     email: formData.email,
@@ -284,10 +282,6 @@ const Register = () => {
                         </div>
                     </div>
 
-                    <div>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#8A8F98', marginBottom: '0.5rem' }}>Middle Name (Optional)</label>
-                        <input type="text" name="middleName" value={formData.middleName} onChange={handleChange} style={inputStyle} onFocus={handleFocus} onBlur={handleBlur} placeholder="Middle name" />
-                    </div>
 
                     {/* Contact row */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>

@@ -207,11 +207,24 @@ const BookingPage = () => {
 
   useEffect(() => { loadSlots(minDate); }, [minDate]);
 
+  const validateEmail = (email) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  };
+
+  const validatePhone = (phone) => {
+    const digits = phone.replace(/[^\d]/g, '');
+    return digits.length >= 10;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     if (!selectedSlot) { setError('Please select a time slot.'); return; }
-    if (!form.patientName.trim()) { setError('Please enter your name.'); return; }
+    if (!form.patientName.trim()) { setError('Please enter your full name.'); return; }
+    if (!form.patientEmail.trim()) { setError('Email address is required.'); return; }
+    if (!validateEmail(form.patientEmail)) { setError('Please enter a valid email address (e.g. you@example.com).'); return; }
+    if (!form.patientPhone.trim()) { setError('Phone number is required.'); return; }
+    if (!validatePhone(form.patientPhone)) { setError('Please enter a valid phone number (at least 10 digits, e.g. +91XXXXXXXXXX).'); return; }
 
     setSubmitting(true);
     try {
@@ -324,23 +337,26 @@ const BookingPage = () => {
               className="booking-input"
               value={form.patientName}
               onChange={(e) => setForm({ ...form, patientName: e.target.value })}
-              placeholder="Enter your name"
+              placeholder="Enter your full name"
+              required
             />
-            <label className="booking-label" style={{ marginTop: '0.75rem' }}>Email</label>
+            <label className="booking-label" style={{ marginTop: '0.75rem' }}>Email *</label>
             <input
               type="email"
               className="booking-input"
               value={form.patientEmail}
               onChange={(e) => setForm({ ...form, patientEmail: e.target.value })}
               placeholder="you@example.com"
+              required
             />
-            <label className="booking-label" style={{ marginTop: '0.75rem' }}>Phone</label>
+            <label className="booking-label" style={{ marginTop: '0.75rem' }}>Phone *</label>
             <input
               type="tel"
               className="booking-input"
               value={form.patientPhone}
               onChange={(e) => setForm({ ...form, patientPhone: e.target.value })}
               placeholder="+91XXXXXXXXXX"
+              required
             />
             <label className="booking-label" style={{ marginTop: '0.75rem' }}>Notes</label>
             <textarea
@@ -348,7 +364,7 @@ const BookingPage = () => {
               rows={4}
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder="Optional notes"
+              placeholder="Optional notes (not required)"
             />
             <div className="booking-actions">
               <button type="submit" className="primary-btn" disabled={submitting || !selectedSlot}>
